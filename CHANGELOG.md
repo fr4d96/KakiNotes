@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.14.0](https://github.com/fr4d96/KakiNotes/compare/v4.13.0...v4.14.0) (2026-12-01)
+
+
+### Features
+
+* **editor:** simpler story editor, Google Maps links for places ([1374331](https://github.com/fr4d96/KakiNotes/commit/13743315e05824d622f6d4c1298230de33b7ba93))
+* **home:** tidy home and Stories tab, add story sorting ([011a2e0](https://github.com/fr4d96/KakiNotes/commit/011a2e0330d596cdc2de48018f8fb295c372984f))
+* **pwa:** whole-page pull to refresh and smoother motion ([33a7116](https://github.com/fr4d96/KakiNotes/commit/33a71164e38dd5bc173f33876fcff4b8d44e6fec))
+
 ## [4.13.0](https://github.com/fr4d96/KakiNotes/compare/v4.12.0...v4.13.0) (2026-11-28)
 
 
