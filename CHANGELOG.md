@@ -3,6 +3,24 @@
 ## [4.14.2](https://github.com/fr4d96/KakiNotes/compare/v4.14.1...v4.14.2) (2026-12-01)
 
 
+### Opening the app goes straight to the stories, a quick + for new stories, and smoother Back on iPhone
+
+#### If you're signed in
+
+- **Stories is your home now.** Opening Kakinotes takes you straight to the stories instead of the welcome page. The bar at the bottom starts with Stories, and tapping the Kakinotes logo brings you back there too. That's how apps like Instagram or Pinterest work once you're a member.
+- **A blue + to start a story.** A round blue + button sits in the middle of the bottom bar, between Folders and My Stories. Tap it to start a new story. You give it a title first, so an accidental tap never leaves an empty draft.
+- **The welcome page is still there if you want it.** On your You page, the "Kakinotes home page" button just above Sign out opens it.
+
+#### If you're not signed in
+
+- **Skip the welcome when you come back.** First-time visitors still see the welcome page and pick their country. After that, opening Kakinotes from your home screen, a bookmark or a link takes you straight to the stories. The Home tab is still there whenever you want the welcome page.
+
+#### For everyone on iPhone
+
+- **Back animates again.** In the home-screen app, going Back from a story used to just blink. Now the previous page slides back in. If you swipe back from the edge of the screen, iPhone's own slide plays once, with no second animation on top.
+- **No more white flashes.** The last few places where a white screen could appear between pages are fixed, including right as the app opens and when you use dark mode. The bar at the very top of the screen now matches the theme you picked in Settings.
+
+
 ### Features
 
 * **nav:** members open on Stories, a + button for new stories, Home from the You page ([9ce14c8](https://github.com/fr4d96/KakiNotes/commit/9ce14c838b9894cff8ebb32c53caf4b5fb5e4d1d))
