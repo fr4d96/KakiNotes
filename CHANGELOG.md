@@ -3,6 +3,15 @@
 ## [4.14.1](https://github.com/fr4d96/KakiNotes/compare/v4.14.0...v4.14.1) (2026-12-01)
 
 
+### Smoother page changes, and the right tab after going back
+
+#### For everyone
+
+- **No more white flash.** Moving between pages could briefly show an empty white (or dark) screen before the new page appeared, especially when a page took a moment to load. Now the new page always slides or fades in on top of the old one, so the screen is never empty. Opening a story slides it in from the side, the way iPhone apps do.
+- **Loading looks like loading.** If a page takes a moment, you'll see grey placeholder shapes straight away instead of a blank screen.
+- **The right tab stays lit.** If you opened a story and then pressed Back, the bar at the bottom could keep highlighting the tab you'd tapped before. It now always highlights the page you're actually on.
+
+
 ### Bug Fixes
 
 * **motion:** no white flash between pages ([d38e737](https://github.com/fr4d96/KakiNotes/commit/d38e7372ad4ebdba404d43cec4a997b00df0d8bb))
