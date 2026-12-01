@@ -43,7 +43,8 @@ import {
   RowActions,
   YouGroup,
 } from "@/components/you/disclosure-row";
-import { ChevronIcon } from "@/components/icons";
+import { ChevronIcon, HomeIcon } from "@/components/icons";
+import { welcomePageHref } from "@/lib/navigation/app-entry";
 import { signOutAction } from "@/app/(auth)/actions";
 import { authoringMenuItems } from "@/components/auth/user-avatar-menu";
 import { staffMenuItemsForRole } from "@/lib/auth/staff-menu";
@@ -268,12 +269,6 @@ export function YouView({
           {own.map((item) => (
             <LinkRow key={item.href} href={item.href} label={tNav(item.key)} />
           ))}
-          {reviewOnly ? (
-            <LinkRow
-              href={countryUrlPrefix(country) || "/"}
-              label={tNav("home")}
-            />
-          ) : null}
           <LinkRow href="/notifications" label={tNav("notifications")} />
           <LinkRow
             href={`${countryUrlPrefix(country)}/about`}
@@ -334,6 +329,18 @@ export function YouView({
             <BugListButton />
           </li>
         </YouGroup>
+
+        {/* The welcome page. Members have no Home tab (Stories is their
+            home), so this is their way back to it (owner request
+            2026-12-01). `?welcome=1` stops proxy.ts sending them on to
+            Stories; see lib/navigation/app-entry.ts. */}
+        <Link
+          href={welcomePageHref(country)}
+          className="press flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-surface text-base font-bold text-accent shadow-sm active:bg-surface-muted"
+        >
+          <HomeIcon aria-hidden="true" className="h-5 w-5" />
+          {t("homeButton")}
+        </Link>
 
         <form action={signOutAction}>
           <button

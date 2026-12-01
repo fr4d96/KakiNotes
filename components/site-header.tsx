@@ -146,7 +146,15 @@ export function SiteHeader() {
       className={`sticky top-0 z-40 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] transition-colors ${headerToneClasses}`}
     >
       <div className="mx-auto flex min-h-[76px] max-w-[1440px] items-center gap-3 px-4 sm:gap-5 sm:px-6">
-        <HeaderBrand homeHref={countryPrefix || "/"} priority />
+        {/* The logo opens "home": the welcome page for visitors, the Stories
+            tab for members, who have no welcome page (owner decision
+            2026-12-01, docs/home-page-entry-research.md). */}
+        <HeaderBrand
+          homeHref={
+            signedIn ? `${countryPrefix}/stories` : countryPrefix || "/"
+          }
+          priority
+        />
         {/* Beside the logo from md up: the current country's flag. On
             phones a signed-in visitor gets it at the right of the bar,
             beside the bell (below); signed out, the country is chosen on

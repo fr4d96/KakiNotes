@@ -1,4 +1,10 @@
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 
 const { usePathnameMock, sessionMock } = vi.hoisted(() => ({
@@ -193,6 +199,29 @@ describe("SiteHeader", () => {
       screen.getByRole("heading", { name: "Create your account" }),
     ).toBeInTheDocument();
     expect(screen.getByText("sign-up-form")).toBeInTheDocument();
+  });
+
+  // Visitors' logo opens the welcome page; a member has none, so theirs
+  // opens the Stories tab (owner decision 2026-12-01).
+  it("points the logo at the welcome page signed out, and at Stories signed in", async () => {
+    usePathnameMock.mockReturnValue("/my/about");
+    const { unmount } = render(<SiteHeader />);
+    expect(screen.getByRole("link", { name: /Kakinotes/ })).toHaveAttribute(
+      "href",
+      "/my",
+    );
+    unmount();
+
+    // A fresh tab, so the viewer store asks for the session again.
+    resetViewerIdentityForTests();
+    sessionMock.current = { user: { id: "user-1" } };
+    render(<SiteHeader />);
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: /Kakinotes/ })).toHaveAttribute(
+        "href",
+        "/my/stories",
+      ),
+    );
   });
 
   it("keeps My Stories / New Story out of the public nav bar when signed in", async () => {

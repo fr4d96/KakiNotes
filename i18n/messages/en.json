@@ -832,6 +832,7 @@
       "seeMyPhotos": "Save copies first from My Photos"
     },
     "you": {
+      "homeButton": "Kakinotes home page",
       "titleFallback": "You",
       "viewPublicPage": "View your public page",
       "noPublicPage": "Your public page isn't switched on yet.",

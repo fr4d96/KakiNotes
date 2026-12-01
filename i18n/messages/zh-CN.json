@@ -832,6 +832,7 @@
       "seeMyPhotos": "先到「我的照片」保存副本"
     },
     "you": {
+      "homeButton": "Kakinotes 首页",
       "titleFallback": "我",
       "viewPublicPage": "查看你的公开主页",
       "noPublicPage": "你的公开主页尚未开启。",
