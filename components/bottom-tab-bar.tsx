@@ -132,6 +132,13 @@ function ReaderTabBar({
   const [tapped, setTapped] = useState<{ root: string; from: string } | null>(
     null,
   );
+  // Forget the tap as soon as the page changes. It used to linger, merely
+  // ignored while elsewhere -- so pressing Back to the page the tab had been
+  // tapped ON brought it back to life, and the bar lit the tab you had
+  // tapped earlier instead of the page you were now on (owner bug report,
+  // 2026-12-01: Back from a story left the wrong tab highlighted).
+  // Adjusting state during render: React re-renders at once, no effect.
+  if (tapped && tapped.from !== pathname) setTapped(null);
   const pendingRoot = tapped && tapped.from === pathname ? tapped.root : null;
   // Remembered location per tab root. Empty on the server and first client
   // render (so hydration matches), then read from sessionStorage.

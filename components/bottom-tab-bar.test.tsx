@@ -479,6 +479,36 @@ describe("BottomTabBar", () => {
     });
   });
 
+  describe("after Back", () => {
+    // Owner bug report 2026-12-01: tap Stories on Home, read a story, press
+    // Back to Home -- the bar still lit Stories, because the old tap came
+    // back to life on the page it had been made on.
+    it("lights the page you went back to, not the tab tapped before", () => {
+      const { rerender } = render(<BottomTabBar />);
+      fireEvent.click(screen.getByRole("link", { name: "Stories" }));
+      // The tap lights Stories at once, while its page loads.
+      expect(screen.getByRole("link", { name: "Stories" })).toHaveClass(
+        "text-accent",
+      );
+
+      usePathnameMock.mockReturnValue("/stories/some-story");
+      rerender(<BottomTabBar />);
+
+      // Back to Home.
+      usePathnameMock.mockReturnValue("/");
+      rerender(<BottomTabBar />);
+      expect(screen.getByRole("link", { name: "Home" })).toHaveClass(
+        "text-accent",
+      );
+      expect(screen.getByRole("link", { name: "Stories" })).not.toHaveClass(
+        "text-accent",
+      );
+      expect(screen.getByTestId("tab-indicator").style.transform).toBe(
+        "translateX(0%)",
+      );
+    });
+  });
+
   describe("tab memory", () => {
     it("points Stories at the story you left, after moving to Home", () => {
       usePathnameMock.mockReturnValue("/stories/some-story");
