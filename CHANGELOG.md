@@ -3,6 +3,30 @@
 ## [4.14.0](https://github.com/fr4d96/KakiNotes/compare/v4.13.0...v4.14.0) (2026-12-01)
 
 
+### A tidier home page, story sorting, and a much simpler story editor
+
+#### For readers
+
+- **Sort stories.** The Stories tab has a new sort button next to Filters. Sort by date published, title or trip year, newest or oldest first. Sorting works on the stories shown on the page you're looking at.
+- **A cleaner Stories tab.** The intro paragraph at the top is gone, so the stories start higher up.
+- **A simpler home page.** The search box has gone from the home page (search is still on the Stories tab). In list view, each story now shows its sub-title and tags, the same as on the Stories tab.
+- **Browse by place, when you want it.** The list of places now appears only after you finish the "Not sure where to start?" quiz, right under your result.
+- **Pull down to refresh, the iPhone way.** In the home-screen app, pulling down now moves the whole page with your finger, and the refresh icon appears in the gap at the top.
+- **Smoother movement.** Stories glide in one after another, and sections fade in when they appear. If your phone has Reduce Motion turned on, this becomes a simple fade.
+- **An easier country button.** The flag at the top now has a circle around it, like the bell, so it's clear you can tap it.
+
+#### For contributors
+
+- **Fewer steps.** Title and Trip are now one step, "Title & trip", so writing a story takes six steps instead of seven. Your trip dates sit under the title, marked Optional.
+- **Know where you are.** The step bar shows the name of every step, ticks the ones you've filled in, and has a small progress bar and a count like "5 of 6 done".
+- **More room to write.** The big heading on each step is gone (the step bar already says where you are). The "Ideas for what to write" light bulb now sits in the writing toolbar.
+- **Back and Next always visible.** The Back and Next buttons now stay pinned to the bottom of the screen while you scroll.
+- **Simpler Photos and Expenses.** Adding photos is now one slim button. Expenses lost its long explanations: type your total, then tap chips like "+ Flights" or "+ Your own" to break it down. The chart appears once you've added some numbers.
+- **Paste a Google Maps link.** On the Places step, you can paste a link from Google Maps instead of typing the place, and KakiNotes works out the region and town for you. The link itself is never saved. Places you add show as small cards, and tag suggestions are now tap-to-add chips.
+- **Note to editors has moved.** It's now on the Review page, just above the Submit button, and it saves as you type.
+- **A tidier Review page.** "What will be public" is now a button you tap to open, and the private-preview message is a calm grey note instead of an orange box.
+
+
 ### Features
 
 * **editor:** simpler story editor, Google Maps links for places ([1374331](https://github.com/fr4d96/KakiNotes/commit/13743315e05824d622f6d4c1298230de33b7ba93))
