@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   useEffect,
   useMemo,
   useRef,
@@ -16,6 +17,7 @@ import {
   HomeIcon,
   FolderIcon,
   JournalIcon,
+  PlusIcon,
   UsersIcon,
 } from "@/components/icons";
 import { useViewerIdentity } from "@/lib/auth/viewer-identity";
@@ -47,7 +49,8 @@ import {
  * (auth) and (contributor) layouts beside their header. It repeats the
  * header's primary destinations -- same hrefs, same `nav.*` message keys --
  * with the visitor's own entry point as the last tab: "Sign in" when signed
- * out, "My Stories" when signed in. Signed in, the third tab is the
+ * out, "My Stories" when signed in. Signed out it opens with Home (the
+ * welcome page); signed in there is no Home tab and Stories comes first. Signed in, the third tab is the
  * contributor's own story Folders (/my-stories/map) instead of Contributors
  * (Contributors stays in the header menu); signed out it stays Contributors.
  * It used to be the Journey map; since 2026-11-15 each folder opens its own
@@ -152,12 +155,21 @@ function ReaderTabBar({
   const storiesHref = `${prefix}/stories`;
   const inMyArea = isContributorArea(pathname);
   const baseTabs = [
-    {
-      root: homeHref,
-      label: t("home"),
-      Icon: HomeIcon,
-      active: pathname === homeHref,
-    },
+    // Home is the welcome for visitors. A member has no welcome page --
+    // Stories is their home, as the feed is in Instagram or Pinterest -- so
+    // signed in the bar starts at Stories and stays at four tabs, the same
+    // count as signed out (no width jump when the session resolves). Owner
+    // decision 2026-12-01; research in docs/home-page-entry-research.md.
+    ...(signedIn
+      ? []
+      : [
+          {
+            root: homeHref,
+            label: t("home"),
+            Icon: HomeIcon,
+            active: pathname === homeHref,
+          },
+        ]),
     {
       root: storiesHref,
       label: t("stories"),
@@ -311,6 +323,18 @@ function ReaderTabBar({
   const activeIndex =
     litIndex >= 0 ? litIndex : tabs.findIndex((tab) => tab.active);
   const hidden = isTaskScreen(pathname) || typing;
+  // A member's bar has a blue "+" in the middle, between Folders and My
+  // Stories: one tap to start a new story (owner request 2026-12-01), the
+  // way Instagram or TikTok put "create" in the middle of the bar. It is an
+  // action, not a tab: never lit, no remembered place, not counted in
+  // `tabs`. It sits in its own grid column, so the sliding bubble skips
+  // over it.
+  const createAt = signedIn
+    ? tabs.findIndex((tab) => tab.root === FOLDERS_HREF) + 1
+    : -1;
+  const columns = tabs.length + (createAt > 0 ? 1 : 0);
+  const bubbleColumn =
+    createAt > 0 && activeIndex >= createAt ? activeIndex + 1 : activeIndex;
 
   return (
     <>
@@ -339,8 +363,8 @@ function ReaderTabBar({
             data-testid="tab-indicator"
             className="nf-tab-indicator pointer-events-none absolute inset-y-0 left-0"
             style={{
-              width: `${100 / tabs.length}%`,
-              transform: `translateX(${Math.max(activeIndex, 0) * 100}%)`,
+              width: `${100 / columns}%`,
+              transform: `translateX(${Math.max(bubbleColumn, 0) * 100}%)`,
               opacity: activeIndex < 0 ? 0 : 1,
             }}
           >
@@ -349,80 +373,106 @@ function ReaderTabBar({
           <ul
             className="relative grid"
             style={{
-              gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
+              gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
             }}
           >
             {tabs.map(
-              ({ root, href, remembered, label, Icon, active, ...tab }) => (
-                <li key={root}>
-                  <Link
-                    href={href}
-                    // A remembered page keeps its own scroll: restored by the
-                    // effect above instead of Next resetting to the top.
-                    scroll={remembered ? false : undefined}
-                    transitionTypes={["tab"]}
-                    aria-current={active ? "page" : undefined}
-                    aria-label={"ariaLabel" in tab ? tab.ariaLabel : undefined}
-                    onClick={(event) => {
-                      // Native tab-bar behaviour: tapping the tab you are
-                      // already on (at its root) scrolls to the top instead of
-                      // re-navigating to the same URL.
-                      if (!isPlainClick(event)) return;
-                      if (!isSameLocation(pathname, href)) {
-                        if (active) {
-                          // Pop to root: forget where this tab had gone, and
-                          // land at the top of the root. Next's own reset
-                          // can't be trusted here -- seen in the iPhone frame
-                          // (2026-11-21), popping from a story scrolled 1000px
-                          // opened /stories still scrolled 1000px.
-                          forgetTab(root);
-                          leavingRef.current = true;
-                          restoreRef.current = {
-                            path: root.split(/[?#]/)[0],
-                            scroll: 0,
-                          };
-                        } else {
-                          if (activeRoot)
-                            saveTabScroll(activeRoot, window.scrollY);
-                          leavingRef.current = true;
-                          const saved = recallTab(root);
-                          restoreRef.current = saved
-                            ? {
-                                path: saved.href.split(/[?#]/)[0],
-                                scroll: saved.scroll,
-                              }
-                            : null;
-                        }
-                        setTapped({ root, from: pathname ?? "" });
-                        return;
-                      }
-                      event.preventDefault();
-                      if (activeRoot) saveTabScroll(root, 0);
-                      window.scrollTo({
-                        top: 0,
-                        behavior: prefersReducedMotion() ? "instant" : "smooth",
-                      });
-                    }}
-                    className={`press relative flex min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-xs font-bold focus-visible:outline-offset-[-3px] ${
-                      (pendingRoot ? root === pendingRoot : active)
-                        ? "text-accent"
-                        : "text-muted-foreground"
-                    }`}
-                  >
-                    {"emoji" in tab && tab.emoji ? (
-                      // The viewer's chosen avatar stands in for the icon.
-                      <span
-                        aria-hidden="true"
-                        className="nf-tab-icon grid h-6 w-6 place-items-center text-[1.15rem] leading-none"
+              (
+                { root, href, remembered, label, Icon, active, ...tab },
+                index,
+              ) => (
+                <Fragment key={root}>
+                  {index === createAt && (
+                    <li>
+                      <Link
+                        href={NEW_STORY_HREF}
+                        aria-label={t("newStory")}
+                        data-testid="tab-create"
+                        className="press flex min-h-14 min-w-11 items-center justify-center rounded-full focus-visible:outline-offset-[-3px]"
                       >
-                        {tab.emoji}
-                      </span>
-                    ) : (
-                      <Icon className="nf-tab-icon h-6 w-6" />
-                    )}
-                    <span className="max-w-full truncate">{label}</span>
-                  </Link>
-                </li>
+                        <span
+                          aria-hidden="true"
+                          className="grid h-11 w-11 place-items-center rounded-full bg-accent text-accent-foreground shadow-md"
+                        >
+                          <PlusIcon className="h-6 w-6" strokeWidth={2.5} />
+                        </span>
+                      </Link>
+                    </li>
+                  )}
+                  <li>
+                    <Link
+                      href={href}
+                      // A remembered page keeps its own scroll: restored by the
+                      // effect above instead of Next resetting to the top.
+                      scroll={remembered ? false : undefined}
+                      transitionTypes={["tab"]}
+                      aria-current={active ? "page" : undefined}
+                      aria-label={
+                        "ariaLabel" in tab ? tab.ariaLabel : undefined
+                      }
+                      onClick={(event) => {
+                        // Native tab-bar behaviour: tapping the tab you are
+                        // already on (at its root) scrolls to the top instead of
+                        // re-navigating to the same URL.
+                        if (!isPlainClick(event)) return;
+                        if (!isSameLocation(pathname, href)) {
+                          if (active) {
+                            // Pop to root: forget where this tab had gone, and
+                            // land at the top of the root. Next's own reset
+                            // can't be trusted here -- seen in the iPhone frame
+                            // (2026-11-21), popping from a story scrolled 1000px
+                            // opened /stories still scrolled 1000px.
+                            forgetTab(root);
+                            leavingRef.current = true;
+                            restoreRef.current = {
+                              path: root.split(/[?#]/)[0],
+                              scroll: 0,
+                            };
+                          } else {
+                            if (activeRoot)
+                              saveTabScroll(activeRoot, window.scrollY);
+                            leavingRef.current = true;
+                            const saved = recallTab(root);
+                            restoreRef.current = saved
+                              ? {
+                                  path: saved.href.split(/[?#]/)[0],
+                                  scroll: saved.scroll,
+                                }
+                              : null;
+                          }
+                          setTapped({ root, from: pathname ?? "" });
+                          return;
+                        }
+                        event.preventDefault();
+                        if (activeRoot) saveTabScroll(root, 0);
+                        window.scrollTo({
+                          top: 0,
+                          behavior: prefersReducedMotion()
+                            ? "instant"
+                            : "smooth",
+                        });
+                      }}
+                      className={`press relative flex min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-xs font-bold focus-visible:outline-offset-[-3px] ${
+                        (pendingRoot ? root === pendingRoot : active)
+                          ? "text-accent"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      {"emoji" in tab && tab.emoji ? (
+                        // The viewer's chosen avatar stands in for the icon.
+                        <span
+                          aria-hidden="true"
+                          className="nf-tab-icon grid h-6 w-6 place-items-center text-[1.15rem] leading-none"
+                        >
+                          {tab.emoji}
+                        </span>
+                      ) : (
+                        <Icon className="nf-tab-icon h-6 w-6" />
+                      )}
+                      <span className="max-w-full truncate">{label}</span>
+                    </Link>
+                  </li>
+                </Fragment>
               ),
             )}
           </ul>
@@ -433,6 +483,11 @@ function ReaderTabBar({
 }
 
 const FOLDERS_HREF = "/my-stories/map";
+
+// The "+" button's target: the new-story screen, which asks for a title
+// before it creates anything (so a stray tap never leaves an empty draft)
+// and takes the country from the header's flag.
+const NEW_STORY_HREF = "/stories/new";
 
 // The signed-in Profile tab opens the "You" page (2026-11-21); /settings
 // stays the signed-out preferences page and still lights this tab.

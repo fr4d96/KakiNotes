@@ -257,23 +257,63 @@ describe("BottomTabBar", () => {
     ).toBeInTheDocument();
   });
 
-  it("swaps Contributors for the contributor's Folders when signed in", () => {
+  // A member has no welcome page (owner decision 2026-12-01): no Home tab,
+  // Stories first, and a blue "+" between Folders and My Stories.
+  it("drops Home for a member, opening with Stories, and swaps Contributors for Folders", () => {
     sessionMock.current = { user: { id: "u1" } };
     usePathnameMock.mockReturnValue("/my-stories/map");
     render(<BottomTabBar signedInHint />);
     const links = Array.from(getBar().querySelectorAll("a"));
-    expect(links.map((a) => a.textContent)).toEqual([
-      "Home",
-      "Stories",
-      "Folders",
-      "My Stories",
-      "Profile",
-    ]);
-    const folders = links[2];
+    expect(
+      links.map((a) => a.textContent || a.getAttribute("aria-label")),
+    ).toEqual(["Stories", "Folders", "New Story", "My Stories", "Profile"]);
+    const folders = links[1];
     expect(folders).toHaveAttribute("href", "/my-stories/map");
     // Folders is its own tab, so My Stories is not lit there.
     expect(folders).toHaveAttribute("aria-current", "page");
     expect(links[3]).not.toHaveAttribute("aria-current");
+  });
+
+  describe("the + (new story) button", () => {
+    it("sits between Folders and My Stories for a member and opens the new-story screen", () => {
+      sessionMock.current = { user: { id: "u1" } };
+      usePathnameMock.mockReturnValue("/stories");
+      render(<BottomTabBar signedInHint />);
+      const create = screen.getByRole("link", { name: "New Story" });
+      expect(create).toHaveAttribute("href", "/stories/new");
+      // An action, not a tab: never marked as the current page.
+      expect(create).not.toHaveAttribute("aria-current");
+      const items = Array.from(getBar().querySelectorAll("ul > li"));
+      expect(items).toHaveLength(5);
+      expect(items[2]).toContainElement(create);
+    });
+
+    it("is not there for a signed-out visitor, who cannot write", () => {
+      usePathnameMock.mockReturnValue("/stories");
+      render(<BottomTabBar />);
+      expect(
+        screen.queryByRole("link", { name: "New Story" }),
+      ).not.toBeInTheDocument();
+      expect(getBar().querySelectorAll("ul > li")).toHaveLength(4);
+    });
+
+    it("is skipped by the sliding bubble: My Stories' bubble sits in column 4 of 5", () => {
+      sessionMock.current = { user: { id: "u1" } };
+      usePathnameMock.mockReturnValue("/my-stories");
+      render(<BottomTabBar signedInHint />);
+      const indicator = screen.getByTestId("tab-indicator");
+      expect(indicator.style.width).toBe("20%");
+      expect(indicator.style.transform).toBe("translateX(300%)");
+    });
+
+    it("keeps the bubble under Folders, left of the +", () => {
+      sessionMock.current = { user: { id: "u1" } };
+      usePathnameMock.mockReturnValue("/my-stories/map");
+      render(<BottomTabBar signedInHint />);
+      expect(screen.getByTestId("tab-indicator").style.transform).toBe(
+        "translateX(100%)",
+      );
+    });
   });
 
   // A trip's journey opens from its folder's journey icon: still Folders.
@@ -282,28 +322,26 @@ describe("BottomTabBar", () => {
     usePathnameMock.mockReturnValue("/my-stories/journey/abc-123");
     render(<BottomTabBar signedInHint />);
     const links = Array.from(getBar().querySelectorAll("a"));
-    expect(links[2]).toHaveAttribute("aria-current", "page");
+    expect(links[1]).toHaveAttribute("aria-current", "page");
     expect(links[3]).not.toHaveAttribute("aria-current");
   });
 
-  // In My Stories (a page in neither country) Home and Stories follow the
-  // country remembered on this device; a country's own page always wins.
-  it("keeps Home and Stories in the remembered country outside both countries", () => {
+  // In My Stories (a page in neither country) Stories follows the country
+  // remembered on this device; a country's own page always wins.
+  it("keeps Stories in the remembered country outside both countries", () => {
     document.cookie = "kakinotes-country=china; path=/";
     try {
       sessionMock.current = { user: { id: "u1" } };
       usePathnameMock.mockReturnValue("/my-stories");
       const { unmount } = render(<BottomTabBar signedInHint />);
       let links = Array.from(getBar().querySelectorAll("a"));
-      expect(links[0]).toHaveAttribute("href", "/cn");
-      expect(links[1]).toHaveAttribute("href", "/cn/stories");
+      expect(links[0]).toHaveAttribute("href", "/cn/stories");
       unmount();
 
       usePathnameMock.mockReturnValue("/stories");
       render(<BottomTabBar signedInHint />);
       links = Array.from(getBar().querySelectorAll("a"));
-      expect(links[0]).toHaveAttribute("href", "/");
-      expect(links[1]).toHaveAttribute("href", "/stories");
+      expect(links[0]).toHaveAttribute("href", "/stories");
     } finally {
       document.cookie = "kakinotes-country=; path=/; max-age=0";
     }
@@ -318,6 +356,7 @@ describe("BottomTabBar", () => {
         "folders",
         "signIn",
         "myStories",
+        "newStory",
         "tabBar",
       ] as const) {
         expect(messages.nav[key]).toBeTruthy();

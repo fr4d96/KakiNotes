@@ -1,6 +1,12 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
+import {
+  HOME_PATHS,
+  WELCOME_PARAM,
+  welcomeSkipTarget,
+} from "@/lib/navigation/app-entry";
+import { COUNTRY_COOKIE } from "@/lib/story/countries";
 
 // The Supabase client built below is generic over the generated schema, so
 // every `.rpc()` name and argument in this file is checked against
@@ -44,6 +50,10 @@ function withAuthCookies<T extends NextResponse>(
     outgoing.cookies.set(name, value, options);
   }
   return outgoing;
+}
+
+function isHomePath(pathname: string): boolean {
+  return HOME_PATHS.includes(pathname);
 }
 
 const PROTECTED_PATHS = [
@@ -314,6 +324,27 @@ async function publicContributorExists(
  * defense-in-depth backstop.
  */
 export async function proxy(request: NextRequest) {
+  // The country home pages (/, /my, /cn) are public and never touch
+  // Supabase: they are matched only so a member (always) or a returning
+  // visitor who OPENS the app there skips the welcome for the Stories tab,
+  // as a real redirect before anything renders. Decided from the request alone -- see
+  // lib/navigation/app-entry.ts. Every other home request passes straight
+  // through, untouched.
+  const skipTo = welcomeSkipTarget({
+    pathname: request.nextUrl.pathname,
+    secFetchSite: request.headers.get("sec-fetch-site"),
+    cookieNames: request.cookies.getAll().map((cookie) => cookie.name),
+    countryCookie: request.cookies.get(COUNTRY_COOKIE)?.value,
+    asksForWelcome: request.nextUrl.searchParams.has(WELCOME_PARAM),
+  });
+  if (skipTo) {
+    const redirect = NextResponse.redirect(new URL(skipTo, request.url), 307);
+    // Depends on this device's cookies: never cache or share it.
+    redirect.headers.set("Cache-Control", "no-store");
+    return redirect;
+  }
+  if (isHomePath(request.nextUrl.pathname)) return NextResponse.next();
+
   let response = NextResponse.next({ request });
 
   // Also tracked separately from `response`, because most of the returns
@@ -549,6 +580,11 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    // The country homes, for the returning-reader redirect only (top of
+    // proxy()); keep in step with HOME_PATHS in lib/navigation/app-entry.ts.
+    "/",
+    "/my",
+    "/cn",
     "/my-stories/:path*",
     "/my-photos/:path*",
     // Wildcard, not the bare "/stories/new": isProtectedPath() already covers

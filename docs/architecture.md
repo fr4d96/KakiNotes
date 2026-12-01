@@ -3278,7 +3278,9 @@ profiles per country; the story-page byline links into the story's own country.
 ## Installable web app (PWA) — 2026-10-30
 
 Kakinotes can be added to an iPhone (or Android) home screen and launches full-screen, without an
-App Store build, Capacitor or any native code. Files:
+App Store build, Capacitor or any native code. A member always, and a returning visitor who launches it at `start_url` `/`,
+opens on the Stories tab, not the home page (`proxy.ts` + `lib/navigation/app-entry.ts`, see
+`docs/home-page-entry-research.md`). Files:
 
 - `app/manifest.ts` — the web app manifest (`/manifest.webmanifest`): name/short name "Kakinotes",
   `display: "standalone"`, `start_url`/`scope` `/`, colours from the light `--background` token, and
