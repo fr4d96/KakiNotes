@@ -1,6 +1,12 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
+import { z } from "zod";
+import {
+  MAX_LINK_LENGTH,
+  resolveGoogleMapsLink,
+  type ResolveLinkResult,
+} from "@/lib/journey/resolve-google-maps-link";
 import { slugCandidates } from "@/lib/contributors/auto-slug";
 import { getTranslations } from "next-intl/server";
 import { invalidateContributorPublicCache } from "@/lib/story/public-cache";
@@ -358,4 +364,25 @@ export async function updateOwnContributorAction(
   revalidatePath("/account");
   revalidateContributorPublicPages(parsed.data.publicSlug);
   return { success: t("contributor.updated") };
+}
+
+const placeLinkInputSchema = z.string().trim().min(1).max(MAX_LINK_LENGTH);
+
+/**
+ * Turns a pasted Google Maps link into coordinates and a name for the story
+ * editor's place search (components/story/location-search.tsx), which then
+ * looks the spot up on OpenStreetMap and matches it to the story's regions.
+ * Signed-in only; never touches the database. A short link
+ * (maps.app.goo.gl) costs one outbound request to Google to read its
+ * redirect -- see lib/journey/resolve-google-maps-link.ts for the SSRF
+ * guard. The link is never stored or logged.
+ */
+export async function resolvePlaceLinkAction(
+  input: unknown,
+): Promise<ResolveLinkResult | { ok: false; reason: "unauthenticated" }> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, reason: "unauthenticated" };
+  const parsed = placeLinkInputSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, reason: "invalid" };
+  return resolveGoogleMapsLink(parsed.data, null);
 }

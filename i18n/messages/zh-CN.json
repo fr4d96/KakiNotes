@@ -291,6 +291,37 @@
         "15k_30k": "15000 – 30000 马币",
         "30k_plus": "30000 马币以上"
       }
+    },
+    "sort": {
+      "button": "排序",
+      "buttonActive": "排序：{summary}",
+      "title": "故事排序",
+      "keyLabel": "排序方式",
+      "directionLabel": "顺序",
+      "summary": "{key}，{direction}",
+      "toggleDirection": "顺序：{direction}。点击切换顺序",
+      "announce": "已按{key}排序，{direction}",
+      "done": "完成",
+      "reset": "重置",
+      "keys": {
+        "published": "发布日期",
+        "title": "标题",
+        "tripYear": "旅行年份"
+      },
+      "directions": {
+        "published": {
+          "asc": "最早优先",
+          "desc": "最新优先"
+        },
+        "title": {
+          "asc": "A–Z",
+          "desc": "Z–A"
+        },
+        "tripYear": {
+          "asc": "最早优先",
+          "desc": "最新优先"
+        }
+      }
     }
   },
   "story": {
@@ -1018,20 +1049,22 @@
       "story": "正文",
       "storyContent": "故事内容",
       "totalExpenses": "总花费（{currency}）",
-      "locations": "地点",
+      "locations": "你去了哪里？",
       "region": "地区",
       "regionOrArea": "地区",
       "townOrPlace": "城镇或地点（可选）",
       "remove": "移除",
       "noteToEditors": "给编辑的备注",
-      "addLocationManually": "手动添加地点",
+      "addLocationManually": "自己添加地点",
       "unmatchedPlace": "无法把这个地点匹配到{country}的某个地区 — 请使用下方的「手动添加地点」。",
-      "photosHint": "在这里添加照片。照片会以相册形式显示在你的故事中。",
       "unmatchedPlaceNamed": "无法把「{label}」匹配到{country}的某个地区 — 请使用下方的「手动添加地点」。",
       "noteToEditorsHint": "（可选，私密，不会公开）",
       "country": "国家",
       "countryLocked": "故事发布后无法更改国家。",
-      "countryClearedNotice": "已清除原国家的地点 — 请在下方添加{country}的地点。"
+      "countryClearedNotice": "已清除原国家的地点 — 请在下方添加{country}的地点。",
+      "noteToEditorsPlaceholder": "审核前有什么想让编辑知道的吗？",
+      "noteSaving": "保存中…",
+      "noteSaved": "已保存"
     },
     "tripDates": {
       "heading": "你是什么时候去的？",
@@ -1045,60 +1078,59 @@
       "days": "{count} 天",
       "startHidden": "出发日期",
       "endHidden": "结束日期",
-      "yearHidden": "出行年份"
+      "yearHidden": "出行年份",
+      "optional": "可选"
     },
     "tags": {
-      "heading": "选择标签",
       "add": "添加标签",
       "placeholder": "添加标签…",
       "limitReached": "已达标签上限",
-      "none": "没有更多推荐标签了",
-      "chooseSuggested": "从推荐标签中选择",
-      "suggested": "推荐标签"
+      "suggested": "推荐标签",
+      "hint": "这段经历关于什么？自己输入，或点选建议标签。最多 {max} 个。"
     },
     "place": {
       "heading": "搜索地点",
-      "placeholder": "输入完整地名，例如 {example}",
+      "placeholder": "城镇或地点，例如 {example}",
       "search": "搜索",
       "searching": "搜索中…",
       "unavailable": "地点搜索暂时不可用 — 请改为在下方选择地区。",
       "tooShort": "请至少输入 {min} 个字符，然后重新搜索。",
       "noMatches": "没有找到与「{term}」匹配的地点。地图需要完整的地名 — 试试「Queenstown」而不是「Queens」 — 或者直接在下方选择地区。",
       "attributionBefore": "搜索结果来自",
-      "attributionAfter": "贡献者"
+      "attributionAfter": "贡献者",
+      "hint": "输入地点后点「搜索」，或粘贴 Google 地图链接。",
+      "linkInvalid": "这看起来不像 Google 地图链接。请粘贴 Google 地图的链接，或直接输入地名。",
+      "linkUnreadable": "无法从这个链接读出地点。试试直接输入地名。"
     },
     "expenses": {
-      "heading": "按类别分项",
-      "optional": "可选",
-      "addCategory": "添加类别",
-      "chooseCategory": "选择一个类别…",
-      "orNameYourOwn": "或自己命名",
+      "heading": "分项",
+      "upTo": "最多 {max} 项",
       "categoryName": "类别名称",
       "spentOn": "这笔钱花在什么上？",
       "noteLabel": "关于这笔花费的简短说明",
       "notePlaceholder": "添加简短说明（可选）",
-      "subtotal": "已分项合计：{amount}",
-      "intro": "只填你真正记录过的部分。有遗漏也没关系 — 它不必和你的总数对上。最多 {max} 项。",
-      "atCap": "已经有 {max} 个类别了，这是分项的上限。想再加的话，先移除一个。",
-      "customPlaceholder": "例如：手机套餐",
-      "exceedsTotal": "这比上面的总数还多。两个数字都会按你填的保存，请检查哪一个填错了。"
+      "addLabel": "添加一项花费",
+      "addYourOwn": "自定义",
+      "duplicate": "分项里已经有了",
+      "atCap": "已经有 {max} 项，这是上限。先移除一项再添加。",
+      "exceedsTotal": "这比你的总数还多，请检查哪个数字填错了。",
+      "autoTotal": "由分项自动相加",
+      "useBreakdownTotal": "使用分项合计（{amount}）"
     },
     "images": {
       "loading": "图片加载中"
     },
     "stepHints": {
-      "title": "故事叫什么",
-      "photos": "可选",
-      "trip": "可选",
+      "title": "故事叫什么，什么时候去的",
+      "photos": "可选 · 会以相册形式和故事一起展示",
       "expenses": "可选",
       "places": "在哪里、写了什么",
       "review": "检查后提交"
     },
     "stepLabels": {
-      "title": "标题",
+      "title": "标题与行程",
       "story": "你的故事",
       "photos": "照片",
-      "trip": "行程",
       "expenses": "花费",
       "places": "地点与标签",
       "review": "检查并提交"
@@ -1119,13 +1151,13 @@
         "stillNeeded": "还需填写",
         "notAvailable": "尚不可用"
       },
-      "stateSeparator": "、"
+      "stateSeparator": "、",
+      "doneCount": "已完成 {done}/{total}"
     },
     "railLabels": {
-      "title": "标题",
+      "title": "标题与行程",
       "story": "你的故事",
       "photos": "照片",
-      "trip": "行程",
       "expenses": "花费",
       "places": "地点",
       "review": "检查"

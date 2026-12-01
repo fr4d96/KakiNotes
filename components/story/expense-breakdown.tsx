@@ -1,13 +1,11 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useId, useMemo, useRef } from "react";
+import { useTranslations } from "next-intl";
 import type { ActiveExpenseCategory } from "@/lib/story/active-lookups";
 import { EXPENSE_NOTE_MAX_LENGTH } from "@/lib/validation/story";
-import { formatMoneyCents } from "@/lib/i18n/format";
 import { DEFAULT_CURRENCY } from "@/lib/story/currency";
-import { CloseIcon } from "@/components/icons";
-import { isLocale } from "@/i18n/locales";
+import { CloseIcon, PlusIcon } from "@/components/icons";
 
 /**
  * One row of the optional expense breakdown, as the FORM holds it: amounts
@@ -175,15 +173,20 @@ export function ExpenseBreakdown({
   onChange: (next: ExpenseDraftRow[]) => void;
 }) {
   const t = useTranslations("editor.expenses");
-  const rawLocale = useLocale();
-  const locale = isLocale(rawLocale) ? rawLocale : "en";
-  // Open on arrival if there is already something to see -- a contributor
-  // returning to their draft should not have to find their own budget.
-  const [open, setOpen] = useState(rows.length > 0);
-  const [customLabel, setCustomLabel] = useState("");
   const panelId = useId();
-  const addId = useId();
-  const customId = useId();
+  // The row whose name field should take focus after "+ Your own" adds it.
+  // A ref, not state: it is consumed by the effect that runs once the new
+  // row has rendered, and must not itself cause a render.
+  const pendingFocus = useRef<number | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const index = pendingFocus.current;
+    if (index === null) return;
+    pendingFocus.current = null;
+    listRef.current
+      ?.querySelector<HTMLInputElement>(`[id="${panelId}-label-${index}"]`)
+      ?.focus();
+  }, [rows.length, panelId]);
 
   const describedCategories = useMemo(
     () => new Map(categories.map((c) => [c.id, c])),
@@ -211,26 +214,16 @@ export function ExpenseBreakdown({
     ]);
   }
 
+  // "+ Your own" adds a blank, named-by-you row and puts the cursor in its
+  // name. A row left without a name is simply not saved
+  // (expenseRowsToPayload), so a stray tap costs nothing.
   function addCustomRow() {
-    const label = customLabel.trim();
-    if (label === "" || atCap) return;
-    // Case-insensitive, so "Van" cannot be added beside "van" -- the RPC
-    // dedupes the same way, and a duplicate would silently vanish on save.
-    const clash = rows.some(
-      (r) => r.name.trim().toLowerCase() === label.toLowerCase(),
-    );
-    if (clash) return;
+    if (atCap) return;
     onChange([
       ...rows,
-      {
-        categoryId: null,
-        name: label.slice(0, EXPENSE_LABEL_MAX_LENGTH),
-        slug: null,
-        amountDollars: "",
-        note: "",
-      },
+      { categoryId: null, name: "", slug: null, amountDollars: "", note: "" },
     ]);
-    setCustomLabel("");
+    pendingFocus.current = rows.length;
   }
 
   function updateRow(index: number, patch: Partial<ExpenseDraftRow>) {
@@ -239,6 +232,16 @@ export function ExpenseBreakdown({
 
   function removeRow(index: number) {
     onChange(rows.filter((_, i) => i !== index));
+  }
+
+  /** A typed name that repeats another row's, ignoring case. The RPC
+   * dedupes the same way, so the repeat would silently vanish on save. */
+  function isDuplicateName(index: number): boolean {
+    const name = rows[index].name.trim().toLowerCase();
+    if (name === "") return false;
+    return rows.some(
+      (r, i) => i !== index && r.name.trim().toLowerCase() === name,
+    );
   }
 
   // Only rows with a real amount count. Number("") is 0, not NaN, so an
@@ -258,240 +261,184 @@ export function ExpenseBreakdown({
 
   const exceedsTotal = totalCents !== null && subtotalCents > totalCents;
 
+  const chip =
+    "press inline-flex h-9 items-center gap-1 rounded-full border border-border-subtle pr-3.5 pl-2.5 text-[13px] font-semibold text-foreground/85 transition-colors hover:border-accent/50 hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+  // Tidied 2026-12-01 (owner: "too much information"): no fold-out panel,
+  // no intro paragraph, no per-category descriptions, no select plus a
+  // separate "name your own" field, no running subtotal (the total above
+  // and the figure below already say it). What is left: the rows, and one
+  // row of tappable "+ Category" chips to add more.
   return (
-    <div className="mt-4 rounded-md border border-border-subtle">
-      <button
-        type="button"
-        onClick={() => setOpen((wasOpen) => !wasOpen)}
-        aria-expanded={open}
-        aria-controls={panelId}
-        className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm font-medium hover:bg-surface-muted"
-      >
-        <span>
+    <section aria-labelledby={`${panelId}-heading`} className="mt-6">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 id={`${panelId}-heading`} className="text-sm font-semibold">
           {t("heading")}
-          <span className="ml-2 font-normal text-muted-foreground">
-            {t("optional")}
-          </span>
+        </h3>
+        <span className="text-xs text-muted-foreground">
+          {t("upTo", { max: MAX_EXPENSE_ROWS })}
         </span>
-        <ChevronDownIcon open={open} />
-      </button>
+      </div>
 
-      {open && (
-        <div id={panelId} className="border-t border-border-subtle p-3">
-          <p className="text-xs text-muted-foreground">
-            {t("intro", { max: MAX_EXPENSE_ROWS })}
-          </p>
-
-          {/* No fixed height and no overflow container: the list cannot
-              exceed MAX_EXPENSE_ROWS, so there is never anything clipped to
-              scroll to. */}
-          {rows.length > 0 && (
-            <ul className="mt-3 space-y-3">
-              {rows.map((row, index) => {
-                const category = row.categoryId
-                  ? describedCategories.get(row.categoryId)
-                  : undefined;
-                const custom = isCustomRow(row);
-                const wantsNote = custom || row.slug === NOTE_CATEGORY_SLUG;
-                return (
-                  <li key={row.categoryId ?? `custom-${index}`}>
-                    <div className="flex flex-wrap items-end gap-2">
-                      <div className="min-w-0 flex-1">
-                        {custom ? (
-                          <>
-                            {/* The contributor's own title, in the same slot
-                                a curated category's name occupies. */}
-                            <label
-                              htmlFor={`${panelId}-label-${index}`}
-                              className="sr-only"
-                            >
-                              {t("categoryName")}
-                            </label>
-                            <input
-                              id={`${panelId}-label-${index}`}
-                              type="text"
-                              value={row.name}
-                              maxLength={EXPENSE_LABEL_MAX_LENGTH}
-                              placeholder={t("spentOn")}
-                              onChange={(e) =>
-                                updateRow(index, { name: e.target.value })
-                              }
-                              className="block w-full border-b border-dashed border-border-subtle bg-transparent py-0.5 text-sm font-medium placeholder:font-normal placeholder:text-muted-foreground/70 focus:border-solid focus:border-accent focus:outline-none"
-                            />
-                          </>
-                        ) : (
-                          <label
-                            htmlFor={`${panelId}-amount-${index}`}
-                            className="block text-sm font-medium"
-                          >
-                            {row.name}
-                          </label>
-                        )}
-
-                        {wantsNote ? (
-                          <>
-                            <label
-                              htmlFor={`${panelId}-note-${index}`}
-                              className="sr-only"
-                            >
-                              {t("noteLabel")}
-                            </label>
-                            <input
-                              id={`${panelId}-note-${index}`}
-                              type="text"
-                              value={row.note}
-                              maxLength={EXPENSE_NOTE_MAX_LENGTH}
-                              placeholder={t("notePlaceholder")}
-                              onChange={(e) =>
-                                updateRow(index, { note: e.target.value })
-                              }
-                              className="mt-0.5 w-full border-b border-dashed border-border-subtle bg-transparent py-0.5 text-xs text-muted-foreground placeholder:text-muted-foreground/70 focus:border-solid focus:border-accent focus:outline-none"
-                            />
-                          </>
-                        ) : (
-                          category?.description && (
-                            <p className="text-xs text-muted-foreground">
-                              {category.description}
-                            </p>
-                          )
-                        )}
-                      </div>
+      {rows.length > 0 && (
+        <ul ref={listRef} className="mt-2 divide-y divide-border-subtle">
+          {rows.map((row, index) => {
+            const custom = isCustomRow(row);
+            const wantsNote = custom || row.slug === NOTE_CATEGORY_SLUG;
+            const duplicate = custom && isDuplicateName(index);
+            return (
+              <li
+                key={row.categoryId ?? `custom-${index}`}
+                className="nf-reveal flex items-start gap-2 py-2.5"
+              >
+                <div className="min-w-0 flex-1 pt-1.5">
+                  {custom ? (
+                    <>
+                      <label
+                        htmlFor={`${panelId}-label-${index}`}
+                        className="sr-only"
+                      >
+                        {t("categoryName")}
+                      </label>
                       <input
-                        id={`${panelId}-amount-${index}`}
-                        type="number"
-                        inputMode="decimal"
-                        min={0}
-                        step="0.01"
-                        value={row.amountDollars}
-                        placeholder={currency}
-                        aria-label={
-                          custom
-                            ? `Amount for ${row.name.trim() || "this category"}`
-                            : undefined
+                        id={`${panelId}-label-${index}`}
+                        type="text"
+                        value={row.name}
+                        maxLength={EXPENSE_LABEL_MAX_LENGTH}
+                        placeholder={t("spentOn")}
+                        aria-invalid={duplicate || undefined}
+                        aria-describedby={
+                          duplicate ? `${panelId}-dup-${index}` : undefined
                         }
                         onChange={(e) =>
-                          updateRow(index, { amountDollars: e.target.value })
+                          updateRow(index, { name: e.target.value })
                         }
-                        className="w-28 rounded-md border border-border-subtle px-3 py-2 text-sm dark:bg-transparent"
+                        onKeyDown={(e) => {
+                          // Enter must never submit the editor around it.
+                          if (e.key === "Enter") e.preventDefault();
+                        }}
+                        className="block w-full border-b border-dashed border-border-subtle bg-transparent py-0.5 text-sm font-medium placeholder:font-normal placeholder:text-muted-foreground/70 focus:border-solid focus:border-accent focus:outline-none"
                       />
-                      <button
-                        type="button"
-                        onClick={() => removeRow(index)}
-                        aria-label={`Remove ${row.name.trim() || "this category"} from the breakdown`}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border-subtle hover:bg-surface-muted"
+                      {duplicate && (
+                        <p
+                          id={`${panelId}-dup-${index}`}
+                          className="mt-1 text-xs text-destructive"
+                        >
+                          {t("duplicate")}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <label
+                      htmlFor={`${panelId}-amount-${index}`}
+                      className="block text-sm font-medium"
+                    >
+                      {row.name}
+                    </label>
+                  )}
+
+                  {wantsNote && (
+                    <>
+                      <label
+                        htmlFor={`${panelId}-note-${index}`}
+                        className="sr-only"
                       >
-                        <CloseIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          {atCap ? (
-            <p className="mt-3 text-xs text-muted-foreground">
-              {t("atCap", { max: MAX_EXPENSE_ROWS })}
-            </p>
-          ) : (
-            <div className="mt-3 space-y-3">
-              {unusedCategories.length > 0 && (
-                <div>
-                  <label htmlFor={addId} className="block text-sm font-medium">
-                    {t("addCategory")}
-                  </label>
-                  <select
-                    id={addId}
-                    value=""
-                    onChange={(e) => {
-                      if (e.target.value) addCuratedRow(e.target.value);
-                    }}
-                    className="mt-1 w-full rounded-md border border-border-subtle px-3 py-2 text-sm dark:bg-transparent"
-                  >
-                    <option value="">{t("chooseCategory")}</option>
-                    {unusedCategories.map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
+                        {t("noteLabel")}
+                      </label>
+                      <input
+                        id={`${panelId}-note-${index}`}
+                        type="text"
+                        value={row.note}
+                        maxLength={EXPENSE_NOTE_MAX_LENGTH}
+                        placeholder={t("notePlaceholder")}
+                        onChange={(e) =>
+                          updateRow(index, { note: e.target.value })
+                        }
+                        className="mt-1 w-full border-b border-dashed border-border-subtle bg-transparent py-0.5 text-xs text-muted-foreground placeholder:text-muted-foreground/70 focus:border-solid focus:border-accent focus:outline-none"
+                      />
+                    </>
+                  )}
                 </div>
-              )}
+                <input
+                  id={`${panelId}-amount-${index}`}
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="0.01"
+                  value={row.amountDollars}
+                  placeholder={currency}
+                  aria-label={
+                    custom
+                      ? `Amount for ${row.name.trim() || "this category"}`
+                      : undefined
+                  }
+                  onChange={(e) =>
+                    updateRow(index, { amountDollars: e.target.value })
+                  }
+                  className="w-28 rounded-xl border border-border-subtle px-3 py-2 text-right text-sm tabular-nums dark:bg-transparent"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeRow(index)}
+                  aria-label={`Remove ${row.name.trim() || "this category"} from the breakdown`}
+                  className="press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-muted hover:text-foreground"
+                >
+                  <CloseIcon className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-              {/* Typing your own. Deliberately its own labelled control
-                  rather than an "Other…" entry hidden at the bottom of the
-                  select: naming your own cost is a first-class way to use
-                  this, not a fallback for when the list fails you. */}
-              <div>
-                <label htmlFor={customId} className="block text-sm font-medium">
-                  {t("orNameYourOwn")}
-                </label>
-                <div className="mt-1 flex gap-2">
-                  <input
-                    id={customId}
-                    type="text"
-                    value={customLabel}
-                    maxLength={EXPENSE_LABEL_MAX_LENGTH}
-                    placeholder={t("customPlaceholder")}
-                    onChange={(e) => setCustomLabel(e.target.value)}
-                    onKeyDown={(e) => {
-                      // Enter adds the row instead of submitting the form
-                      // around it -- this control sits inside the story
-                      // editor, and a stray submit would be a much bigger
-                      // surprise than a new row.
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        addCustomRow();
-                      }
-                    }}
-                    className="min-w-0 flex-1 rounded-md border border-border-subtle px-3 py-2 text-sm dark:bg-transparent"
-                  />
-                  <button
-                    type="button"
-                    onClick={addCustomRow}
-                    disabled={customLabel.trim() === ""}
-                    className="shrink-0 rounded-md border border-border-subtle px-3 py-2 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
-                  >
-                    Add
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {rows.length > 0 && (
-            <p className="mt-3 text-sm text-muted-foreground">
-              {t("subtotal", {
-                amount: formatMoneyCents(subtotalCents, currency, locale),
-              })}
-              {exceedsTotal && (
-                // Advisory, never blocking -- see this component's header.
-                <span role="status" className="block text-xs">
-                  {t("exceedsTotal")}
-                </span>
-              )}
-            </p>
-          )}
+      {atCap ? (
+        <p className="mt-3 text-xs text-muted-foreground">
+          {t("atCap", { max: MAX_EXPENSE_ROWS })}
+        </p>
+      ) : (
+        // One sideways-scrolling row (owner request 2026-12-01), "Your own"
+        // first. Scrollbar hidden and the right edge faded so the overflow
+        // reads as "more this way"; the padding gives the focus ring room
+        // that overflow-x-auto would otherwise clip.
+        <div
+          role="group"
+          aria-label={t("addLabel")}
+          className="nf-scroll-x -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 py-1 [mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent)] sm:-mx-6 sm:px-6"
+        >
+          <button
+            type="button"
+            onClick={addCustomRow}
+            aria-label={`${t("addLabel")}: ${t("addYourOwn")}`}
+            className={`${chip} shrink-0 border-dashed`}
+          >
+            <PlusIcon aria-hidden className="h-3.5 w-3.5 text-accent" />
+            {t("addYourOwn")}
+          </button>
+          {unusedCategories.map((category) => (
+            <button
+              key={category.id}
+              type="button"
+              onClick={() => addCuratedRow(category.id)}
+              aria-label={`${t("addLabel")}: ${category.name}`}
+              title={category.description ?? undefined}
+              className={`${chip} shrink-0 whitespace-nowrap`}
+            >
+              <PlusIcon aria-hidden className="h-3.5 w-3.5 text-accent" />
+              {category.name}
+            </button>
+          ))}
         </div>
       )}
-    </div>
-  );
-}
 
-function ChevronDownIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={`h-3.5 w-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
-    >
-      <polyline points="6 9 12 15 18 9" />
-    </svg>
+      {exceedsTotal && (
+        // Advisory, never blocking -- see this component's header.
+        <p
+          role="status"
+          className="mt-3 text-xs text-amber-700 dark:text-amber-300"
+        >
+          {t("exceedsTotal")}
+        </p>
+      )}
+    </section>
   );
 }

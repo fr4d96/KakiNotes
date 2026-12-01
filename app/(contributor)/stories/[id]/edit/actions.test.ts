@@ -62,7 +62,14 @@ vi.mock("@/lib/story/mutations", () => ({
   setStoryCountry: (...args: unknown[]) => mockSetStoryCountry(...args),
 }));
 
+const mockGetEditableStoryWithDraft = vi.fn();
+vi.mock("@/lib/story/contributor-queries", () => ({
+  getEditableStoryWithDraft: (...args: unknown[]) =>
+    mockGetEditableStoryWithDraft(...args),
+}));
+
 import {
+  saveContributorNoteAction,
   saveRevisionFieldsAction,
   reorderMediaAction,
   setCoverAction,
@@ -317,5 +324,71 @@ describe("setCountryAction", () => {
 
     expect(result.ok).toBe(false);
     expect(mockSetStoryCountry).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveContributorNoteAction", () => {
+  const draft = {
+    revision_id: revisionId,
+    version: 7,
+    title: "My Trip",
+    excerpt: "A sub-title",
+    content_json: [{ type: "markdown", text: "hello" }],
+    trip_start_date: null,
+    trip_end_date: null,
+    trip_year: 2025,
+    total_expense_nzd_cents: 203000,
+    contributor_note: "old",
+  };
+
+  beforeEach(() => {
+    mockGetCurrentUser.mockReset();
+    mockGetEditableStoryWithDraft.mockReset();
+    mockSaveRevisionDraft.mockReset();
+  });
+
+  it("refuses a signed-out caller without touching the draft", async () => {
+    mockGetCurrentUser.mockResolvedValue(null);
+    const result = await saveContributorNoteAction(storyId, "hi");
+    expect(result.ok).toBe(false);
+    expect(mockGetEditableStoryWithDraft).not.toHaveBeenCalled();
+    expect(mockSaveRevisionDraft).not.toHaveBeenCalled();
+  });
+
+  it("re-reads the draft server-side and changes only the note", async () => {
+    mockGetCurrentUser.mockResolvedValue(user);
+    mockGetEditableStoryWithDraft.mockResolvedValue(draft);
+    mockSaveRevisionDraft.mockResolvedValue(8);
+
+    const result = await saveContributorNoteAction(storyId, "  new note  ");
+
+    expect(result).toEqual({ ok: true, version: 8 });
+    expect(mockGetEditableStoryWithDraft).toHaveBeenCalledWith(storyId);
+    expect(mockSaveRevisionDraft).toHaveBeenCalledWith(
+      revisionId,
+      7,
+      expect.objectContaining({
+        title: "My Trip",
+        excerpt: "A sub-title",
+        tripYear: 2025,
+        totalExpenseNzdCents: 203000,
+        contributorNote: "new note",
+      }),
+    );
+  });
+
+  it("refuses a story the caller cannot edit", async () => {
+    mockGetCurrentUser.mockResolvedValue(user);
+    mockGetEditableStoryWithDraft.mockResolvedValue(null);
+    const result = await saveContributorNoteAction(storyId, "hi");
+    expect(result.ok).toBe(false);
+    expect(mockSaveRevisionDraft).not.toHaveBeenCalled();
+  });
+
+  it("rejects a malformed story id", async () => {
+    mockGetCurrentUser.mockResolvedValue(user);
+    const result = await saveContributorNoteAction("not-a-uuid", "hi");
+    expect(result.ok).toBe(false);
+    expect(mockGetEditableStoryWithDraft).not.toHaveBeenCalled();
   });
 });

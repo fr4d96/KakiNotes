@@ -13,7 +13,12 @@ import {
 import { removeMediaEmbeds } from "@/lib/story/markdown-media";
 import { getStoryStarters, outlineMarkdown } from "@/lib/story/story-starters";
 import { StoryStartersCard } from "@/components/story/story-starters-card";
-import { LightBulbIcon } from "@/components/icons";
+import {
+  CloseIcon,
+  LightBulbIcon,
+  MapPinIcon,
+  PlusIcon,
+} from "@/components/icons";
 import type { Locale } from "@/i18n/locales";
 import { expensePerMonth, formatMonths } from "@/lib/story/expense-per-month";
 import { currencyLabel, formatMoneyCents } from "@/lib/i18n/format";
@@ -180,6 +185,39 @@ const REVIEW_STEP_LOCK: StoryStepId[] = ["review"];
 
 /** The writing-prompts card, which the light bulb button opens and closes. */
 const STARTERS_CARD_ID = "story-starters";
+
+/** One place added on the Places step: a card with a pin, its two fields
+ * (side by side from `sm`), and a remove button. */
+const LOCATION_CARD =
+  "nf-reveal flex items-start gap-2.5 rounded-2xl border border-border-subtle bg-surface-muted/40 p-2.5 pl-3";
+const LOCATION_INPUT =
+  "h-10 w-full min-w-0 rounded-xl border border-border-subtle bg-background px-3 text-sm dark:bg-transparent";
+
+function RemoveLocationButton({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-muted hover:text-destructive"
+    >
+      <CloseIcon aria-hidden className="h-4 w-4" />
+    </button>
+  );
+}
+
+/** The pinned Back / Next bar's two button looks: pill-shaped, 44px tall. */
+const NAV_SECONDARY =
+  "press inline-flex min-h-11 min-w-0 items-center rounded-full border border-border-subtle px-4 text-sm font-medium hover:bg-surface-muted";
+const NAV_PRIMARY =
+  "press inline-flex min-h-11 min-w-0 items-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground shadow-sm transition-opacity hover:opacity-90";
 
 /** Ties the disabled "Review & submit" button to the reason it is disabled. */
 const MISSING_REQUIREMENTS_ID = "story-missing-requirements";
@@ -450,9 +488,9 @@ export function StoryEditForm({
       return initialTotalExpenseNzdCents === breakdownCents ? "auto" : "manual";
     },
   );
-  const [contributorNote, setContributorNote] = useState(
-    initialContributorNote,
-  );
+  // Edited on the Review page now (2026-12-01); held here only so every
+  // fields autosave sends it back unchanged rather than blanking it.
+  const [contributorNote] = useState(initialContributorNote);
   // The story's country (picked in the header when the story was started).
   // Falls back to DEFAULT_COUNTRY_SLUG when the server could
   // not resolve one (a signed-out render, or a call site that predates
@@ -1152,20 +1190,14 @@ export function StoryEditForm({
     [expenseRows],
   );
 
-  // Trip and Expenses tick independently now that they are separate steps:
-  // dates belong to Trip, and money to Expenses. Before the split these were
-  // one flag, which meant filling in a budget silently ticked "Trip".
-  const tripFilled =
-    dateMode === "year"
-      ? Boolean(tripYear)
-      : Boolean(tripStartDate && tripEndDate);
+  // Step 1 ticks on the title alone: the trip dates beside it are optional,
+  // so leaving them empty must not make step 1 look unfinished.
   const expensesFilled = Boolean(expenseDollars.trim()) || donutRows.length > 0;
   const doneSteps: StoryStepId[] = (
     [
       [Boolean(title.trim()), "title"],
       [contentFilled, "story"],
       [initialMedia.length > 0, "photos"],
-      [tripFilled, "trip"],
       [expensesFilled, "expenses"],
       // Tags only: locations are optional (lib/story/steps.ts), so an
       // empty location list must not leave this step looking unfinished.
@@ -1247,7 +1279,7 @@ export function StoryEditForm({
         </div>
       </div>
 
-      <div className="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
         {conflict && (
           <div
             role="alert"
@@ -1274,42 +1306,24 @@ export function StoryEditForm({
         {/* One heading for the whole timeline rather than one per step: it is
           the thing focus moves to on every step change, so it has to say
           which step you just landed on. tabIndex -1 makes it focusable
-          without putting it in the tab order. */}
-        <div className="mt-6 flex items-center gap-2">
-          {/* Writing prompts are opt-in: the card under "Story" stays shut
-            until this bulb is pressed. */}
-          {step === "story" && (
-            <button
-              type="button"
-              aria-expanded={startersOpen}
-              aria-controls={STARTERS_CARD_ID}
-              aria-label={t("starters.toggle")}
-              title={t("starters.toggle")}
-              onClick={() => setStartersOpen((open) => !open)}
-              className={`-ml-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                startersOpen
-                  ? "bg-accent/15 text-accent"
-                  : "text-muted-foreground hover:bg-surface-muted hover:text-foreground"
-              }`}
-            >
-              <LightBulbIcon className="h-6 w-6" />
-            </button>
-          )}
-          <h2
-            ref={stepHeadingRef}
-            tabIndex={-1}
-            className="text-2xl font-semibold tracking-tight outline-none sm:text-3xl"
-          >
-            {t(`stepLabels.${STORY_STEPS[stepIndex].id}` as never)}
-          </h2>
-        </div>
+          without putting it in the tab order. Visually hidden since
+          2026-12-01 (owner request): the step pill and the "Step 1 of 6 ·"
+          line above already name the step on screen, so a big visible copy
+          only cost height. Screen readers still land on it. */}
+        <h2 ref={stepHeadingRef} tabIndex={-1} className="sr-only outline-none">
+          {t(`stepLabels.${STORY_STEPS[stepIndex].id}` as never)}
+        </h2>
+
+        {/* The step's one-line hint ("Optional", "Where and what") in place
+          of the old heading block. The Story step has none; its writing
+          prompts chip sits on the "Story" label row instead. */}
         {step !== "story" && (
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-4 text-sm text-muted-foreground">
             {t(`stepHints.${STORY_STEPS[stepIndex].id}` as never)}
           </p>
         )}
 
-        <div className="mt-6">
+        <div className="mt-4">
           <StepSection id="title" activeStep={step}>
             <div>
               <label htmlFor="edit-title" className="block text-sm font-medium">
@@ -1351,6 +1365,40 @@ export function StoryEditForm({
                 {t("fields.subtitleHint")}
               </p>
             </div>
+
+            {/* The trip dates used to be a step of their own. They now sit
+              here, under the title, in their own soft panel: one screen
+              covers "what is it called, and when was it", and the panel and
+              its "Optional" tag keep it from reading as one more required
+              field. Every handler is the same setState-then-scheduleSave
+              pair as before, so autosave is unchanged. */}
+            <div className="relative rounded-2xl border border-border-subtle bg-surface-muted/40 p-4 sm:p-5">
+              <span className="absolute top-4 right-4 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground sm:top-5 sm:right-5">
+                {t("tripDates.optional")}
+              </span>
+              <TripDateField
+                mode={dateMode}
+                startDate={tripStartDate}
+                endDate={tripEndDate}
+                year={tripYear}
+                onModeChange={(next) => {
+                  setDateMode(next);
+                  scheduleSave({ dateMode: next });
+                }}
+                onStartDateChange={(value) => {
+                  setTripStartDate(value);
+                  scheduleSave({ tripStartDate: value });
+                }}
+                onEndDateChange={(value) => {
+                  setTripEndDate(value);
+                  scheduleSave({ tripEndDate: value });
+                }}
+                onYearChange={(value) => {
+                  setTripYear(value);
+                  scheduleSave({ tripYear: value });
+                }}
+              />
+            </div>
           </StepSection>
 
           <StepSection id="story" activeStep={step}>
@@ -1386,6 +1434,46 @@ export function StoryEditForm({
                 <StoryContentEditor
                   ref={richTextEditorRef}
                   outline={outline}
+                  // Writing prompts are opt-in: the card above the editor
+                  // stays shut until this bulb, in the formatting toolbar,
+                  // is pressed. The toolbar is sticky, so opening it from
+                  // further down scrolls the card into view.
+                  // Only on this step: every StepSection stays mounted.
+                  toolbarEnd={
+                    step === "story" ? (
+                      <button
+                        type="button"
+                        aria-expanded={startersOpen}
+                        aria-controls={STARTERS_CARD_ID}
+                        aria-label={t("starters.toggle")}
+                        title={t("starters.toggle")}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          const opening = !startersOpen;
+                          setStartersOpen(opening);
+                          if (!opening) return;
+                          requestAnimationFrame(() => {
+                            const reduce = window.matchMedia?.(
+                              "(prefers-reduced-motion: reduce)",
+                            ).matches;
+                            document
+                              .getElementById(STARTERS_CARD_ID)
+                              ?.scrollIntoView?.({
+                                block: "nearest",
+                                behavior: reduce ? "auto" : "smooth",
+                              });
+                          });
+                        }}
+                        className={`press flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent ${
+                          startersOpen
+                            ? "bg-accent/15 text-accent"
+                            : "text-muted-foreground hover:bg-surface-muted hover:text-foreground"
+                        }`}
+                      >
+                        <LightBulbIcon aria-hidden className="h-5 w-5" />
+                      </button>
+                    ) : undefined
+                  }
                   initialContent={initialContentJson}
                   onChange={(blocks) => {
                     setContent(blocks);
@@ -1398,14 +1486,10 @@ export function StoryEditForm({
 
           <StepSection id="photos" activeStep={step}>
             <div>
-              {/* No "Images (N)" heading here any more: the step is already
-                titled "Photos", and the panel below opens with its own
-                "N photos · N in your story" summary, so this was the third
-                count on one screen. */}
-              <p className="text-sm text-muted-foreground">
-                {t("fields.photosHint")}
-              </p>
-              <div className="mt-3">
+              {/* No heading or hint paragraph of its own: the one-line step
+                hint above ("Optional · Shown as a gallery…") says it, and
+                the panel below opens with its own "N photos" summary. */}
+              <div>
                 <ImageUploadManager
                   storyId={storyId}
                   revisionId={revisionId}
@@ -1420,35 +1504,6 @@ export function StoryEditForm({
             </div>
           </StepSection>
 
-          <StepSection id="trip" activeStep={step}>
-            {/* Presentation only -- every handler below is the same
-              setState-then-scheduleSave pair the two bare inputs used to
-              carry inline, so the debounce window, the "fields" queue slot,
-              and the exact string handed to scheduleSave are all unchanged. */}
-            <TripDateField
-              mode={dateMode}
-              startDate={tripStartDate}
-              endDate={tripEndDate}
-              year={tripYear}
-              onModeChange={(next) => {
-                setDateMode(next);
-                scheduleSave({ dateMode: next });
-              }}
-              onStartDateChange={(value) => {
-                setTripStartDate(value);
-                scheduleSave({ tripStartDate: value });
-              }}
-              onEndDateChange={(value) => {
-                setTripEndDate(value);
-                scheduleSave({ tripEndDate: value });
-              }}
-              onYearChange={(value) => {
-                setTripYear(value);
-                scheduleSave({ tripYear: value });
-              }}
-            />
-          </StepSection>
-
           {/* Expenses is its own step, not a panel inside Trip. It carries two
             inputs, a derived per-month line, a repeating category list and a
             figure -- more than the Trip step could hold without burying the
@@ -1456,15 +1511,13 @@ export function StoryEditForm({
             optional, so promoting it costs a contributor who does not care
             about money exactly one click past it. */}
           <StepSection id="expenses" activeStep={step}>
-            {/* Inputs left, figure right, from `lg` only. The editor column is
-              max-w-3xl, so a two-column split any earlier squeezes the
-              amount fields to the point of wrapping; below that the figure
-              simply follows the list it describes (Engineering Rule 18). */}
+            {/* Inputs left, figure right, from `lg` only; below that the
+              figure follows the list it describes (Engineering Rule 18). */}
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,17rem)]">
               <div className="min-w-0">
                 <label
                   htmlFor="edit-expense"
-                  className="block text-sm font-medium"
+                  className="block text-sm font-semibold"
                 >
                   {t("fields.totalExpenses", {
                     currency: currencyLabel(currency, locale),
@@ -1473,77 +1526,71 @@ export function StoryEditForm({
                 <input
                   id="edit-expense"
                   type="number"
+                  inputMode="decimal"
                   min={0}
                   step="0.01"
                   value={expenseDollars}
                   onChange={(e) => {
                     // Typing here claims the number: the breakdown stops
-                    // overwriting it until "Use the breakdown total" below
+                    // overwriting it until "Use breakdown total" below
                     // hands it back.
                     setExpenseTotalMode("manual");
                     setExpenseDollars(e.target.value);
                     scheduleSave({ expenseDollars: e.target.value });
                   }}
-                  className="mt-1 w-40 rounded-md border border-border-subtle px-3 py-2 dark:bg-transparent"
+                  className="mt-1.5 w-44 rounded-xl border border-border-subtle px-3 py-2.5 text-lg font-semibold tabular-nums dark:bg-transparent"
                 />
 
-                {expenseTotalMode === "auto" && donutRows.length > 0 && (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Adding up your breakdown. Type your own figure here if the
-                    breakdown doesn&apos;t cover everything.
-                  </p>
-                )}
-
-                {/* Only offered when it would actually change something -- a
-                  manual total that already equals the breakdown needs no
-                  button, and neither does an empty breakdown. */}
-                {expenseTotalMode === "manual" &&
-                  donutRows.length > 0 &&
-                  breakdownTotalDollars(expenseRows) !== expenseDollars && (
-                    <button
-                      type="button"
-                      onClick={resyncExpenseTotal}
-                      className="mt-2 block text-xs underline underline-offset-2 hover:no-underline"
-                    >
-                      Use the breakdown total (
-                      {formatMoneyCents(
-                        Math.round(
-                          Number(breakdownTotalDollars(expenseRows) || 0) * 100,
-                        ),
-                        currency,
-                        locale,
-                      )}
-                      )
-                    </button>
+                {/* At most one short line under the total: where the number
+                  came from, a way to take the breakdown's back, and the
+                  derived per-month figure. Tidied 2026-12-01 (owner: too
+                  much text). The per-month figure is derived, never stored,
+                  and silent unless the trip dates on step 1 make it
+                  meaningful (lib/story/expense-per-month.ts). */}
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  {expenseTotalMode === "auto" && donutRows.length > 0 && (
+                    <span>{t("expenses.autoTotal")}</span>
                   )}
+                  {/* Only offered when it would actually change something. */}
+                  {expenseTotalMode === "manual" &&
+                    donutRows.length > 0 &&
+                    breakdownTotalDollars(expenseRows) !== expenseDollars && (
+                      <button
+                        type="button"
+                        onClick={resyncExpenseTotal}
+                        className="font-medium text-accent underline-offset-2 hover:underline"
+                      >
+                        {t("expenses.useBreakdownTotal", {
+                          amount: formatMoneyCents(
+                            Math.round(
+                              Number(breakdownTotalDollars(expenseRows) || 0) *
+                                100,
+                            ),
+                            currency,
+                            locale,
+                          ),
+                        })}
+                      </button>
+                    )}
+                  {perMonth.kind === "ok" && (
+                    <span>
+                      ≈{" "}
+                      <strong className="font-semibold text-foreground/80">
+                        {formatMoneyCents(
+                          perMonth.perMonthCents,
+                          currency,
+                          locale,
+                        )}
+                      </strong>
+                      /mo · {formatMonths(perMonth.months)} mo
+                    </span>
+                  )}
+                </div>
 
-                {/* Derived, never stored: the same total divided by the trip
-                  length recorded on the previous step. $10k over three
-                  months and $10k over twelve are different stories and the
-                  raw total cannot tell them apart. Silent unless it has both
-                  halves -- a year-only story, a half-typed date range, or a
-                  trip too short for "per month" to describe anything real
-                  all render nothing rather than a confident-looking
-                  extrapolation (lib/story/expense-per-month.ts). */}
-                {perMonth.kind === "ok" && (
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    That&apos;s about{" "}
-                    <strong className="font-medium">
-                      {formatMoneyCents(
-                        perMonth.perMonthCents,
-                        currency,
-                        locale,
-                      )}
-                    </strong>{" "}
-                    a month across {formatMonths(perMonth.months)} months.
-                  </p>
-                )}
-
-                {/* The per-category breakdown stays subordinate to the total
-                  above: that number is what the story is filed under (and
-                  what /stories' cost-band filter reads), and this answers
-                  the follow-up question rather than replacing it. Nothing
-                  ties the two together -- see expense-breakdown.tsx. */}
+                {/* Subordinate to the total above: that number is what the
+                  story is filed under (and what /stories' cost-band filter
+                  reads). Nothing ties the two together -- see
+                  expense-breakdown.tsx. */}
                 <ExpenseBreakdown
                   categories={expenseCategories}
                   rows={expenseRows}
@@ -1553,20 +1600,15 @@ export function StoryEditForm({
                 />
               </div>
 
-              {/* Reads the same rows the list writes, so it can never disagree
-                with the numbers beside it. Purely derived -- no state, no
-                save. */}
-              {/* Centred in the row from `lg`, where the two columns exist.
-                  It used to be top-aligned with a pt-7 nudge to line up
-                  with the first input's label; that only looked right when
-                  the list happened to be about the figure's height, and
-                  since the breakdown was capped at five rows the list is
-                  usually shorter, leaving the ring stranded at the top of a
-                  tall empty column. `self-center` tracks whatever height
-                  the list actually is instead of guessing at one. */}
-              <div className="min-w-0 lg:self-center">
-                <ExpenseDonut rows={donutRows} currency={currency} />
-              </div>
+              {/* Reads the same rows the list writes, so it can never
+                disagree with the numbers beside it. Only once there is
+                something to draw: its empty state was a tall dashed box
+                that only said "nothing yet". */}
+              {donutRows.length > 0 && (
+                <div className="nf-reveal min-w-0 lg:self-center">
+                  <ExpenseDonut rows={donutRows} currency={currency} />
+                </div>
+              )}
             </div>
           </StepSection>
 
@@ -1576,11 +1618,15 @@ export function StoryEditForm({
                 takes it from there (newStoryCountry in
                 lib/story/countries.ts). The places below are that
                 country's regions. */}
-            <fieldset>
-              <legend className="text-sm font-medium">
+            {/* Tidied 2026-12-01 (owner: easier to use, say that Google Maps
+              links work). One search box that also takes a pasted Google
+              Maps link, the places added so far as cards, and a quiet
+              "add one yourself" fallback. */}
+            <fieldset className="min-w-0">
+              <legend className="text-sm font-semibold">
                 {t("fields.locations")}
               </legend>
-              <div className="mt-1">
+              <div className="mt-1.5">
                 <LocationSearch
                   regions={countryRegions}
                   destinations={countryDestinations}
@@ -1595,12 +1641,15 @@ export function StoryEditForm({
                   )}
                 />
                 {locationSearchNotice && (
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p
+                    role="status"
+                    className="mt-1.5 text-xs text-amber-700 dark:text-amber-300"
+                  >
                     {locationSearchNotice}
                   </p>
                 )}
               </div>
-              <div className="mt-2 space-y-2">
+              <ul className="mt-3 space-y-2">
                 {locations.map((loc, i) => {
                   // No regionId means this row is the OTHER kind: a manual
                   // one, either just added (customRegionLabel === "") or
@@ -1617,28 +1666,99 @@ export function StoryEditForm({
                   // before.
                   if (!loc.regionId) {
                     return (
-                      <div
-                        key={i}
-                        className="flex flex-wrap items-center gap-2"
-                      >
-                        <input
-                          type="text"
-                          aria-label={t("fields.regionOrArea")}
-                          value={loc.customRegionLabel ?? ""}
-                          required
-                          maxLength={120}
-                          placeholder={t("fields.regionOrArea")}
+                      <li key={i} className={LOCATION_CARD}>
+                        <MapPinIcon
+                          aria-hidden
+                          className="mt-2.5 h-4 w-4 shrink-0 text-accent"
+                        />
+                        <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+                          <input
+                            type="text"
+                            aria-label={t("fields.regionOrArea")}
+                            value={loc.customRegionLabel ?? ""}
+                            required
+                            maxLength={120}
+                            placeholder={t("fields.regionOrArea")}
+                            onChange={(e) =>
+                              updateLocation(i, {
+                                customRegionLabel: e.target.value,
+                              })
+                            }
+                            className={LOCATION_INPUT}
+                          />
+                          <input
+                            type="text"
+                            aria-label={t("fields.townOrPlace")}
+                            value={loc.customDestinationLabel ?? ""}
+                            maxLength={120}
+                            placeholder={t("fields.townOrPlace")}
+                            onChange={(e) =>
+                              updateLocation(i, {
+                                customDestinationLabel:
+                                  e.target.value.trim() === ""
+                                    ? null
+                                    : e.target.value,
+                              })
+                            }
+                            className={LOCATION_INPUT}
+                          />
+                        </div>
+                        <RemoveLocationButton
+                          label={t("fields.remove")}
+                          onClick={() => removeLocation(i)}
+                        />
+                      </li>
+                    );
+                  }
+                  return (
+                    <li key={i} className={LOCATION_CARD}>
+                      <MapPinIcon
+                        aria-hidden
+                        className="mt-2.5 h-4 w-4 shrink-0 text-accent"
+                      />
+                      <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+                        <select
+                          aria-label={t("fields.region")}
+                          value={loc.regionId}
                           onChange={(e) =>
                             updateLocation(i, {
-                              customRegionLabel: e.target.value,
+                              regionId: e.target.value,
+                              // Changing region invalidates a looked-up
+                              // destination (it belongs to the old region,
+                              // and a trigger enforces that), but NOT a
+                              // typed one: a place name the contributor
+                              // wrote is still theirs, and re-typing it
+                              // would be a silly tax for fixing the region
+                              // above it.
+                              destinationId: null,
                             })
                           }
-                          className="min-w-0 flex-1 rounded-md border border-border-subtle px-2 py-1.5 text-sm dark:bg-transparent"
-                        />
+                          className={LOCATION_INPUT}
+                        >
+                          {countryRegions.map((r) => (
+                            <option key={r.id} value={r.id}>
+                              {r.name}
+                            </option>
+                          ))}
+                        </select>
+                        {/* The town/place. Free text on purpose: `destinations`
+                          holds a sample of New Zealand's towns, not a list of
+                          them, so a picker here would keep failing the people
+                          who worked somewhere small -- which is most of them.
+                          Disabled when the search already matched a real
+                          destination row, since that row is the better record
+                          and the two are mutually exclusive in the database. */}
                         <input
                           type="text"
                           aria-label={t("fields.townOrPlace")}
-                          value={loc.customDestinationLabel ?? ""}
+                          value={
+                            loc.destinationId
+                              ? (countryDestinations.find(
+                                  (d) => d.id === loc.destinationId,
+                                )?.name ?? "")
+                              : (loc.customDestinationLabel ?? "")
+                          }
+                          disabled={Boolean(loc.destinationId)}
                           maxLength={120}
                           placeholder={t("fields.townOrPlace")}
                           onChange={(e) =>
@@ -1649,98 +1769,26 @@ export function StoryEditForm({
                                   : e.target.value,
                             })
                           }
-                          className="min-w-0 flex-1 rounded-md border border-border-subtle px-2 py-1.5 text-sm dark:bg-transparent"
+                          className={`${LOCATION_INPUT} disabled:opacity-60`}
                         />
-                        <button
-                          type="button"
-                          onClick={() => removeLocation(i)}
-                          className="text-sm text-destructive underline underline-offset-2"
-                        >
-                          {t("fields.remove")}
-                        </button>
                       </div>
-                    );
-                  }
-                  return (
-                    <div key={i} className="flex flex-wrap items-center gap-2">
-                      <select
-                        aria-label={t("fields.region")}
-                        value={loc.regionId}
-                        onChange={(e) =>
-                          updateLocation(i, {
-                            regionId: e.target.value,
-                            // Changing region invalidates a looked-up
-                            // destination (it belongs to the old region,
-                            // and a trigger enforces that), but NOT a
-                            // typed one: a place name the contributor
-                            // wrote is still theirs, and re-typing it
-                            // would be a silly tax for fixing the region
-                            // above it.
-                            destinationId: null,
-                          })
-                        }
-                        className="rounded-md border border-border-subtle px-2 py-1.5 text-sm dark:bg-transparent"
-                      >
-                        {countryRegions.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.name}
-                          </option>
-                        ))}
-                      </select>
-                      {/* The town/place. Free text on purpose: `destinations`
-                          holds a sample of New Zealand's towns, not a list of
-                          them, so a picker here would keep failing the people
-                          who worked somewhere small -- which is most of them.
-                          Disabled when the search already matched a real
-                          destination row, since that row is the better record
-                          and the two are mutually exclusive in the database. */}
-                      <input
-                        type="text"
-                        aria-label={t("fields.townOrPlace")}
-                        value={
-                          loc.destinationId
-                            ? (countryDestinations.find(
-                                (d) => d.id === loc.destinationId,
-                              )?.name ?? "")
-                            : (loc.customDestinationLabel ?? "")
-                        }
-                        disabled={Boolean(loc.destinationId)}
-                        maxLength={120}
-                        placeholder={t("fields.townOrPlace")}
-                        onChange={(e) =>
-                          updateLocation(i, {
-                            customDestinationLabel:
-                              e.target.value.trim() === ""
-                                ? null
-                                : e.target.value,
-                          })
-                        }
-                        className="min-w-0 flex-1 rounded-md border border-border-subtle px-2 py-1.5 text-sm disabled:opacity-60 dark:bg-transparent"
-                      />
-                      <button
-                        type="button"
+                      <RemoveLocationButton
+                        label={t("fields.remove")}
                         onClick={() => removeLocation(i)}
-                        className="text-sm text-destructive underline underline-offset-2"
-                      >
-                        {t("fields.remove")}
-                      </button>
-                    </div>
+                      />
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
+              {/* The fallback when the map can't find it: quiet, one line. */}
               <button
                 type="button"
                 onClick={addManualLocation}
-                className="mt-2 rounded-md border border-border-subtle px-3 py-2 text-sm font-medium hover:bg-surface-muted"
+                className="press mt-2 inline-flex h-9 items-center gap-1 rounded-full border border-dashed border-border-subtle pr-3.5 pl-2.5 text-[13px] font-semibold text-foreground/85 hover:border-accent/50 hover:bg-accent/10"
               >
+                <PlusIcon aria-hidden className="h-3.5 w-3.5 text-accent" />
                 {t("fields.addLocationManually")}
               </button>
-              {locations.length === 0 && (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Search for a place above, or add one yourself — pick the
-                  region and type the town however you write it.
-                </p>
-              )}
             </fieldset>
 
             <TagEditor
@@ -1749,30 +1797,10 @@ export function StoryEditForm({
               onChange={changeTags}
             />
 
-            <details className="rounded-md border border-border-subtle">
-              <summary className="cursor-pointer px-3 py-2 text-sm font-medium select-none">
-                {t("fields.noteToEditors")}{" "}
-                <span className="font-normal text-muted-foreground">
-                  {t("fields.noteToEditorsHint")}
-                </span>
-              </summary>
-              <div className="border-t border-border-subtle p-3">
-                <label htmlFor="edit-note" className="sr-only">
-                  {t("fields.noteToEditors")}
-                </label>
-                <textarea
-                  id="edit-note"
-                  value={contributorNote}
-                  maxLength={2000}
-                  rows={3}
-                  onChange={(e) => {
-                    setContributorNote(e.target.value);
-                    scheduleSave({ contributorNote: e.target.value });
-                  }}
-                  className="w-full rounded-md border border-border-subtle px-3 py-2 dark:bg-transparent"
-                />
-              </div>
-            </details>
+            {/* "Note to editors" moved to the Review page (2026-12-01). Its
+              value is still carried in this form's state and sent with every
+              fields autosave (save_revision_draft writes all fields at
+              once), so editing here never wipes a note written there. */}
           </StepSection>
         </div>
 
@@ -1818,24 +1846,28 @@ export function StoryEditForm({
         )}
 
         {/* Back / Next. On the last editing step, "Next" is a real link to
-          the preview route -- step 6 of the same timeline, and the only
-          place submission is authorized (see story-steps.tsx). */}
-        <div className="mt-10 flex items-center justify-between gap-3 border-t border-border-subtle pt-6">
+          the preview route -- the last step of the same timeline, and the
+          only place submission is authorized (see story-steps.tsx).
+
+          Pinned to the bottom of the screen (owner request 2026-12-01: at
+          the end of a long step it was easy to miss). `sticky`, not
+          `fixed`: it stays in the flow, so it never covers the last field
+          once you reach the end, and needs no spacer. The tab bar is hidden
+          on this screen, so the bottom edge is free; the bottom padding
+          clears the home indicator. Full-bleed via the negative margins. */}
+        <div className="sticky bottom-0 z-20 -mx-4 mt-8 flex items-center justify-between gap-3 border-t border-border-subtle bg-background/85 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:-mx-6 sm:px-6 print:hidden">
           {previousStep ? (
             <button
               type="button"
               onClick={() => goToStep(previousStep.id)}
-              className="rounded-md border border-border-subtle px-4 py-2 text-sm font-medium"
+              className={NAV_SECONDARY}
             >
               {t("nav.back", {
                 label: t(`stepLabels.${previousStep.id}` as never),
               })}
             </button>
           ) : (
-            <Link
-              href="/my-stories"
-              className="rounded-md border border-border-subtle px-4 py-2 text-sm font-medium"
-            >
+            <Link href="/my-stories" className={NAV_SECONDARY}>
               {t("nav.backToMyStories")}
             </Link>
           )}
@@ -1844,7 +1876,7 @@ export function StoryEditForm({
             canReview ? (
               <Link
                 href={`/stories/${storyId}/preview`}
-                className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground"
+                className={NAV_PRIMARY}
               >
                 {t("reviewAndSubmit")}
               </Link>
@@ -1859,7 +1891,7 @@ export function StoryEditForm({
                 type="button"
                 disabled
                 aria-describedby={MISSING_REQUIREMENTS_ID}
-                className="cursor-not-allowed rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground opacity-45"
+                className={`${NAV_PRIMARY} cursor-not-allowed opacity-45`}
               >
                 {t("reviewAndSubmit")}
               </button>
@@ -1869,7 +1901,7 @@ export function StoryEditForm({
               <button
                 type="button"
                 onClick={() => goToStep(nextStep.id)}
-                className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground"
+                className={NAV_PRIMARY}
               >
                 {t("nav.next", {
                   label: t(`stepLabels.${nextStep.id}` as never),

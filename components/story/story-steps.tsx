@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
@@ -77,6 +78,22 @@ export function StoryStepProgress({
   const done = new Set(doneSteps);
   const locked = new Set(lockedSteps);
 
+  // Keep the current pill in view when the row scrolls sideways (phones).
+  // Scrolls the row only -- never the page, which scrollIntoView would.
+  const railRef = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const rail = railRef.current;
+    const item = rail?.querySelector<HTMLElement>("[data-current]"); // offsetLeft is relative to the rail: it is `relative`.
+    if (!rail || !item || rail.scrollWidth <= rail.clientWidth) return;
+    const reduce = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    rail.scrollTo?.({
+      left: item.offsetLeft - (rail.clientWidth - item.offsetWidth) / 2,
+      behavior: reduce ? "auto" : "smooth",
+    });
+  }, [currentStep]);
+
   // "current" and "done" are independent, not two values of one enum: the
   // step you are standing on still needs to tell you whether what you just
   // typed counts. Collapsing them (current wins, so the tick disappears the
@@ -118,100 +135,118 @@ export function StoryStepProgress({
   }
 
   // A shared inner face so the <button> and <Link> branches below can never
-  // drift apart visually.
+  // drift apart visually. Every step is a labelled pill at EVERY width: the
+  // earlier bare numbered circles left phone users guessing which number was
+  // which section (owner feedback 2026-12-01). The row scrolls sideways on a
+  // phone instead, and keeps the current step in view (see the effect below).
   function Face({ id, index }: { id: StoryStepId; index: number }) {
     const { isCurrent, isDone } = stateOf(id, index);
     return (
       <>
         <span
           aria-hidden="true"
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold transition-colors ${
+          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
             isCurrent
-              ? "border-accent bg-accent text-accent-foreground"
+              ? "bg-accent-foreground/20 text-accent-foreground"
               : isDone
-                ? "border-accent/60 bg-accent/15 text-accent"
-                : "border-border-subtle text-muted-foreground"
+                ? "bg-accent text-accent-foreground"
+                : "border border-border-subtle text-muted-foreground"
           }`}
         >
-          {isDone ? "✓" : index + 1}
+          {isDone ? (
+            <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none">
+              <path
+                d="M2.5 6.2 5 8.5l4.5-5"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          ) : (
+            index + 1
+          )}
         </span>
-        {/* Three tiers, by how much room the rail actually has:
-              < sm   no labels -- the summary line above is the label.
-              sm-lg  the current step only.
-              lg+    all seven.
-            The earlier version stopped at "current step only" because all
-            seven wanted ~807px inside the editor's max-w-3xl column (720px
-            usable), and that cap does not grow with the viewport, so there
-            was no screen size at which they fitted. The fix was not to
-            squeeze the labels but to stop making the rail obey the prose
-            measure: the editor's sticky bar now widens to max-w-5xl from
-            `lg` (see story-edit-form.tsx) and the preview page was already
-            max-w-5xl, which is ~976px of usable width -- room for all seven
-            with the short wording above.
-            Note what is NOT here: no `min-w-0`. Each <li> stays `shrink-0`,
-            so a label that ever did run out of room would push the <ol>'s
-            scrollWidth past its clientWidth and hit the overflow safety net
-            below, rather than overflowing its own box the way
-            "Review & submit" did when it printed 18px outside the rail. */}
-        <span
-          aria-hidden="true"
-          className={`hidden text-xs font-medium whitespace-nowrap ${
-            isCurrent
-              ? "text-foreground sm:inline"
-              : isDone
-                ? "text-foreground/70 lg:inline"
-                : "text-muted-foreground lg:inline"
-          }`}
-        >
+        <span aria-hidden="true" className="whitespace-nowrap">
           {t(`railLabels.${id}` as never)}
         </span>
       </>
     );
   }
 
+  const doneCount = STORY_STEPS.filter((s) => done.has(s.id)).length;
+
   return (
     <nav aria-label={t("progress.navLabel")} className="w-full">
-      {/* Compact summary. Always rendered, at every width: it is the only
-          thing on a phone, and next to the full rail it is still the line
-          that tells you where you are without counting circles. */}
-      <p className="text-xs font-medium text-muted-foreground">
-        {t("progress.stepOf", {
-          index: currentIndex + 1,
-          total: STORY_STEPS.length,
-        })}
-        <span className="text-foreground">
-          {" "}
-          · {t(`stepLabels.${STORY_STEPS[currentIndex].id}` as never)}
-        </span>
-      </p>
+      {/* Summary line: where you are, and how much is filled in. */}
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 text-xs font-medium text-muted-foreground">
+          {t("progress.stepOf", {
+            index: currentIndex + 1,
+            total: STORY_STEPS.length,
+          })}
+          <span className="text-foreground">
+            {" "}
+            · {t(`stepLabels.${STORY_STEPS[currentIndex].id}` as never)}
+          </span>
+        </p>
+        <p
+          aria-hidden="true"
+          className="shrink-0 text-xs font-medium text-muted-foreground"
+        >
+          {t("progress.doneCount", {
+            done: doneCount,
+            total: STORY_STEPS.length,
+          })}
+        </p>
+      </div>
 
-      {/* `overflow-x-auto` is the safety net, not the plan: the rail is
-          tuned below to fit its container at every breakpoint, and this
-          stops a
-          future longer label (or a translation) from spilling outside the
-          container the way "Review & submit" did -- it ran 18px past the
-          right edge because `min-w-0` let each item shrink while its label
-          was `whitespace-nowrap`, so the text overflowed its own box. The
-          items are focusable links/buttons, so keyboard users reach a
-          scrolled-off step by tabbing and the browser scrolls it into view;
-          no tabIndex of its own is needed here. */}
-      {/* The 6px of padding (cancelled by the margins, so the rail sits where
-          it did) is room for the steps' hit-slop: overflow-x-auto would
-          otherwise clip it at the rail's edge. */}
-      <ol className="-mx-1.5 -mb-1.5 mt-0.5 flex items-center gap-1 overflow-x-auto p-1.5">
+      {/* At-a-glance progress: one segment per step. Decorative -- each
+          step's state is in its pill's accessible name below. */}
+      <div aria-hidden="true" className="mt-2 flex gap-1">
         {STORY_STEPS.map((step, index) => {
-          const { isCurrent } = stateOf(step.id, index);
+          const { isCurrent, isDone } = stateOf(step.id, index);
+          return (
+            <span
+              key={step.id}
+              className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
+                isDone
+                  ? "bg-accent"
+                  : isCurrent
+                    ? "bg-accent/45"
+                    : "bg-border-subtle"
+              }`}
+            />
+          );
+        })}
+      </div>
+
+      {/* The pills. Sideways scroll on narrow screens (scrollbar hidden,
+          edges faded); the padding gives the focus ring and hit-slop room
+          that overflow-x-auto would otherwise clip. */}
+      <ol
+        ref={railRef}
+        className="nf-scroll-x relative -mx-4 mt-2.5 flex items-center gap-2 overflow-x-auto px-4 py-1.5 [mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-16px),transparent)]"
+      >
+        {STORY_STEPS.map((step, index) => {
+          const { isCurrent, isDone } = stateOf(step.id, index);
           const inner = <Face id={step.id} index={index} />;
-          const shared =
-            // The ::before is hit-slop: the 28px dot keeps its size, but the
-            // tappable box grows to 44px+ (6px each way into the connector
-            // gaps, which at 16px leave room without overlapping a neighbour).
-            "press relative flex items-center gap-2 rounded-full px-0.5 py-0.5 outline-none before:absolute before:-inset-1.5 before:content-[''] focus-visible:ring-2 focus-visible:ring-accent";
+          const shared = `press relative inline-flex h-9 items-center gap-1.5 rounded-full border pr-3.5 pl-2 text-[13px] font-semibold outline-none transition-colors before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+            isCurrent
+              ? "border-accent bg-accent text-accent-foreground shadow-sm"
+              : isDone
+                ? "border-accent/35 bg-accent/10 text-foreground hover:bg-accent/15"
+                : "border-border-subtle text-muted-foreground hover:bg-surface-muted"
+          }`;
           const href = hrefs?.[step.id];
           const isLocked = locked.has(step.id);
 
           return (
-            <li key={step.id} className="flex shrink-0 items-center gap-1">
+            <li
+              key={step.id}
+              data-current={isCurrent || undefined}
+              className="shrink-0"
+            >
               {isLocked ? (
                 // A plain <span>, not a disabled <button>: there is nothing
                 // to activate here, so it should not be in the tab order at
@@ -243,14 +278,6 @@ export function StoryStepProgress({
                 >
                   {inner}
                 </button>
-              )}
-              {index < STORY_STEPS.length - 1 && (
-                <span
-                  aria-hidden="true"
-                  className={`h-px w-2 shrink-0 sm:w-3 lg:w-4 ${
-                    index < currentIndex ? "bg-accent/60" : "bg-border-subtle"
-                  }`}
-                />
               )}
             </li>
           );

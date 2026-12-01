@@ -19,6 +19,8 @@ import {
   type RevisionInput,
 } from "@/lib/validation/story";
 import { getErrorMessage } from "@/lib/errors";
+import { getEditableStoryWithDraft } from "@/lib/story/contributor-queries";
+import { normalizeStoryContentJson } from "@/lib/story/legacy-content";
 import { firstIssueMessage } from "@/lib/validation/issue-messages";
 import {
   saveRevisionDraft,
@@ -424,6 +426,68 @@ export async function cancelPendingUploadAction(
   try {
     await cancelPendingStoryMediaUpload(parsed.data);
     return { ok: true };
+  } catch (error) {
+    return { ok: false, error: await errorMessage(error) };
+  }
+}
+
+const contributorNoteInputSchema = z.object({
+  storyId: z.uuid(),
+  note: z.string().max(2000),
+});
+
+/**
+ * Saves only the private note to editors, from the Review page (moved there
+ * from the Places step, owner request 2026-12-01). save_revision_draft()
+ * writes every draft field at once, so this re-reads the CURRENT draft on
+ * the server -- never trusting a client copy of the other fields (Rule 2)
+ * -- and writes it back with just the note changed, at the draft's own
+ * current version. The RPC re-checks ownership, editability and the
+ * version itself. Returns the new version so the caller can refresh the
+ * submit panel's expectedVersion.
+ */
+export async function saveContributorNoteAction(
+  storyId: string,
+  note: string,
+): Promise<SaveFieldsResult> {
+  const authError = await requireSignedIn();
+  if (authError) return authError;
+
+  const parsedInput = contributorNoteInputSchema.safeParse({ storyId, note });
+  if (!parsedInput.success) {
+    const t = await getTranslations("actionErrors");
+    return { ok: false, error: t("invalidNote") };
+  }
+
+  try {
+    const draft = await getEditableStoryWithDraft(parsedInput.data.storyId);
+    if (!draft) {
+      const t = await getTranslations("actionErrors");
+      return { ok: false, error: t("generic") };
+    }
+    const tv = await getTranslations("validation");
+    const parsed = revisionInputSchema.safeParse({
+      title: draft.title,
+      excerpt: draft.excerpt ?? "",
+      contentJson: normalizeStoryContentJson(draft.content_json) ?? [],
+      tripStartDate: draft.trip_start_date ?? "",
+      tripEndDate: draft.trip_end_date ?? "",
+      tripYear: draft.trip_year ?? undefined,
+      totalExpenseNzdCents: draft.total_expense_nzd_cents ?? undefined,
+      contributorNote: parsedInput.data.note,
+    });
+    if (!parsed.success) {
+      return {
+        ok: false,
+        error: firstIssueMessage(parsed.error, tv, "common.invalidInput"),
+      };
+    }
+    const version = await saveRevisionDraft(
+      draft.revision_id,
+      draft.version,
+      parsed.data,
+    );
+    return { ok: true, version };
   } catch (error) {
     return { ok: false, error: await errorMessage(error) };
   }

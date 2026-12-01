@@ -291,6 +291,37 @@
         "15k_30k": "RM15k – 30k",
         "30k_plus": "RM30k+"
       }
+    },
+    "sort": {
+      "button": "Sort",
+      "buttonActive": "Sort: {summary}",
+      "title": "Sort stories",
+      "keyLabel": "Sort by",
+      "directionLabel": "Order",
+      "summary": "{key}, {direction}",
+      "toggleDirection": "Order: {direction}. Change order",
+      "announce": "Sorted by {key}, {direction}",
+      "done": "Done",
+      "reset": "Reset",
+      "keys": {
+        "published": "Date published",
+        "title": "Title",
+        "tripYear": "Trip year"
+      },
+      "directions": {
+        "published": {
+          "asc": "Oldest first",
+          "desc": "Newest first"
+        },
+        "title": {
+          "asc": "A–Z",
+          "desc": "Z–A"
+        },
+        "tripYear": {
+          "asc": "Oldest first",
+          "desc": "Newest first"
+        }
+      }
     }
   },
   "story": {
@@ -1017,21 +1048,23 @@
       "subtitleHint": "Optional. One or two lines that say what the story is about.",
       "story": "Story",
       "storyContent": "Story content",
-      "totalExpenses": "Total expenses ({currency})",
-      "locations": "Locations",
+      "totalExpenses": "Total spent ({currency})",
+      "locations": "Where did you go?",
       "region": "Region",
       "regionOrArea": "Region or area",
       "townOrPlace": "Town or place (optional)",
       "remove": "Remove",
       "noteToEditors": "Note to editors",
-      "addLocationManually": "Add a location manually",
+      "addLocationManually": "Add a place yourself",
       "unmatchedPlace": "We could not match that place to a {country} region — use \"Add a location manually\" below.",
-      "photosHint": "Add photos here. They show in a gallery with your story.",
       "unmatchedPlaceNamed": "We could not match \"{label}\" to a {country} region — use \"Add a location manually\" below.",
       "noteToEditorsHint": "(optional, private, never published)",
       "country": "Country",
       "countryLocked": "Country can't be changed after a story is published.",
-      "countryClearedNotice": "Locations for the previous country were cleared — add places in {country} below."
+      "countryClearedNotice": "Locations for the previous country were cleared — add places in {country} below.",
+      "noteToEditorsPlaceholder": "Anything the editors should know before they review it?",
+      "noteSaving": "Saving…",
+      "noteSaved": "Saved"
     },
     "tripDates": {
       "heading": "When did you travel?",
@@ -1045,60 +1078,59 @@
       "days": "{count, plural, one {# day} other {# days}}",
       "startHidden": "trip start date",
       "endHidden": "trip end date",
-      "yearHidden": "trip year"
+      "yearHidden": "trip year",
+      "optional": "Optional"
     },
     "tags": {
-      "heading": "Choose tags",
       "add": "Add a tag",
       "placeholder": "Add a tag…",
       "limitReached": "Tag limit reached",
-      "none": "No suggested tags left to add",
-      "chooseSuggested": "Choose from suggested tags",
-      "suggested": "Suggested tags"
+      "suggested": "Suggested tags",
+      "hint": "What was it about? Type your own, or tap a suggestion. Up to {max}."
     },
     "place": {
       "heading": "Search for a place",
-      "placeholder": "Type a full place name, e.g. {example}",
+      "placeholder": "Town or place, e.g. {example}",
       "search": "Search",
       "searching": "Searching…",
       "unavailable": "Place search is unavailable right now — pick the region below instead.",
       "tooShort": "Type at least {min} characters, then search again.",
       "noMatches": "No places matched “{term}”. The map needs a complete name — try “Queenstown” rather than “Queens” — or just pick the region below.",
       "attributionBefore": "Results by",
-      "attributionAfter": "contributors"
+      "attributionAfter": "contributors",
+      "hint": "Type a place and tap Search, or paste a Google Maps link.",
+      "linkInvalid": "That doesn’t look like a Google Maps link. Paste a link from Google Maps, or type the place name.",
+      "linkUnreadable": "Couldn’t read a place from that link. Try typing the place name instead."
     },
     "expenses": {
-      "heading": "Break it down by category",
-      "optional": "Optional",
-      "addCategory": "Add a category",
-      "chooseCategory": "Choose a category…",
-      "orNameYourOwn": "Or name your own",
+      "heading": "Breakdown",
+      "upTo": "Up to {max}",
       "categoryName": "Category name",
       "spentOn": "What did you spend on?",
       "noteLabel": "A short note about this cost",
       "notePlaceholder": "Add a short note (optional)",
-      "subtotal": "Breakdown so far: {amount}",
-      "intro": "Only add what you actually recorded. Leaving something out is fine — it doesn't have to add up to your total. Up to {max}.",
-      "atCap": "That's {max} categories — the most a breakdown holds. Remove one to add something else.",
-      "customPlaceholder": "e.g. Phone plan",
-      "exceedsTotal": "That's more than the total above. Both are saved as you typed them; check whichever one is wrong."
+      "addLabel": "Add a cost",
+      "addYourOwn": "Your own",
+      "duplicate": "Already in your breakdown",
+      "atCap": "That's {max} — the most a breakdown holds. Remove one to add another.",
+      "exceedsTotal": "That's more than your total. Check whichever number is wrong.",
+      "autoTotal": "Added up from your breakdown",
+      "useBreakdownTotal": "Use breakdown total ({amount})"
     },
     "images": {
       "loading": "Loading image"
     },
     "stepHints": {
-      "title": "What it's called",
-      "photos": "Optional",
-      "trip": "Optional",
+      "title": "What it’s called, and when you went",
+      "photos": "Optional · Shown as a gallery with your story",
       "expenses": "Optional",
       "places": "Where and what",
       "review": "Check it, then send"
     },
     "stepLabels": {
-      "title": "Title",
+      "title": "Title & trip",
       "story": "Your story",
       "photos": "Photos",
-      "trip": "Trip",
       "expenses": "Expenses",
       "places": "Places & tags",
       "review": "Review & submit"
@@ -1119,13 +1151,13 @@
         "stillNeeded": "still needed",
         "notAvailable": "not available yet"
       },
-      "stateSeparator": ", "
+      "stateSeparator": ", ",
+      "doneCount": "{done} of {total} done"
     },
     "railLabels": {
-      "title": "Title",
+      "title": "Title & trip",
       "story": "Your story",
       "photos": "Photos",
-      "trip": "Trip",
       "expenses": "Expenses",
       "places": "Places",
       "review": "Review"

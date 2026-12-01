@@ -931,29 +931,28 @@ export function ImageUploadManager({
             setIsDragging(false);
             void handleFiles(e.dataTransfer.files);
           }}
-          className={`flex w-full cursor-pointer items-center justify-center gap-3 rounded-lg border-2 border-dashed px-4 py-4 transition-colors ${
+          className={`press flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed py-2 pr-4 pl-2 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
             isDragging
               ? "border-accent bg-accent/5"
               : "border-border-subtle hover:bg-surface-muted"
           }`}
         >
-          {/* Compact on purpose: one action and one line of limits. The
-              file-type list and the Drive note are gone -- a photo that
-              breaks a rule is explained in its own toast when it happens. */}
+          {/* One slim row (2026-12-01, owner: the two-line box took too much
+              room): the action on the left, the limits on the right. A photo
+              that breaks a rule is explained in its own toast when it
+              happens. */}
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent"
           >
-            <PlusIcon className="h-5 w-5" />
+            <PlusIcon className="h-4 w-4" />
           </span>
-          <span className="flex flex-col">
-            <span className="text-sm font-medium">{t("dropzone")}</span>
-            <span className="text-xs text-muted-foreground">
-              {t("dropzoneLimits", {
-                max: MAX_IMAGES_PER_REVISION,
-                mb: Math.floor(MAX_UPLOAD_BYTES / (1024 * 1024)),
-              })}
-            </span>
+          <span className="text-sm font-semibold">{t("dropzone")}</span>
+          <span className="ml-auto text-right text-xs text-muted-foreground">
+            {t("dropzoneLimits", {
+              max: MAX_IMAGES_PER_REVISION,
+              mb: Math.floor(MAX_UPLOAD_BYTES / (1024 * 1024)),
+            })}
           </span>
         </label>
         <input

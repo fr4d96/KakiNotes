@@ -72,6 +72,12 @@ export type MarkdownEditorProps = {
    * contexts and tests, which then have no such entry.
    */
   outline?: string;
+  /**
+   * Extra controls for the toolbar's right end, beside the syntax guide --
+   * e.g. the story editor's "Ideas for what to write" bulb. Stays put while
+   * the formatting groups scroll sideways.
+   */
+  toolbarEnd?: React.ReactNode;
 };
 
 // --- Paste ----------------------------------------------------------------
@@ -213,9 +219,11 @@ function MarkdownGuideLink() {
 function EditorToolbar({
   getView,
   stickyTop,
+  end,
 }: {
   getView: () => EditorView | null;
   stickyTop: number | undefined;
+  end?: React.ReactNode;
 }) {
   const t = useTranslations("editor.toolbar");
   const run = (fn: (view: EditorView) => void) => () => {
@@ -303,7 +311,8 @@ function EditorToolbar({
           />
         </ToolGroup>
       </div>
-      <div className="shrink-0">
+      <div className="flex shrink-0 items-center gap-0.5">
+        {end}
         <MarkdownGuideLink />
       </div>
     </div>
@@ -371,7 +380,7 @@ export const MarkdownEditor = React.forwardRef<
   MarkdownEditorHandle,
   MarkdownEditorProps
 >(function MarkdownEditor(
-  { initialValue, onChange, editable = true, ariaLabel, outline },
+  { initialValue, onChange, editable = true, ariaLabel, outline, toolbarEnd },
   ref,
 ) {
   const t = useTranslations("editor.toolbar");
@@ -541,7 +550,13 @@ export const MarkdownEditor = React.forwardRef<
       className={editable ? "flex flex-col" : undefined}
       {...(editable ? { [EDITOR_SHELL_ATTR]: "" } : {})}
     >
-      {editable && <EditorToolbar getView={getView} stickyTop={stickyTop} />}
+      {editable && (
+        <EditorToolbar
+          getView={getView}
+          stickyTop={stickyTop}
+          end={toolbarEnd}
+        />
+      )}
       <div
         aria-label={ariaLabel ?? tFields("storyContent")}
         role="textbox"

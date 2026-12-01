@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { MapPinIcon, StorySearchIcon } from "@/components/icons";
+import { resolvePlaceLinkAction } from "@/app/(contributor)/actions";
 import type {
   ActiveDestination,
   ActiveRegion,
@@ -33,6 +35,18 @@ import type {
 // (sent automatically, not spoofable by us) satisfies the same "identify
 // your app" intent at this now-strictly-manual request volume.
 const NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search";
+// One reverse lookup per pasted Google Maps link -- a single, user-initiated
+// request, the same footing as a search under the usage policy above.
+const NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse";
+
+/** A pasted link rather than a place name: anything URL-shaped. The server
+ * action decides whether it is really a Google Maps link. */
+function looksLikeLink(value: string): boolean {
+  return (
+    /^https?:\/\//i.test(value) ||
+    /^(maps\.app\.goo\.gl|goo\.gl)\//i.test(value)
+  );
+}
 
 /** Nominatim needs most of a name to match anything; below this it is guaranteed noise. */
 const MIN_QUERY_LENGTH = 3;
@@ -108,6 +122,24 @@ async function searchNominatim(
   const res = await fetch(url.toString(), { signal });
   if (!res.ok) throw new Error(`Nominatim search failed: ${res.status}`);
   return res.json();
+}
+
+async function reverseNominatim(
+  latitude: number,
+  longitude: number,
+  signal: AbortSignal,
+): Promise<NominatimResult | null> {
+  const url = new URL(NOMINATIM_REVERSE_URL);
+  url.searchParams.set("lat", String(latitude));
+  url.searchParams.set("lon", String(longitude));
+  url.searchParams.set("format", "jsonv2");
+  url.searchParams.set("addressdetails", "1");
+  // Town level: enough for the region + town this form stores, no more.
+  url.searchParams.set("zoom", "14");
+  const res = await fetch(url.toString(), { signal });
+  if (!res.ok) throw new Error(`Nominatim reverse failed: ${res.status}`);
+  const data = (await res.json()) as NominatimResult & { error?: string };
+  return data.error ? null : data;
 }
 
 export function matchLocation(
@@ -201,7 +233,13 @@ export function LocationSearch({
   // successful search that matched nothing rendered no dropdown and no
   // message at all, which is indistinguishable from a broken feature.
   const [status, setStatus] = useState<
-    "idle" | "searching" | "error" | "empty" | "too-short"
+    | "idle"
+    | "searching"
+    | "error"
+    | "empty"
+    | "too-short"
+    | "link-invalid"
+    | "link-unreadable"
   >("idle");
   /** What the last search actually asked for, so the empty state can quote it. */
   const [searchedTerm, setSearchedTerm] = useState("");
@@ -228,6 +266,19 @@ export function LocationSearch({
   async function runSearch() {
     const trimmed = query.trim();
     abortRef.current?.abort();
+
+    if (looksLikeLink(trimmed)) {
+      const controller = new AbortController();
+      abortRef.current = controller;
+      setResults([]);
+      setOpen(false);
+      setStatus("searching");
+      await searchFromLink(
+        /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`,
+        controller.signal,
+      );
+      return;
+    }
 
     if (trimmed.length < MIN_QUERY_LENGTH) {
       setResults([]);
@@ -258,6 +309,50 @@ export function LocationSearch({
     }
   }
 
+  /**
+   * A pasted Google Maps link: the server reads the link's coordinates
+   * (following a maps.app.goo.gl short link if need be), then one reverse
+   * lookup on OpenStreetMap turns them into the address this form matches
+   * against the story's regions -- exactly as if the place had been picked
+   * from the search results. The link itself is never saved.
+   */
+  async function searchFromLink(link: string, signal: AbortSignal) {
+    try {
+      const resolved = await resolvePlaceLinkAction(link);
+      if (signal.aborted) return;
+      if (!resolved.ok) {
+        setStatus(
+          resolved.reason === "invalid" ? "link-invalid" : "link-unreadable",
+        );
+        return;
+      }
+      const place = await reverseNominatim(
+        resolved.latitude,
+        resolved.longitude,
+        signal,
+      );
+      if (!place) {
+        setStatus("link-unreadable");
+        return;
+      }
+      const label = resolved.placeName
+        ? `${resolved.placeName}, ${place.display_name}`
+        : place.display_name;
+      setQuery("");
+      setStatus("idle");
+      const match = matchLocation(
+        place.address,
+        regions,
+        destinations,
+        resolved.placeName ?? undefined,
+      );
+      onMatch(match ? { ...match, label } : null, label.trim());
+    } catch (err) {
+      if ((err as Error).name === "AbortError") return;
+      setStatus("link-unreadable");
+    }
+  }
+
   function handleSelect(result: NominatimResult) {
     const label = result.display_name.trim();
     setQuery(label);
@@ -278,45 +373,53 @@ export function LocationSearch({
         {t("heading")}
       </label>
       <div className="flex gap-2">
-        <input
-          id={inputId}
-          type="text"
-          value={query}
-          onChange={(e) => handleQueryChange(e.target.value)}
-          // Enter searches rather than doing nothing, because a search box
-          // that ignores Enter is its own small bug. There is no <form>
-          // around this (story-edit-form.tsx saves through its own mutation
-          // queue), so preventDefault is belt-and-braces against a future one
-          // turning this into an accidental submit.
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              void runSearch();
-            }
-          }}
-          onFocus={() => results.length > 0 && setOpen(true)}
-          placeholder={t("placeholder", { example: placeholderExample })}
-          autoComplete="off"
-          className="w-full flex-1 rounded-md border border-border-subtle px-3 py-2 text-sm dark:bg-transparent"
-        />
+        <div className="relative min-w-0 flex-1">
+          <StorySearchIcon
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            id={inputId}
+            type="text"
+            value={query}
+            onChange={(e) => handleQueryChange(e.target.value)}
+            // Enter searches rather than doing nothing, because a search box
+            // that ignores Enter is its own small bug. There is no <form>
+            // around this (story-edit-form.tsx saves through its own mutation
+            // queue), so preventDefault is belt-and-braces against a future one
+            // turning this into an accidental submit.
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void runSearch();
+              }
+            }}
+            onFocus={() => results.length > 0 && setOpen(true)}
+            placeholder={t("placeholder", { example: placeholderExample })}
+            aria-describedby={`${inputId}-hint`}
+            autoComplete="off"
+            enterKeyHint="search"
+            className="h-11 w-full rounded-xl border border-border-subtle pr-3 pl-9 text-sm dark:bg-transparent"
+          />
+        </div>
         <button
           type="button"
           onClick={() => void runSearch()}
           disabled={status === "searching"}
-          className="shrink-0 rounded-md border border-border-subtle px-3 py-2 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
+          className="press h-11 shrink-0 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {status === "searching" ? t("searching") : t("search")}
         </button>
       </div>
       {open && results.length > 0 && (
-        <div className="absolute z-10 mt-1 w-full rounded-md border border-border-subtle bg-surface text-sm shadow-lg">
+        <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl border border-border-subtle bg-surface text-sm shadow-lg">
           <ul>
             {results.map((result) => (
               <li key={result.place_id}>
                 <button
                   type="button"
                   onClick={() => handleSelect(result)}
-                  className="block w-full truncate px-3 py-2 text-left hover:bg-surface-muted"
+                  className="block min-h-11 w-full truncate px-3 py-2.5 text-left hover:bg-surface-muted"
                   title={result.display_name}
                 >
                   {result.display_name}
@@ -343,6 +446,45 @@ export function LocationSearch({
       {/* Every non-idle outcome says something. The map returning no match is
           a normal answer, not a failure, so it reads as information and
           names the recovery -- the manual dropdowns are right below. */}
+      {status === "idle" && (
+        <p
+          id={`${inputId}-hint`}
+          className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground"
+        >
+          <MapPinIcon
+            aria-hidden
+            className="h-3.5 w-3.5 shrink-0 text-accent"
+          />
+          {t("hint")}
+        </p>
+      )}
+      {status === "searching" && (
+        <p
+          id={`${inputId}-hint`}
+          role="status"
+          className="mt-1.5 text-xs text-muted-foreground"
+        >
+          {t("searching")}
+        </p>
+      )}
+      {status === "link-invalid" && (
+        <p
+          id={`${inputId}-hint`}
+          role="status"
+          className="mt-1.5 text-xs text-muted-foreground"
+        >
+          {t("linkInvalid")}
+        </p>
+      )}
+      {status === "link-unreadable" && (
+        <p
+          id={`${inputId}-hint`}
+          role="status"
+          className="mt-1.5 text-xs text-muted-foreground"
+        >
+          {t("linkUnreadable")}
+        </p>
+      )}
       {status === "too-short" && (
         <p role="status" className="mt-1 text-xs text-muted-foreground">
           {t("tooShort", { min: MIN_QUERY_LENGTH })}

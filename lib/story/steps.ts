@@ -29,11 +29,13 @@ import type { StoryDestination } from "@/lib/story/story-visibility";
 // `editor.stepLabels.<id>` and its hint at `editor.stepHints.<id>`. No
 // prose here, because this module is imported by Server Components, Client
 // Components and plain tests alike and knows nothing about the visitor.
+// "trip" was its own step until 2026-12-01; its dates now sit under the
+// title on step 1 (owner request), and an old `?step=trip` link falls back
+// to step 1 through the edit page's resolveStep.
 export const STORY_STEPS = [
   { id: "title" },
   { id: "story" },
   { id: "photos" },
-  { id: "trip" },
   { id: "expenses" },
   { id: "places" },
   { id: "review" },

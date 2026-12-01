@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { matchLocation } from "./location-search";
+
+// The component imports a server action; these tests only need the pure
+// matcher, so the action module is stubbed rather than loaded.
+vi.mock("@/app/(contributor)/actions", () => ({
+  resolvePlaceLinkAction: vi.fn(),
+}));
 
 const regions = [
   {

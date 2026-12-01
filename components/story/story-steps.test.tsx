@@ -6,9 +6,9 @@ import { STORY_STEPS } from "@/lib/story/steps";
 
 describe("StoryStepProgress", () => {
   it("names the current step and its position in the timeline", () => {
-    render(<StoryStepProgress currentStep="trip" doneSteps={[]} />);
-    expect(screen.getByText(/Step 4 of 7/)).toBeInTheDocument();
-    expect(screen.getByText(/· Trip/)).toBeInTheDocument();
+    render(<StoryStepProgress currentStep="expenses" doneSteps={[]} />);
+    expect(screen.getByText(/Step 4 of 6/)).toBeInTheDocument();
+    expect(screen.getByText(/· Expenses/)).toBeInTheDocument();
   });
 
   it("renders one control per step", () => {
@@ -22,7 +22,7 @@ describe("StoryStepProgress", () => {
   it("ticks the current step when it is also complete", () => {
     render(<StoryStepProgress currentStep="title" doneSteps={["title"]} />);
     expect(
-      screen.getByRole("button", { name: /Step 1 of 7: Title/ }),
+      screen.getByRole("button", { name: /Step 1 of 6: Title & trip/ }),
     ).toHaveAccessibleName(/current step, done/);
   });
 
@@ -33,13 +33,13 @@ describe("StoryStepProgress", () => {
   it("labels every step, shortening the two long ones on screen only", () => {
     render(<StoryStepProgress currentStep="title" doneSteps={[]} />);
     expect(
-      screen.getByRole("button", { name: /Step 6 of 7: Places & tags/ }),
+      screen.getByRole("button", { name: /Step 5 of 6: Places & tags/ }),
     ).toHaveTextContent("Places");
     expect(
-      screen.getByRole("button", { name: /Step 7 of 7: Review & submit/ }),
+      screen.getByRole("button", { name: /Step 6 of 6: Review & submit/ }),
     ).toHaveTextContent("Review");
     expect(
-      screen.getByRole("button", { name: /Step 2 of 7: Your story/ }),
+      screen.getByRole("button", { name: /Step 2 of 6: Your story/ }),
     ).toHaveTextContent("Your story");
   });
 
@@ -127,7 +127,7 @@ describe("StoryStepProgress", () => {
       />,
     );
     expect(
-      screen.getByRole("link", { name: /Step 1 of 7: Title/ }),
+      screen.getByRole("link", { name: /Step 1 of 6: Title & trip/ }),
     ).toHaveAttribute("href", "/stories/abc/edit?step=title");
     // A step with no href stays a button -- the caller decides per step,
     // so the review step itself is not a link back to its own page.

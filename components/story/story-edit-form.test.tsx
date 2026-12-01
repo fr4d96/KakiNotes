@@ -15,6 +15,9 @@ const setCountryAction = vi.fn<
 >(async () => ({ ok: true }));
 const setLocationsAction = vi.fn(async () => ({ ok: true as const }));
 
+vi.mock("@/app/(contributor)/actions", () => ({
+  resolvePlaceLinkAction: vi.fn(),
+}));
 vi.mock("@/app/(contributor)/stories/[id]/edit/actions", () => ({
   saveRevisionFieldsAction: vi.fn(async () => ({ ok: true, version: 2 })),
   setLocationsAction: (...args: unknown[]) =>
@@ -30,8 +33,10 @@ vi.mock("@/app/(contributor)/stories/[id]/edit/actions", () => ({
 // the rich text editor is uncontrolled, so unmounting it would lose the
 // document), so all of these mount during every render of this form, not
 // only when their own step is open.
+// Renders only the toolbar slot, where the form puts its writing-prompts bulb.
 vi.mock("@/components/story/story-content-editor", () => ({
-  StoryContentEditor: () => null,
+  StoryContentEditor: ({ toolbarEnd }: { toolbarEnd?: React.ReactNode }) =>
+    toolbarEnd ?? null,
 }));
 vi.mock("@/components/story/image-upload-manager", () => ({
   ImageUploadManager: () => null,
@@ -192,13 +197,13 @@ describe("StoryEditForm — place search placeholder/search scope per country", 
   it("uses the story's country's place example in the search placeholder", () => {
     const { unmount } = render(<StoryEditForm {...baseProps()} />);
     expect(
-      screen.getByPlaceholderText("Type a full place name, e.g. Queenstown"),
+      screen.getByPlaceholderText("Town or place, e.g. Queenstown"),
     ).toBeInTheDocument();
     unmount();
 
     render(<StoryEditForm {...baseProps()} initialCountrySlug="china" />);
     expect(
-      screen.getByPlaceholderText("Type a full place name, e.g. Guangzhou"),
+      screen.getByPlaceholderText("Town or place, e.g. Guangzhou"),
     ).toBeInTheDocument();
   });
 });
@@ -207,7 +212,7 @@ describe("StoryEditForm — Add a location manually (free-text region row)", () 
   it("renders two plain-text inputs, not a region dropdown", async () => {
     const user = userEvent.setup();
     render(<StoryEditForm {...baseProps()} />);
-    await user.click(screen.getByText("Add a location manually"));
+    await user.click(screen.getByText("Add a place yourself"));
 
     expect(screen.queryByLabelText("Region")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Region or area")).toBeInTheDocument();
@@ -220,7 +225,7 @@ describe("StoryEditForm — Add a location manually (free-text region row)", () 
   it("marks the region/area input required and the town/place input optional", async () => {
     const user = userEvent.setup();
     render(<StoryEditForm {...baseProps()} />);
-    await user.click(screen.getByText("Add a location manually"));
+    await user.click(screen.getByText("Add a place yourself"));
 
     expect(screen.getByLabelText("Region or area")).toBeRequired();
     expect(
@@ -231,7 +236,7 @@ describe("StoryEditForm — Add a location manually (free-text region row)", () 
   it("saves the typed region once it has text, not before", async () => {
     const user = userEvent.setup();
     render(<StoryEditForm {...baseProps()} />);
-    await user.click(screen.getByText("Add a location manually"));
+    await user.click(screen.getByText("Add a place yourself"));
 
     // Not yet typed -- nothing to save.
     expect(setLocationsAction).not.toHaveBeenCalled();

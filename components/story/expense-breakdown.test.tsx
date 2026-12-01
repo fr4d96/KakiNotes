@@ -134,30 +134,23 @@ describe("expenseRowsToPayload", () => {
 });
 
 describe("ExpenseBreakdown", () => {
-  it("starts collapsed on a draft with no breakdown yet", () => {
+  it("shows the add-a-cost chips straight away, with no panel to open", () => {
     setup();
+    const add = screen.getByRole("group", { name: /add a cost/i });
     expect(
-      screen.getByRole("button", { name: /break it down by category/i }),
-    ).toHaveAttribute("aria-expanded", "false");
+      within(add).getByRole("button", { name: /flights/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(add).getByRole("button", { name: /your own/i }),
+    ).toBeInTheDocument();
   });
 
-  it("starts open when the revision already has saved rows", () => {
-    setup([row({ amountDollars: "2000" })]);
-    expect(
-      screen.getByRole("button", { name: /break it down by category/i }),
-    ).toHaveAttribute("aria-expanded", "true");
-  });
-
-  it("adds a row for a chosen category with an empty amount", async () => {
+  it("adds a row for a tapped category with an empty amount", async () => {
     const user = userEvent.setup();
     const { onChange } = setup();
 
     await user.click(
-      screen.getByRole("button", { name: /break it down by category/i }),
-    );
-    await user.selectOptions(
-      screen.getByLabelText(/add a category/i),
-      categories[1].id,
+      screen.getByRole("button", { name: /add a cost: vehicle/i }),
     );
 
     expect(onChange).toHaveBeenCalledWith([
@@ -172,15 +165,12 @@ describe("ExpenseBreakdown", () => {
   });
 
   it("never offers a category that is already in the breakdown", () => {
-    // Already-saved rows mean the panel is open on arrival -- no click.
     setup([row({ amountDollars: "2000" })]);
-
-    const select = screen.getByLabelText(/add a category/i);
     expect(
-      within(select).queryByRole("option", { name: "Flights" }),
+      screen.queryByRole("button", { name: /add a cost: flights/i }),
     ).not.toBeInTheDocument();
     expect(
-      within(select).getByRole("option", { name: "Vehicle" }),
+      screen.getByRole("button", { name: /add a cost: vehicle/i }),
     ).toBeInTheDocument();
   });
 
@@ -197,18 +187,15 @@ describe("ExpenseBreakdown", () => {
     expect(onChange).toHaveBeenCalledWith([]);
   });
 
-  it("gives a note field to Other and to typed rows, but not to a plain curated one", async () => {
+  it("gives a note field to Other and to typed rows, but not to a plain curated one", () => {
     setup([
-      // A curated row with its own fixed description: no note field.
       row({ amountDollars: "2000" }),
-      // "Other" keeps one, as it always did.
       row({
         categoryId: categories[2].id,
         name: "Other",
         slug: "other",
         amountDollars: "50",
       }),
-      // And a contributor-typed row writes its own sub-title.
       row({
         categoryId: null,
         name: "Phone plan",
@@ -221,46 +208,43 @@ describe("ExpenseBreakdown", () => {
     ).toHaveLength(2);
   });
 
-  it("lets a contributor name their own category, title and sub-title", async () => {
+  it("no longer prints a category's long description under it", () => {
+    setup([row({ amountDollars: "2000" })]);
+    expect(
+      screen.queryByText("Flights to and from New Zealand."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("'Your own' adds a blank row the contributor names themselves", async () => {
     const user = userEvent.setup();
     const { onChange } = setup([]);
 
-    // The panel starts collapsed when there is nothing in it yet.
     await user.click(
-      screen.getByRole("button", { name: /break it down by category/i }),
+      screen.getByRole("button", { name: /add a cost: your own/i }),
     );
-
-    await user.type(
-      screen.getByLabelText(/or name your own/i),
-      "Campervan repairs",
-    );
-    await user.click(screen.getByRole("button", { name: "Add" }));
 
     expect(onChange).toHaveBeenCalledWith([
-      expect.objectContaining({
+      {
         categoryId: null,
-        name: "Campervan repairs",
+        name: "",
         slug: null,
         amountDollars: "",
-      }),
+        note: "",
+      },
     ]);
   });
 
-  it("refuses a typed category that duplicates one already added, ignoring case", async () => {
-    const user = userEvent.setup();
-    const { onChange } = setup([
+  it("flags a typed name that repeats another row's, ignoring case", () => {
+    setup([
       row({ categoryId: null, name: "Van", slug: null, amountDollars: "10" }),
+      row({ categoryId: null, name: "van", slug: null, amountDollars: "20" }),
     ]);
-
-    await user.type(screen.getByLabelText(/or name your own/i), "van");
-    await user.click(screen.getByRole("button", { name: "Add" }));
-
-    // Silently ignored rather than added: the RPC dedupes case-insensitively
-    // too, so a second "van" would vanish on save anyway.
-    expect(onChange).not.toHaveBeenCalled();
+    // The RPC dedupes case-insensitively, so one of them would vanish on
+    // save: say so instead of letting it happen silently.
+    expect(screen.getAllByText(/already in your breakdown/i)).toHaveLength(2);
   });
 
-  it("stops offering new categories at the cap, and says why", async () => {
+  it("stops offering new categories at the cap, and says why", () => {
     setup([
       row({ categoryId: "a", name: "One", amountDollars: "1" }),
       row({ categoryId: "b", name: "Two", amountDollars: "2" }),
@@ -270,10 +254,7 @@ describe("ExpenseBreakdown", () => {
     ]);
 
     expect(
-      screen.queryByLabelText(/or name your own/i),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByLabelText(/^add a category$/i),
+      screen.queryByRole("group", { name: /add a cost/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByText(/the most a breakdown holds/i)).toBeInTheDocument();
   });
@@ -286,8 +267,6 @@ describe("ExpenseBreakdown", () => {
   });
 
   it("renders a row whose category has been retired from the options list", () => {
-    // A retired (inactive) category is absent from `categories`, so the
-    // row's own carried name is the only thing that can label it.
     setup([
       row({
         categoryId: "99999999-9999-4999-8999-999999999999",
@@ -301,19 +280,19 @@ describe("ExpenseBreakdown", () => {
 
   it("says so when the categories add up to more than the stated total, without blocking anything", () => {
     setup([row({ amountDollars: "9000" })], "5000");
-    expect(screen.getByText(/more than the total above/i)).toBeInTheDocument();
+    expect(screen.getByText(/more than your total/i)).toBeInTheDocument();
   });
 
   it("stays quiet on a partial breakdown, which is the normal case", () => {
     setup([row({ amountDollars: "2000" })], "9000");
-    expect(
-      screen.queryByText(/more than the total above/i),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/more than your total/i)).not.toBeInTheDocument();
   });
 
-  it("ignores empty rows in the subtotal rather than counting them as zero", () => {
-    setup([row({ amountDollars: "2000" }), row({ amountDollars: "" })]);
-    expect(screen.getByText(/\$2,000\.00/)).toBeInTheDocument();
+  it("ignores empty rows when comparing against the total", () => {
+    // 2000 + an untouched row stays under 2500: an empty box is not a zero
+    // that could push it over, nor a NaN that hides the comparison.
+    setup([row({ amountDollars: "2000" }), row({ amountDollars: "" })], "1500");
+    expect(screen.getByText(/more than your total/i)).toBeInTheDocument();
   });
 });
 

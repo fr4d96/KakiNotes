@@ -296,9 +296,9 @@ test.describe("contributor edits a published story", () => {
       page.getByRole("button", { name: "Remove tag Ferry to Picton" }),
     ).toBeVisible();
 
-    // The list is behind its own button, and picking from it adds a chip.
-    await page.getByRole("button", { name: /choose tags/i }).click();
-    const list = page.getByRole("listbox", { name: "Suggested tags" });
+    // Suggestions are a row of tap-to-add chips (2026-12-01); tapping one
+    // adds it as a tag.
+    const list = page.getByRole("group", { name: "Suggested tags" });
     await expect(list).toBeVisible();
     const firstSuggestion = list.getByRole("button").first();
     const suggestionName = (await firstSuggestion.textContent())!.trim();

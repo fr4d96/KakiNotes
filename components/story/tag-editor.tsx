@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { RevisionTagSelection } from "@/lib/story/contributor-queries";
 import type { ActiveTag } from "@/lib/story/active-lookups";
 import { MAX_TAGS_PER_REVISION, TAG_MAX_LENGTH } from "@/lib/validation/story";
-import { CloseIcon } from "@/components/icons";
+import { CloseIcon, PlusIcon } from "@/components/icons";
 
 /**
  * Tags are the platform's only story taxonomy (work types were retired
@@ -43,12 +43,8 @@ export function TagEditor({
   const tCommon = useTranslations("common");
   const [draft, setDraft] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
-  const [browseOpen, setBrowseOpen] = useState(false);
   const inputId = useId();
-  const listId = useId();
   const noticeId = useId();
-  const browseRef = useRef<HTMLDivElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
 
   const atCap = selected.length >= MAX_TAGS_PER_REVISION;
 
@@ -96,29 +92,10 @@ export function TagEditor({
       ),
   );
 
-  // Close the browse list on a click anywhere outside it, the same way any
-  // popover has to -- pointerdown rather than click, so the list is already
-  // gone by the time the click lands on whatever was underneath it.
-  useEffect(() => {
-    if (!browseOpen) return;
-    function onPointerDown(event: PointerEvent) {
-      const container = browseRef.current;
-      if (container && !container.contains(event.target as Node)) {
-        setBrowseOpen(false);
-      }
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [browseOpen]);
-
-  // Derived, not stored: the list has nothing to show once the last
-  // suggestion has been taken or the cap is reached, so it simply stops
-  // rendering rather than sitting open and empty (and rather than a
-  // setState-in-effect that would fight the render it reacts to).
-  const showBrowseList = browseOpen && !atCap && unusedSuggestions.length > 0;
-
+  // min-w-0: a <fieldset> defaults to min-width: min-content, so the
+  // sideways-scrolling suggestion row would otherwise widen it off-screen.
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="text-sm font-medium">
         Tags
         {/* Same required-field marker as story-edit-form.tsx's Title/Story/
@@ -131,21 +108,20 @@ export function TagEditor({
         </span>
       </legend>
       <p className="mt-1 text-xs text-muted-foreground">
-        What was this trip about — the work, the places, the practicalities.
-        Type your own, or pick from the list. Up to {MAX_TAGS_PER_REVISION}.
+        {t("hint", { max: MAX_TAGS_PER_REVISION })}
       </p>
 
       {selected.length > 0 && (
-        <ul className="mt-2 flex flex-wrap gap-1.5">
+        <ul className="mt-2.5 flex flex-wrap gap-1.5">
           {selected.map((tag, index) => (
-            <li key={`${tag.id ?? "custom"}-${tag.name}`}>
-              <span className="inline-flex items-center gap-1 rounded-full bg-tag-background py-1 pl-3 pr-1 text-sm text-tag-foreground">
+            <li key={`${tag.id ?? "custom"}-${tag.name}`} className="nf-reveal">
+              <span className="inline-flex h-9 items-center gap-1 rounded-full bg-tag-background pr-1 pl-3.5 text-sm font-medium text-tag-foreground">
                 {tag.name}
                 <button
                   type="button"
                   onClick={() => removeTag(index)}
                   aria-label={`Remove tag ${tag.name}`}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-surface-muted"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-surface-muted"
                 >
                   <CloseIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -155,7 +131,7 @@ export function TagEditor({
         </ul>
       )}
 
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      <div className="mt-2.5 flex items-center gap-2">
         <label htmlFor={inputId} className="sr-only">
           {t("add")}
         </label>
@@ -167,6 +143,7 @@ export function TagEditor({
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
+          enterKeyHint="done"
           value={draft}
           disabled={atCap}
           maxLength={TAG_MAX_LENGTH}
@@ -184,81 +161,50 @@ export function TagEditor({
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
-              // This control lives inside a page-level form-ish layout with
-              // no submit button, but stopping the default keeps Enter from
-              // ever submitting anything.
+              // Stopping the default keeps Enter from ever submitting
+              // anything around this control.
               e.preventDefault();
               addTag(draft);
             } else if (e.key === "Backspace" && draft === "") {
               if (selected.length > 0) removeTag(selected.length - 1);
             }
           }}
-          className="min-w-0 flex-1 rounded-md border border-border-subtle px-3 py-2 text-sm disabled:opacity-60 sm:flex-none sm:w-64 dark:bg-transparent"
+          className="h-11 min-w-0 flex-1 rounded-xl border border-border-subtle px-3 text-sm disabled:opacity-60 dark:bg-transparent"
         />
-
-        <div className="relative" ref={browseRef}>
-          <button
-            type="button"
-            ref={toggleRef}
-            onClick={() => {
-              setNotice(null);
-              setBrowseOpen((open) => !open);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape" && showBrowseList) setBrowseOpen(false);
-            }}
-            disabled={atCap || unusedSuggestions.length === 0}
-            aria-expanded={showBrowseList}
-            aria-controls={listId}
-            aria-haspopup="listbox"
-            title={
-              unusedSuggestions.length === 0 ? t("none") : t("chooseSuggested")
-            }
-            className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle px-3 py-2 text-sm font-medium disabled:opacity-50 hover:bg-surface-muted"
-          >
-            {t("heading")}
-            <ChevronDownIcon open={showBrowseList} />
-          </button>
-
-          {showBrowseList && (
-            <ul
-              id={listId}
-              role="listbox"
-              aria-label={t("suggested")}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  setBrowseOpen(false);
-                  toggleRef.current?.focus();
-                }
-              }}
-              // Right-anchored: this button sits near the right edge of a
-              // phone-width column, and a left-anchored panel ran off it.
-              className="absolute right-0 z-20 mt-1 max-h-60 w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border border-border-subtle bg-surface p-1 shadow-lg"
-            >
-              {unusedSuggestions.map((tag) => (
-                <li key={tag.id} role="option" aria-selected={false}>
-                  <button
-                    type="button"
-                    onClick={() => addTag(tag.name)}
-                    className="w-full rounded px-3 py-2 text-left text-sm hover:bg-surface-muted"
-                  >
-                    {tag.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
         <button
           type="button"
           onClick={() => addTag(draft)}
           disabled={atCap || draft.trim() === ""}
-          className="rounded-md border border-border-subtle px-3 py-2 text-sm font-medium disabled:opacity-50 hover:bg-surface-muted"
+          className="press h-11 shrink-0 rounded-xl border border-border-subtle px-4 text-sm font-semibold hover:bg-surface-muted disabled:opacity-50"
         >
           Add
         </button>
       </div>
+
+      {/* Suggestions as one sideways-scrolling row of tap-to-add chips,
+          the same pattern as the Expenses step's "+ Category" chips
+          (2026-12-01). It replaces a "Choose tags" dropdown: chips show what
+          is on offer without a tap, and adding one is a single tap. Never
+          opens over what is being typed. */}
+      {!atCap && unusedSuggestions.length > 0 && (
+        <div
+          role="group"
+          aria-label={t("suggested")}
+          className="nf-scroll-x -mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 py-1 [mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent)] sm:-mx-6 sm:px-6"
+        >
+          {unusedSuggestions.map((tag) => (
+            <button
+              key={tag.id}
+              type="button"
+              onClick={() => addTag(tag.name)}
+              className="press inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-border-subtle pr-3.5 pl-2.5 text-[13px] font-semibold whitespace-nowrap text-foreground/85 transition-colors hover:border-accent/50 hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <PlusIcon aria-hidden className="h-3.5 w-3.5 text-accent" />
+              {tag.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {notice && (
         <p
@@ -270,23 +216,5 @@ export function TagEditor({
         </p>
       )}
     </fieldset>
-  );
-}
-
-function ChevronDownIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}
-    >
-      <polyline points="6 9 12 15 18 9" />
-    </svg>
   );
 }

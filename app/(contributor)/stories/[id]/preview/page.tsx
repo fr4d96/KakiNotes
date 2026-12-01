@@ -15,7 +15,9 @@ import { ContributorReviewPanel } from "@/components/story/contributor-review-pa
 import { WhatsPublicSummary } from "@/components/story/whats-public-summary";
 import { StickyVisible } from "@/components/sticky-visible";
 import { StoryStepProgress } from "@/components/story/story-steps";
-import { DownloadIcon } from "@/components/icons";
+import { ContributorNoteField } from "@/components/story/contributor-note-field";
+import { getEditableStoryWithDraft } from "@/lib/story/contributor-queries";
+import { ArrowLeftIcon, DownloadIcon, HiddenEyeIcon } from "@/components/icons";
 import { StartRevisionButton } from "@/components/story/start-revision-button";
 import { ReopenForEditingButton } from "@/components/story/reopen-for-editing-button";
 import {
@@ -102,6 +104,12 @@ export default async function StoryPreviewPage({
     (preview.lifecycleStatus === "draft" ||
       isPrivateStory(preview.lifecycleStatus) ||
       preview.lifecycleStatus === "published");
+
+  // The note to editors lives on this page now; read it from the owner's
+  // own draft (RLS-scoped RPC) only when the draft is still editable.
+  const draftForNote = canEdit
+    ? await getEditableStoryWithDraft(preview.storyId).catch(() => null)
+    : null;
 
   // "Download a copy" is for a story that has actually been somewhere --
   // submitted, published, sent back, or deliberately kept private. A plain
@@ -210,7 +218,6 @@ export default async function StoryPreviewPage({
         "story",
       ],
       [preview.media.length > 0, "photos"],
-      [Boolean(preview.tripYear ?? preview.tripStartDate), "trip"],
       [Boolean(selections?.tags.length), "places"],
     ] as const
   )
@@ -235,9 +242,10 @@ export default async function StoryPreviewPage({
           {canEdit ? (
             <Link
               href={`/stories/${preview.storyId}/edit?step=places`}
-              className="text-accent underline underline-offset-2"
+              className="press inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border-subtle pr-4 pl-3 text-accent hover:bg-surface-muted"
             >
-              ← Back to editing
+              <ArrowLeftIcon className="h-4 w-4" aria-hidden />
+              Back to editing
             </Link>
           ) : canReopen ? (
             <ReopenForEditingButton
@@ -271,7 +279,7 @@ export default async function StoryPreviewPage({
           {canDownloadCopy && !canStartRevision ? (
             <a
               href={`/stories/${preview.storyId}/export`}
-              className="inline-flex items-center gap-1.5 text-foreground/70 underline underline-offset-2"
+              className="press inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 font-semibold text-foreground/70 hover:bg-surface-muted hover:text-foreground"
             >
               <DownloadIcon className="h-4 w-4" aria-hidden />
               {t("downloadCopy")}
@@ -321,9 +329,18 @@ export default async function StoryPreviewPage({
         </div>
       )}
 
-      <div className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
-        Private preview — this is exactly what your story looks like right now.
-        This page is never public, and isn&apos;t indexed by search engines.
+      {/* A quiet note, not a warning: nothing is wrong, the reader only
+          needs to know this page is theirs alone. */}
+      <div className="mt-4 flex items-start gap-3 rounded-2xl border border-border-subtle bg-surface-muted/60 px-4 py-3 text-sm">
+        <HiddenEyeIcon
+          className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+          aria-hidden
+        />
+        <p className="text-foreground/80">
+          <span className="font-semibold text-foreground">Private preview</span>{" "}
+          — exactly how your story looks right now. Only you can see this page,
+          and search engines never index it.
+        </p>
       </div>
 
       <h1 className="mt-6 text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -377,6 +394,18 @@ export default async function StoryPreviewPage({
           />
         </div>
       </StickyVisible>
+
+      {/* The private note to editors, just above the send button (moved
+        here from the Places step, 2026-12-01). Only while the draft can
+        still change -- the same condition the editor itself uses. */}
+      {canEdit && draftForNote && (
+        <div className="mt-8">
+          <ContributorNoteField
+            storyId={preview.storyId}
+            initialNote={draftForNote.contributor_note ?? ""}
+          />
+        </div>
+      )}
 
       <StickyVisible show={canSubmitOwnConsent}>
         <div className="mt-8">

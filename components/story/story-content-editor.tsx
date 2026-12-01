@@ -22,6 +22,8 @@ export type StoryContentEditorProps = {
   /** Rendered outline Markdown for `/outline` and insertOutline -- see
    * MarkdownEditorProps.outline. */
   outline?: string;
+  /** See MarkdownEditorProps.toolbarEnd. */
+  toolbarEnd?: React.ReactNode;
 };
 
 /**
@@ -54,7 +56,7 @@ export const StoryContentEditor = forwardRef<
   StoryContentEditorHandle,
   StoryContentEditorProps
 >(function StoryContentEditor(
-  { initialContent, onChange, editable = true, ariaLabel, outline },
+  { initialContent, onChange, editable = true, ariaLabel, outline, toolbarEnd },
   ref,
 ) {
   const t = useTranslations("editor.fields");
@@ -91,6 +93,7 @@ export const StoryContentEditor = forwardRef<
         editable={editable}
         ariaLabel={ariaLabel ?? t("storyContent")}
         outline={outline}
+        toolbarEnd={toolbarEnd}
       />
     </div>
   );

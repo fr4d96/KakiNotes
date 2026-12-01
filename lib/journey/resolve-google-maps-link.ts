@@ -54,17 +54,20 @@ function finish(
     longitude: number;
     placeName: string | null;
   },
-  country: JourneyCountry,
+  country: JourneyCountry | null,
 ): ResolveLinkResult {
   // "outside_nz" is the historical reason string; it means "outside the country".
-  if (!isInsideCountry(country, place))
+  // `null` skips the check: the story editor's place search matches the
+  // result against the story's own regions instead, which covers every
+  // country, journey map or not.
+  if (country !== null && !isInsideCountry(country, place))
     return { ok: false, reason: "outside_nz" };
   return { ok: true, ...place };
 }
 
 export async function resolveGoogleMapsLink(
   input: string,
-  country: JourneyCountry = "new-zealand",
+  country: JourneyCountry | null = "new-zealand",
 ): Promise<ResolveLinkResult> {
   if (input.length > MAX_LINK_LENGTH) return { ok: false, reason: "invalid" };
 
