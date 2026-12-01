@@ -12,6 +12,11 @@ const source = readFileSync(
   "utf8",
 );
 
+// The worker's own cache name, read from the file, so bumping VERSION in
+// sw.js (as every change to it or offline.html must) never breaks this test.
+const CURRENT_CACHE = `kakinotes-offline-${source.match(/const VERSION = "([^"]+)"/)?.[1]}`;
+const OLDER_CACHES = ["kakinotes-offline-v0", "kakinotes-offline-old"];
+
 type Listener = (event: unknown) => void;
 
 const OFFLINE_BODY = "<h1>Kakinotes is offline</h1>";
@@ -28,8 +33,8 @@ function load() {
   const caches = {
     open: vi.fn(async () => cache),
     keys: vi.fn(async () => [
-      "kakinotes-offline-v0",
-      "kakinotes-offline-v1",
+      ...OLDER_CACHES,
+      CURRENT_CACHE,
       "someone-elses-cache",
     ]),
     delete: vi.fn(async (name: string) => {
@@ -115,7 +120,8 @@ describe("activate", () => {
     let done: Promise<unknown> = Promise.resolve();
     sw.listeners.activate({ waitUntil: (p: Promise<unknown>) => (done = p) });
     await done;
-    expect(sw.deleted).toEqual(["kakinotes-offline-v0"]);
+    expect(CURRENT_CACHE).toMatch(/^kakinotes-offline-v\d+$/);
+    expect(sw.deleted).toEqual(OLDER_CACHES);
     expect(sw.self.clients.claim).toHaveBeenCalled();
   });
 });
