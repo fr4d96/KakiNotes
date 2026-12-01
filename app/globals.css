@@ -1723,17 +1723,49 @@ html[data-splash="skip"] .app-splash {
 }
 
 /* ---------- Pull to refresh (components/pull-to-refresh.tsx) ----------
- * A round button that slides down from under the top bar as the reader
- * pulls, turning with the pull, then spins while the page refreshes. The
- * installed app turns off the page's own rubber-band at the top so only the
- * indicator moves (Safari tabs keep theirs, and their own refresh). Under
- * reduced motion the global override makes the spin a still icon.
+ * The whole page travels down with the finger (a rubber band) and a round
+ * refresh icon shows in the blank space that opens above it; released past
+ * the threshold the page holds at the spinner's height while it refreshes,
+ * then springs back. The component only writes variables on <html>:
+ *   --ptr-offset  the page's travel, unitless px
+ *   --ptr-k       0..1, how much of the top safe area to add, so the icon
+ *                 always sits below the status bar / Dynamic Island
+ *   data-ptr      pulling | refreshing | releasing (absent at rest)
+ * Movement is transform: translate3d only (GPU, no layout). It is applied to
+ * the page's top-level elements and only WHILE a pull is active, so at rest
+ * nothing carries a transform (no stray containing block for fixed children).
+ * The fixed tab bar stays put. Under reduced motion the global override ends
+ * the spring-back transition, so the page just snaps; the spinner is still.
  */
+html[data-ptr] {
+  --ptr-shift: calc(
+    var(--ptr-offset, 0) * 1px + env(safe-area-inset-top, 0px) * var(--ptr-k, 0)
+  );
+}
+html[data-ptr] body > :not(.ptr-indicator, .nf-tab-bar, script, style) {
+  transform: translate3d(0, var(--ptr-shift), 0);
+  will-change: transform;
+}
+html[data-ptr="refreshing"]
+  body
+  > :not(.ptr-indicator, .nf-tab-bar, script, style),
+html[data-ptr="releasing"]
+  body
+  > :not(.ptr-indicator, .nf-tab-bar, script, style) {
+  transition: transform 340ms cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+html[data-ptr="refreshing"]
+  body
+  > :not(.ptr-indicator, .nf-tab-bar, script, style) {
+  transition-duration: 220ms;
+  transition-timing-function: var(--nf-ease-out);
+}
 .ptr-indicator {
   position: fixed;
-  top: calc(76px + env(safe-area-inset-top));
+  top: 0;
   left: 50%;
-  z-index: 45;
+  /* Behind the page: it is only ever seen in the gap the page leaves. */
+  z-index: -1;
   display: flex;
   width: 40px;
   height: 40px;
@@ -1743,13 +1775,19 @@ html[data-splash="skip"] .app-splash {
   border-radius: 9999px;
   background: var(--surface);
   color: var(--accent);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
   pointer-events: none;
   opacity: 0;
+  /* The bottom of the icon sits 8px above the top edge of the page. */
+  transform: translate3d(-50%, calc(var(--ptr-shift, 0px) - 48px), 0);
+}
+html[data-ptr="refreshing"] .ptr-indicator,
+html[data-ptr="releasing"] .ptr-indicator {
+  transition: transform 340ms cubic-bezier(0.22, 1.2, 0.36, 1);
 }
 .ptr-indicator[data-state="idle"] {
   transition:
-    transform 260ms var(--nf-ease-out),
+    transform 340ms cubic-bezier(0.22, 1.2, 0.36, 1),
     opacity 200ms ease;
 }
 .ptr-icon {
@@ -1768,8 +1806,9 @@ html[data-splash="skip"] .app-splash {
   html {
     /* iOS's own rubber-band bounce stays ON at the top and bottom of every
        page, as in a native app (2026-11-15; it used to be turned off with
-       overscroll-behavior-y: none). At the top, pull to refresh rides on it:
-       the page bounces down and the refresh icon fills in above it. Inner
+       overscroll-behavior-y: none). At the top, pull to refresh takes over
+       the gesture itself (components/pull-to-refresh.tsx cancels the native
+       bounce while a pull runs), moving the whole page down. Inner
        sheets and carousels keep overscroll-behavior: contain, so they never
        drag the page with them. The bounce shows the body's background, so
        dark mode never flashes white. */
@@ -1840,5 +1879,87 @@ html[data-splash="skip"] .app-splash {
   .photo-wall-column,
   .photo-wall-tile {
     animation: none;
+  }
+}
+
+/* ---------- Entrance + feedback motion (2026-12-01) ----------
+ * Everything here is opacity/transform only, 180-400ms, ease-out, runs once,
+ * and never delays content: items start at opacity 0 only for the length of
+ * their own short animation (fill is `backwards`, so the rest state is the
+ * plain element). prefers-reduced-motion: no slide, just a quick fade.
+ *   .nf-stagger     a grid/list whose direct children rise + fade in, one
+ *                   after another (cards on load, and after a view switch or
+ *                   re-sort when the grid is re-keyed). Delay is capped so a
+ *                   long list is never slow.
+ *   .nf-reveal      a section that appears after an action (Browse by place
+ *                   once the quiz is done).
+ *   .nf-step-in     one step of a stepper (quiz question / result).
+ */
+@keyframes nf-rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes nf-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes nf-step-slide {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.nf-stagger > * {
+  --nf-stagger-delay: 0ms;
+  animation: nf-rise-in 360ms var(--nf-ease-out, ease-out) backwards;
+  animation-delay: var(--nf-stagger-delay);
+}
+.nf-stagger > :nth-child(2) {
+  --nf-stagger-delay: 50ms;
+}
+.nf-stagger > :nth-child(3) {
+  --nf-stagger-delay: 100ms;
+}
+.nf-stagger > :nth-child(4) {
+  --nf-stagger-delay: 150ms;
+}
+.nf-stagger > :nth-child(5) {
+  --nf-stagger-delay: 200ms;
+}
+.nf-stagger > :nth-child(6) {
+  --nf-stagger-delay: 250ms;
+}
+.nf-stagger > :nth-child(7) {
+  --nf-stagger-delay: 300ms;
+}
+.nf-stagger > :nth-child(n + 8) {
+  --nf-stagger-delay: 340ms;
+}
+.nf-reveal {
+  animation: nf-rise-in 400ms var(--nf-ease-out, ease-out) backwards;
+}
+.nf-step-in {
+  animation: nf-step-slide 260ms var(--nf-ease-out, ease-out) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nf-stagger > *,
+  .nf-reveal,
+  .nf-step-in {
+    animation: nf-fade-in 150ms linear backwards;
+    animation-delay: 0ms;
   }
 }

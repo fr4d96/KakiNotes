@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PullToRefresh } from "./pull-to-refresh";
+import { HOLD_OFFSET, PullToRefresh } from "./pull-to-refresh";
 
 const reload = vi.fn();
 
@@ -33,6 +33,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  document.documentElement.removeAttribute("data-ptr");
+  document.documentElement.removeAttribute("style");
   vi.unstubAllGlobals();
 });
 
@@ -54,6 +56,8 @@ describe("PullToRefresh", () => {
     expect(
       container.querySelector<HTMLElement>(".ptr-indicator")!.dataset.state,
     ).toBe("idle");
+    act(() => vi.advanceTimersByTime(500));
+    expect(document.documentElement.dataset.ptr).toBeUndefined();
   });
 
   it("springs back without refreshing after a light pull", () => {
@@ -63,8 +67,9 @@ describe("PullToRefresh", () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it("follows the finger while pulling", () => {
+  it("moves the whole page with the finger, with rubber-band resistance", () => {
     const { container } = render(<PullToRefresh reload={reload} />);
+    const root = document.documentElement;
     fireEvent.touchStart(document.body, {
       touches: [{ clientX: 50, clientY: 100 }],
     });
@@ -73,7 +78,39 @@ describe("PullToRefresh", () => {
     });
     const indicator = container.querySelector<HTMLElement>(".ptr-indicator")!;
     expect(indicator.dataset.state).toBe("pulling");
-    expect(indicator.style.transform).toBe("translate(-50%, -8px)");
+    expect(root.dataset.ptr).toBe("pulling");
+    const first = Number(root.style.getPropertyValue("--ptr-offset"));
+    // Damped: less than the finger's 80px, but moving.
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThan(80);
+    fireEvent.touchMove(document.body, {
+      touches: [{ clientX: 50, clientY: 380 }],
+    });
+    const second = Number(root.style.getPropertyValue("--ptr-offset"));
+    // 2.5x the finger travel gives less than 2.5x the page travel.
+    expect(second).toBeGreaterThan(first);
+    expect(second).toBeLessThan(first * 2.5);
+  });
+
+  it("holds the page at the spinner's height while refreshing", () => {
+    render(<PullToRefresh reload={() => {}} />);
+    const root = document.documentElement;
+    act(() => pull(300));
+    expect(root.dataset.ptr).toBe("refreshing");
+    expect(root.style.getPropertyValue("--ptr-offset")).toBe(
+      String(HOLD_OFFSET),
+    );
+  });
+
+  it("springs the page back, then clears its styles, after a light pull", () => {
+    render(<PullToRefresh reload={reload} />);
+    const root = document.documentElement;
+    act(() => pull(100));
+    expect(root.dataset.ptr).toBe("releasing");
+    expect(root.style.getPropertyValue("--ptr-offset")).toBe("0");
+    act(() => vi.advanceTimersByTime(500));
+    expect(root.dataset.ptr).toBeUndefined();
+    expect(root.style.getPropertyValue("--ptr-offset")).toBe("");
   });
 
   it("stays off in a browser tab, which has its own pull to refresh", () => {

@@ -5,14 +5,43 @@ import { useTranslations } from "next-intl";
 
 /** How far (after resistance) a pull must travel to refresh on release. */
 export const PULL_THRESHOLD = 72;
-/** The indicator stops following the finger past this. */
-const MAX_PULL = 110;
-/** Finger travel is halved, so it takes a deliberate, "hard" pull. */
-const RESISTANCE = 0.5;
+/** The page stops following the finger past this. */
+const MAX_PULL = 140;
+/** Where the page rests, spinner showing, while the refresh runs. */
+export const HOLD_OFFSET = 56;
+/** Finger travel is damped, so it takes a deliberate, "hard" pull. */
+const RESISTANCE = 0.6;
 /** Let the spinner paint before the page is torn down for the reload. */
 const RELOAD_DELAY_MS = 150;
 /** If the reload never happens (offline, blocked), stop spinning after this. */
 const GIVE_UP_MS = 10_000;
+/** Spring-back length; matches the transition in app/globals.css. */
+const RELEASE_MS = 340;
+
+type PtrPhase = "pulling" | "refreshing" | "releasing" | null;
+
+/**
+ * Hands the pull to CSS (app/globals.css, "Pull to refresh"): `--ptr-offset`
+ * is the page's travel in px, `--ptr-k` how much of the top safe area to add
+ * (0 to 1, so the spinner always sits below the status bar), and
+ * `data-ptr` the phase. Written straight to <html> from the touch handlers,
+ * not through React state, so the page tracks the finger with no render lag.
+ */
+function setPage(offset: number, phase: PtrPhase) {
+  const root = document.documentElement;
+  if (phase === null) {
+    root.removeAttribute("data-ptr");
+    root.style.removeProperty("--ptr-offset");
+    root.style.removeProperty("--ptr-k");
+    return;
+  }
+  root.dataset.ptr = phase;
+  root.style.setProperty("--ptr-offset", String(Math.round(offset * 10) / 10));
+  root.style.setProperty(
+    "--ptr-k",
+    String(Math.min(1, Math.round((offset / HOLD_OFFSET) * 100) / 100)),
+  );
+}
 
 /**
  * Where a pull must never start: anything with its own drag or scroll
@@ -40,11 +69,14 @@ function insideScrolledBox(start: Element | null): boolean {
 /**
  * Instagram-style pull to refresh for the home-screen app, where iOS gives
  * none (Safari tabs have their own, so this stays off there). At the very
- * top of a page, dragging down shows a round refresh icon that follows the
- * finger and turns as it fills; released past the threshold it spins and
- * the page RELOADS -- everything re-fetched, every component starting from
- * fresh data, at the top (a pull can only start at the top). Released short
- * of it, it springs back.
+ * top of a page, dragging down moves the WHOLE page down with the finger
+ * (damped, a rubber band) and a round refresh icon appears in the blank
+ * space that opens above it, turning as it fills; released past the
+ * threshold the page holds at the spinner's height while it RELOADS --
+ * everything re-fetched, every component starting from fresh data, at the
+ * top (a pull can only start at the top). Released short of it, the page
+ * springs back. The motion is a CSS transform on the page's top-level
+ * elements (GPU, no layout), driven by variables set on <html>.
  *
  * A full reload, not router.refresh() (2026-10-30): the soft refresh changed
  * nothing visible when nothing had changed, and pages that copy their server
@@ -55,10 +87,10 @@ function insideScrolledBox(start: Element | null): boolean {
  * Listeners are passive (they never block scrolling), and a pull is only
  * considered when the page is scrolled to the top, no scroll lock is on (a
  * sheet or the photo viewer is open), and the touch did not start inside
- * anything in NO_PULL or an inner box that is itself scrolled. The page's
- * own iOS rubber-band stays on (app/globals.css), so a pull bounces the
- * page down like a native app while the indicator fills in above it.
- * Rendered once, from the root layout.
+ * anything in NO_PULL or an inner box that is itself scrolled. The touchmove
+ * listener is the one non-passive one, and it only cancels the gesture while
+ * a pull is under way at the top, so iOS's own bounce doesn't move the page
+ * a second time. Rendered once, from the root layout.
  */
 export function PullToRefresh({
   reload = () => window.location.reload(),
@@ -71,16 +103,24 @@ export function PullToRefresh({
   const [spinning, setSpinning] = useState(false);
   const startY = useRef<number | null>(null);
   const pullRef = useRef(0);
+  const releaseTimer = useRef<number | undefined>(undefined);
   const reloadRef = useRef(reload);
   useEffect(() => {
     reloadRef.current = reload;
   }, [reload]);
 
   useEffect(() => {
-    function reset() {
+    /** Let go: spring the page back to rest, then clear the styles. */
+    function release() {
       startY.current = null;
       pullRef.current = 0;
       setPull(0);
+      setPage(0, "releasing");
+      window.clearTimeout(releaseTimer.current);
+      releaseTimer.current = window.setTimeout(
+        () => setPage(0, null),
+        RELEASE_MS,
+      );
     }
 
     function onStart(event: TouchEvent) {
@@ -97,32 +137,54 @@ export function PullToRefresh({
       const dy = event.touches[0].clientY - startY.current;
       // Scrolling up, or the page moved after all: not a pull.
       if (dy <= 0 || window.scrollY > 0) {
-        if (pullRef.current !== 0) reset();
+        if (pullRef.current !== 0) release();
         return;
       }
-      const next = Math.min(MAX_PULL, dy * RESISTANCE);
+      // Rubber band: the further the finger goes, the less the page follows.
+      const next = MAX_PULL * (1 - Math.exp(-(dy * RESISTANCE) / MAX_PULL));
+      window.clearTimeout(releaseTimer.current);
       pullRef.current = next;
+      setPage(next, "pulling");
       setPull(next);
+      if (event.cancelable) event.preventDefault();
     }
 
     function onEnd() {
       if (startY.current === null) return;
       const pulled = pullRef.current;
-      reset();
-      if (pulled < PULL_THRESHOLD) return;
+      if (pulled < PULL_THRESHOLD) {
+        if (pulled > 0) release();
+        else {
+          startY.current = null;
+          pullRef.current = 0;
+        }
+        return;
+      }
+      startY.current = null;
+      pullRef.current = 0;
+      setPull(0);
+      // Hold at the spinner's height while the reload runs.
+      window.clearTimeout(releaseTimer.current);
+      setPage(HOLD_OFFSET, "refreshing");
       setSpinning(true);
       window.setTimeout(() => reloadRef.current(), RELOAD_DELAY_MS);
     }
 
+    function onCancel() {
+      if (startY.current !== null) release();
+    }
+
     document.addEventListener("touchstart", onStart, { passive: true });
-    document.addEventListener("touchmove", onMove, { passive: true });
+    document.addEventListener("touchmove", onMove, { passive: false });
     document.addEventListener("touchend", onEnd, { passive: true });
-    document.addEventListener("touchcancel", reset, { passive: true });
+    document.addEventListener("touchcancel", onCancel, { passive: true });
     return () => {
       document.removeEventListener("touchstart", onStart);
       document.removeEventListener("touchmove", onMove);
       document.removeEventListener("touchend", onEnd);
-      document.removeEventListener("touchcancel", reset);
+      document.removeEventListener("touchcancel", onCancel);
+      window.clearTimeout(releaseTimer.current);
+      setPage(0, null);
     };
   }, []);
 
@@ -130,11 +192,17 @@ export function PullToRefresh({
   // does, don't spin forever.
   useEffect(() => {
     if (!spinning) return;
-    const id = window.setTimeout(() => setSpinning(false), GIVE_UP_MS);
+    const id = window.setTimeout(() => {
+      setSpinning(false);
+      setPage(0, "releasing");
+      releaseTimer.current = window.setTimeout(
+        () => setPage(0, null),
+        RELEASE_MS,
+      );
+    }, GIVE_UP_MS);
     return () => window.clearTimeout(id);
   }, [spinning]);
 
-  const shown = spinning ? PULL_THRESHOLD : pull;
   const progress = Math.min(1, pull / PULL_THRESHOLD);
 
   return (
@@ -143,10 +211,7 @@ export function PullToRefresh({
         aria-hidden="true"
         data-state={spinning ? "refreshing" : pull > 0 ? "pulling" : "idle"}
         className="ptr-indicator"
-        style={{
-          transform: `translate(-50%, ${shown - 48}px)`,
-          opacity: spinning ? 1 : Math.min(1, pull / 24),
-        }}
+        style={{ opacity: spinning ? 1 : Math.min(1, pull / 24) }}
       >
         <svg
           viewBox="0 0 24 24"

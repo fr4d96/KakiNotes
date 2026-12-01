@@ -60,7 +60,7 @@ export function CountrySwitcher() {
         // boxes. The aria-label still says it changes the country, and a
         // round 44px tap target (36px from md) keeps it easy to hit.
         // -ml-1.5 pulls it toward the logo on desktop.
-        className="press -ml-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-muted md:h-9 md:w-9"
+        className="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border-subtle transition-colors hover:bg-surface-muted md:h-10 md:w-10"
       >
         <span aria-hidden="true" className="text-xl leading-none">
           {COUNTRY_FLAGS[current]}
