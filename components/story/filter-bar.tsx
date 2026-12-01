@@ -64,6 +64,7 @@ export function FilterBar({
   destinations,
   tags,
   current,
+  sort,
   trailing,
   showCostBands = true,
   costBandCurrency = "NZD",
@@ -72,6 +73,11 @@ export function FilterBar({
   destinations: DestinationOption[];
   tags: Option[];
   current: StorySearchFilters;
+  /**
+   * The non-default sort ("title:asc"), kept as a hidden field so applying
+   * filters or searching doesn't drop it. Omitted for the default order.
+   */
+  sort?: string;
   /**
    * Sits at the right end of the panel's button row (beside Filters on a
    * phone, beside Apply / Clear from md up) -- the Stories tab puts its
@@ -227,6 +233,7 @@ export function FilterBar({
       }}
       className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm"
     >
+      {sort ? <input type="hidden" name="sort" value={sort} /> : null}
       <label className="mb-4 flex flex-col gap-1 text-sm">
         <span className="font-medium">{t("search")}</span>
         <span className="relative">

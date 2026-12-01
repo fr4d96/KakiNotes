@@ -62,16 +62,10 @@ test("latest-stories shelf links to real stories", async ({ page }) => {
   expect(storyResponse.status()).toBeLessThan(400);
 });
 
-test("hero search lands on the stories index with the query applied", async ({
-  page,
-}) => {
+test("home page has no search box", async ({ page }) => {
   await page.goto("/");
 
-  const search = page.getByRole("searchbox", { name: "Search stories" });
-  await search.fill("Otago");
-  await search.press("Enter");
-
-  await expect(page).toHaveURL(/\/stories\?q=Otago/);
+  await expect(page.getByRole("search")).toHaveCount(0);
 });
 
 test("destination quiz walks through to a result linking into /stories", async ({
@@ -111,6 +105,16 @@ test("region explorer links navigate into the filtered stories index", async ({
   const heading = page.getByRole("heading", {
     name: "Browse by place",
   });
+  // Hidden until the quiz is completed.
+  await expect(heading).toHaveCount(0);
+  const quizSection = page.locator("#match");
+  if ((await quizSection.count()) === 0) return;
+  await quizSection.locator("summary").click();
+  for (let i = 0; i < 10; i += 1) {
+    const answers = quizSection.getByTestId("quiz-answer");
+    if ((await answers.count()) === 0) break;
+    await answers.first().click();
+  }
   if ((await heading.count()) === 0) return;
 
   const section = heading.locator("xpath=ancestor::section[1]");

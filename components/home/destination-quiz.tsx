@@ -351,11 +351,14 @@ const VARIANTS: Record<
 export function DestinationQuiz({
   country = "new-zealand",
   exploreHref = "/stories",
+  onComplete,
 }: {
   /** Which country's quiz. New Zealand's is the original WHV one. */
   country?: QuizVariant;
   /** Where "Explore stories" goes: that country's Stories tab. */
   exploreHref?: string;
+  /** Called once when the last question is answered and the match shows. */
+  onComplete?: () => void;
 } = {}) {
   const t = useTranslations("home.quiz");
   const variant = VARIANTS[country];
@@ -379,6 +382,7 @@ export function DestinationQuiz({
     next[step] = answerIndex;
     setAnswers(next);
     setStep((current) => current + 1);
+    if (step + 1 === QUESTIONS_.length) onComplete?.();
   }
 
   function restart() {
@@ -411,8 +415,8 @@ export function DestinationQuiz({
       <div className="mb-6 flex items-center gap-3">
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-border-subtle">
           <div
-            className="h-full rounded-full bg-accent transition-[width]"
-            style={{ width: `${progress}%` }}
+            className="h-full origin-left rounded-full bg-accent transition-transform duration-300 ease-out motion-reduce:transition-none"
+            style={{ width: "100%", transform: `scaleX(${progress / 100})` }}
           />
         </div>
         <span className="text-sm font-medium text-foreground/60">
@@ -423,7 +427,7 @@ export function DestinationQuiz({
       </div>
 
       {!isResult ? (
-        <div>
+        <div key={step} className="nf-step-in">
           <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">
             {tc(`questions.${QUESTIONS_[step].promptKey}`)}
           </h3>
@@ -434,7 +438,7 @@ export function DestinationQuiz({
                 type="button"
                 data-testid="quiz-answer"
                 onClick={() => choose(index)}
-                className="min-h-[72px] rounded-xl border border-border-subtle bg-surface p-4 text-left font-medium shadow-sm transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-accent hover:shadow-md dark:bg-surface-muted dark:shadow-none dark:hover:bg-surface"
+                className="press min-h-[72px] rounded-xl border border-border-subtle bg-surface p-4 text-left font-medium shadow-sm transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-accent hover:shadow-md dark:bg-surface-muted dark:shadow-none dark:hover:bg-surface"
               >
                 {tc(`answers.${answer.labelKey}`)}
               </button>
@@ -451,7 +455,7 @@ export function DestinationQuiz({
           ) : null}
         </div>
       ) : (
-        <div>
+        <div key="result" className="nf-step-in">
           <span className="text-xs font-semibold tracking-wide text-accent uppercase">
             {tc("resultKicker")}
           </span>

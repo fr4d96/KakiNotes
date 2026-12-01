@@ -16,12 +16,15 @@ import {
 import { parseStorySearchParams } from "@/lib/validation/discovery";
 import { FilterBar } from "@/components/story/filter-bar";
 import { StoryCard } from "@/components/story/story-card";
-import { vocabName, sortByLocalizedName } from "@/lib/i18n/vocab";
+import { StoriesSortControl } from "@/components/story/stories-sort";
 import {
-  countryMessageSegment,
-  countryUrlPrefix,
-  type CountrySlug,
-} from "@/lib/story/countries";
+  DEFAULT_STORIES_SORT,
+  parseStoriesSort,
+  serializeStoriesSort,
+  sortStories,
+} from "@/lib/story/stories-sort";
+import { vocabName, sortByLocalizedName } from "@/lib/i18n/vocab";
+import { countryUrlPrefix, type CountrySlug } from "@/lib/story/countries";
 import {
   costBandsOffered,
   countryCurrency,
@@ -48,16 +51,16 @@ export async function StoriesIndex({
 }) {
   const rawParams = await searchParams;
   const filters = parseStorySearchParams(rawParams);
+  // Display order only: reorders the fetched page, never the query.
+  const sort = parseStoriesSort(rawParams.sort);
   // Big or small cards, as this reader last chose (a per-device cookie).
   const cardSize = cardSizeFromCookieValue(
     (await cookies()).get(CARD_SIZE_COOKIE)?.value,
   );
-  const [t, tCountry, locale] = await Promise.all([
+  const [t, locale] = await Promise.all([
     getTranslations("stories"),
-    getTranslations("countryContent"),
     getLocale(),
   ]);
-  const segment = countryMessageSegment(country);
   const basePath = `${countryUrlPrefix(country)}/stories`;
 
   const [regions, destinations, tags, currency] = await Promise.all([
@@ -98,15 +101,20 @@ export async function StoriesIndex({
     loadError = true;
   }
 
+  // The cursor below always comes from the fetched (newest-first) order;
+  // `shown` is the same page reordered for display.
+  const fetched = stories;
+  const shown = sortStories(stories, sort, locale);
+
   // Each card swipes through its published photos, like the home page's.
   // One cached read per card; a card whose read fails keeps its cover.
   const cardPhotos = await Promise.all(
-    stories.map((story) =>
+    shown.map((story) =>
       listCardPhotoUrlsCached(story.story_id).catch(() => [] as string[]),
     ),
   );
 
-  const last = stories[stories.length - 1];
+  const last = fetched[fetched.length - 1];
   const nextPageParams = new URLSearchParams();
   for (const [key, value] of Object.entries(rawParams)) {
     if (
@@ -132,12 +140,9 @@ export async function StoriesIndex({
         <h1 className="text-3xl font-semibold tracking-tight max-md:sr-only sm:text-4xl">
           {t("title")}
         </h1>
-        <p className="mt-3 text-foreground/70">
-          {tCountry(`${segment}.storiesIntro`)}
-        </p>
       </div>
 
-      <div className="mt-8">
+      <div className="mt-0 md:mt-8">
         <FilterBar
           regions={sortedRegions.map((r) => ({
             id: r.id,
@@ -150,10 +155,21 @@ export async function StoriesIndex({
           }))}
           tags={tags}
           current={filters}
+          sort={
+            serializeStoriesSort(sort) ===
+            serializeStoriesSort(DEFAULT_STORIES_SORT)
+              ? undefined
+              : serializeStoriesSort(sort)
+          }
           showCostBands={showCostBands}
           costBandCurrency={currency === "MYR" ? "MYR" : "NZD"}
           trailing={
-            stories.length > 0 ? <CardSizeSwitch size={cardSize} /> : null
+            stories.length > 0 ? (
+              <div className="flex items-center gap-2">
+                {stories.length > 1 ? <StoriesSortControl sort={sort} /> : null}
+                <CardSizeSwitch size={cardSize} />
+              </div>
+            ) : null
           }
         />
       </div>
@@ -169,13 +185,14 @@ export async function StoriesIndex({
           </p>
         ) : (
           <div
-            className={
+            key={`${cardSize}-${serializeStoriesSort(sort)}-${shown[0]?.story_id}`}
+            className={`nf-stagger ${
               cardSize === "small"
                 ? "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"
                 : "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
-            }
+            }`}
           >
-            {stories.map((story, index) => (
+            {shown.map((story, index) => (
               <StoryCard
                 key={story.story_id}
                 story={story}

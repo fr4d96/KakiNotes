@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   listCardPhotoUrlsCached,
@@ -147,15 +153,11 @@ describe("HomePage", () => {
     ).toBeInTheDocument();
   });
 
-  it("offers a search that submits to the stories index", async () => {
+  it("has no search on the home page", async () => {
     render(await HomePage());
 
-    const search = screen.getByRole("search");
-    expect(search).toHaveAttribute("action", "/stories");
-    expect(search).toHaveAttribute("method", "get");
-    expect(
-      within(search).getByRole("searchbox", { name: "Search stories" }),
-    ).toHaveAttribute("name", "q");
+    expect(screen.queryByRole("search")).not.toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
   });
 
   it("renders nothing for the story-driven sections when there are no published stories", async () => {
@@ -201,18 +203,40 @@ describe("HomePage", () => {
       }),
     ).toHaveAttribute("href", "/stories/story-two");
     // Each card shows the record fields it actually has, and its writer.
-    expect(within(latest).getByText("Queenstown, Otago · 2024")).toBeVisible();
+    expect(
+      within(latest).getAllByText(/Queenstown, Otago/).length,
+    ).toBeGreaterThan(0);
     expect(within(latest).getByText("Aiman R.")).toBeInTheDocument();
     expect(
       within(latest).getByRole("link", { name: /See all/ }),
     ).toHaveAttribute("href", "/stories");
   });
 
-  it("links each place in the batch into the filtered stories index", async () => {
+  it("shows each story's tags and excerpt in list view, like the Stories tab", async () => {
+    mockStories(fixtureStory, otherStory);
+
+    render(await HomePage());
+
+    const latest = sectionByHeading("Latest stories");
+    expect(within(latest).getByText("Fruit picking")).toBeInTheDocument();
+    expect(
+      within(latest).getByText("I landed in Queenstown with no plan."),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps Browse by place hidden until the quiz is completed", async () => {
     vi.mocked(listPublicRegions).mockResolvedValueOnce(regionRows);
     mockStories(fixtureStory, otherStory);
 
     render(await HomePage());
+    expect(
+      screen.queryByRole("heading", { name: "Browse by place" }),
+    ).not.toBeInTheDocument();
+
+    // Answer all five questions.
+    for (let i = 0; i < 5; i += 1) {
+      fireEvent.click(screen.getAllByTestId("quiz-answer")[0]);
+    }
 
     const places = sectionByHeading("Browse by place");
     expect(within(places).getByRole("link", { name: "Otago" })).toHaveAttribute(
@@ -232,6 +256,9 @@ describe("HomePage", () => {
     mockStories(fixtureStory);
 
     render(await HomePage());
+    for (let i = 0; i < 5; i += 1) {
+      fireEvent.click(screen.getAllByTestId("quiz-answer")[0]);
+    }
 
     expect(
       screen.queryByRole("heading", { name: "Browse by place" }),
