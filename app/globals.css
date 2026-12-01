@@ -746,40 +746,60 @@ svg g[role="button"]:focus-visible {
   animation: none;
 }
 
+/*
+ * No white flash between pages (owner report 2026-12-01). The old rules
+ * faded the old page OUT while the new one faded IN from opacity 0 -- and
+ * the page wrapper has no background of its own, so for a moment neither
+ * page was fully there and the bare background showed through: on a slow
+ * navigation, a near-empty screen between header and tab bar.
+ *
+ * Now the new page always arrives ON TOP of the old one, on an opaque
+ * background, and the old page stays fully visible underneath until it is
+ * covered (it may shift a little for depth, but never fades). So at every
+ * frame one page or the other fills the screen. The background is the
+ * page's own --background, so light and dark both stay seamless.
+ */
+::view-transition-new(.vt-in-forward),
+::view-transition-new(.vt-in-back),
+::view-transition-new(.vt-in-rise),
+::view-transition-new(.vt-fade) {
+  background-color: var(--background);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  /* Deeper: the new page slides in from the right... */
+  /* Deeper: the new page slides in from the right, over the old one... */
   ::view-transition-new(.vt-in-forward) {
-    animation: vt-in-from-right 320ms var(--vt-ease) both;
+    animation: vt-in-from-right 300ms var(--vt-ease) both;
   }
   /* ...back: from the left. */
   ::view-transition-new(.vt-in-back) {
-    animation: vt-in-from-left 320ms var(--vt-ease) both;
+    animation: vt-in-from-left 300ms var(--vt-ease) both;
   }
-  /* Same depth: a short rise + fade (the old page-load idiom). */
+  /* Same depth: a short rise + fade over the old page. */
   ::view-transition-new(.vt-in-rise) {
-    animation: vt-in-rise 280ms var(--vt-ease) both;
+    animation: vt-in-rise 240ms var(--vt-ease) both;
   }
-  /* Tab switch: plain crossfade. */
+  /* Tab switch: the new page fades in over the old one. */
   ::view-transition-new(.vt-fade) {
-    animation: vt-fade-in 200ms ease-out both;
+    animation: vt-fade-in 180ms ease-out both;
   }
-  ::view-transition-old(.vt-fade) {
-    animation: vt-fade-out 140ms ease-in both;
-  }
-  /* The old page: fades out in place, or (when a link says which way it is
-     going) also shifts a little the opposite way. */
+  /* The old page never fades: it stays put underneath (or, when a link
+     says which way it is going, drifts a little the other way) until the
+     new page has covered it. */
+  ::view-transition-old(.vt-fade),
   ::view-transition-old(.vt-out) {
-    animation: vt-fade-out 180ms ease-in both;
+    animation: none;
   }
   ::view-transition-old(.vt-out-forward) {
-    animation: vt-out-to-left 240ms var(--vt-ease) both;
+    animation: vt-out-to-left 300ms var(--vt-ease) both;
   }
   ::view-transition-old(.vt-out-back) {
-    animation: vt-out-to-right 240ms var(--vt-ease) both;
+    animation: vt-out-to-right 300ms var(--vt-ease) both;
   }
 }
 
-/* Reduced motion: no slide, no rise -- a 120ms fade only. */
+/* Reduced motion: no slide, no rise -- the new page fades in over the old
+   one in 120ms, and the old one does not move. */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-new(.vt-in-forward),
   ::view-transition-new(.vt-in-back),
@@ -791,7 +811,7 @@ svg g[role="button"]:focus-visible {
   ::view-transition-old(.vt-out-forward),
   ::view-transition-old(.vt-out-back),
   ::view-transition-old(.vt-fade) {
-    animation: vt-fade-out 120ms linear both;
+    animation: none;
   }
 }
 
@@ -807,14 +827,12 @@ svg g[role="button"]:focus-visible {
 }
 @keyframes vt-in-from-right {
   from {
-    opacity: 0;
-    translate: 18% 0;
+    translate: 100% 0;
   }
 }
 @keyframes vt-in-from-left {
   from {
-    opacity: 0;
-    translate: -18% 0;
+    translate: -100% 0;
   }
 }
 @keyframes vt-in-rise {
@@ -823,16 +841,15 @@ svg g[role="button"]:focus-visible {
     translate: 0 8px;
   }
 }
+/* The old page drifts a third of the way, iOS-style, at full opacity. */
 @keyframes vt-out-to-left {
   to {
-    opacity: 0;
-    translate: -8% 0;
+    translate: -30% 0;
   }
 }
 @keyframes vt-out-to-right {
   to {
-    opacity: 0;
-    translate: 8% 0;
+    translate: 30% 0;
   }
 }
 
@@ -1449,25 +1466,21 @@ svg g[role="button"]:focus-visible {
  * ============================================================ */
 
 /*
- * The delay is the point, not a detail.
- *
- * A prefetched route usually lands in well under 100ms. Painting a
- * skeleton for 60ms and yanking it away is worse than painting nothing —
- * that flash is most of what made "Loading…" feel bad. Starting at
- * opacity 0 behind a 140ms delay means a fast navigation shows no loading
- * state at all, and only a genuinely slow one fades one in.
- *
- * Survives prefers-reduced-motion on purpose: the global override at the
- * end of this file collapses animation-duration but NOT animation-delay,
- * so a reduced-motion visitor still gets the no-flash behaviour — the
- * skeleton simply appears at 140ms instead of fading in over 220ms.
+ * History: this fallback used to sit at opacity 0 behind a 140ms delay so a
+ * fast navigation showed no skeleton at all. On the live site (served from
+ * a Mac through a tunnel) navigations are rarely that fast, and those 140ms
+ * read as the page going blank. See the note on the rule below.
  */
+/* 2026-12-01: no more invisible 140ms. Keeping the fallback at opacity 0
+   left the content area EMPTY while a slow page loaded -- the "page goes
+   white" report. A skeleton that is there from the first frame is better
+   than a blank one; it still eases in, but from 60%, never from nothing. */
 .nf-loading {
-  animation: nf-loading-in 220ms var(--nf-ease-out) 140ms both;
+  animation: nf-loading-in 160ms var(--nf-ease-out) both;
 }
 @keyframes nf-loading-in {
   from {
-    opacity: 0;
+    opacity: 0.6;
   }
   to {
     opacity: 1;
@@ -1896,8 +1909,10 @@ html[data-ptr="releasing"] .ptr-indicator {
  *   .nf-step-in     one step of a stepper (quiz question / result).
  */
 @keyframes nf-rise-in {
+  /* From 35%, not 0: a list never shows as an empty area while its items
+     animate in (no-white-flash fix, 2026-12-01). */
   from {
-    opacity: 0;
+    opacity: 0.35;
     transform: translate3d(0, 14px, 0);
   }
   to {
