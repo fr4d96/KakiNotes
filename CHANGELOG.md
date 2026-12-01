@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.14.2](https://github.com/fr4d96/KakiNotes/compare/v4.14.1...v4.14.2) (2026-12-01)
+
+
+### Features
+
+* **nav:** members open on Stories, a + button for new stories, Home from the You page ([9ce14c8](https://github.com/fr4d96/KakiNotes/commit/9ce14c838b9894cff8ebb32c53caf4b5fb5e4d1d))
+
+
+### Bug Fixes
+
+* **motion:** animate Back from a story and remove remaining white flashes ([c0c5b79](https://github.com/fr4d96/KakiNotes/commit/c0c5b79d03e2e6b132f0a24ad4ae3a58bce6c3ce))
+
 ## [4.14.1](https://github.com/fr4d96/KakiNotes/compare/v4.14.0...v4.14.1) (2026-12-01)
 
 
