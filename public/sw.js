@@ -17,7 +17,7 @@
 // new worker re-downloads the page and deletes the old cache.
 // See "Offline screen" in docs/architecture.md.
 
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = `kakinotes-offline-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
 // One self-contained file: the icon is inlined in it.

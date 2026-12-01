@@ -10,6 +10,7 @@ import {
   parseStoredPalette,
   type AccentPalette,
 } from "@/lib/theme/accent";
+import { applyThemeColor } from "@/lib/theme/theme-color";
 
 /**
  * The reader's device preferences for how the app looks (Settings >
@@ -30,7 +31,7 @@ export type ThemePreference = "light" | "dark" | "system";
 const THEME_STORAGE_KEY = "journiq-theme";
 const themeListeners = new Set<Listener>();
 
-function readThemePreference(): ThemePreference {
+export function readThemePreference(): ThemePreference {
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
     return saved === "light" || saved === "dark" ? saved : "system";
@@ -54,6 +55,7 @@ export function setThemePreference(next: ThemePreference) {
   }
   document.documentElement.dataset.theme =
     next === "system" ? systemTheme() : next;
+  applyThemeColor(next);
   themeListeners.forEach((listener) => listener());
 }
 
