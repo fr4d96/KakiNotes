@@ -497,6 +497,15 @@ One long page, never tabs: every part stays readable, searchable and crawlable, 
 - Route changes slide in from the right going deeper, from the left going back, and crossfade
   between tabs (320ms); the header and tab bar stay put. Under reduced motion every slide becomes a
   120ms fade.
+- Back through browser history (a story's back arrow, the browser's Back) gets no view transition:
+  React renders a popstate navigation synchronously, and that path never starts one. The new page
+  slides in by itself instead (Web Animations, 280ms, from 24% to the left and 35% opacity;
+  `lib/navigation/page-motion.ts`). The same fallback covers browsers that skip or lack view
+  transitions. After an iOS edge swipe-back, which Safari has already animated, nothing more plays.
+- No frame between pages is ever blank or white: `<html>` carries `--background` from the first
+  frame (inline critical CSS before `globals.css`), so does the view-transition overlay, and no
+  entering page starts below 35% opacity. The status-bar tint follows the theme chosen in Settings,
+  not only the phone's.
 
 **The Pausable Motion Rule.** Anything that moves on its own for more than five seconds holds still
 on hover, ships a visible pause control, and does not start at all under reduced motion. Animate

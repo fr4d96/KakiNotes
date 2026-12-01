@@ -32,6 +32,9 @@
                 : "light";
         } catch (e) {}
         document.documentElement.dataset.theme = theme;
+        // Status-bar tint follows the theme, like the app (theme-color.ts).
+        var tint = document.querySelector('meta[name="theme-color"]');
+        if (tint) tint.content = theme === "dark" ? "#1c1a18" : "#f2f0ec";
       })();
     </script>
     <style>

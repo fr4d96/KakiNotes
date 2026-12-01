@@ -108,3 +108,32 @@ describe("PageTransition", () => {
     );
   });
 });
+
+describe("PageTransition fallback motion", () => {
+  it("slides the new page in itself when no view transition runs", () => {
+    const animate = vi.fn();
+    const original = HTMLElement.prototype.animate;
+    HTMLElement.prototype.animate = animate as never;
+    try {
+      usePathnameMock.mockReturnValue("/stories/a-story");
+      const { rerender } = render(
+        <PageTransition>
+          <p>page</p>
+        </PageTransition>,
+      );
+      expect(animate).not.toHaveBeenCalled(); // first paint: no motion
+      usePathnameMock.mockReturnValue("/stories");
+      rerender(
+        <PageTransition>
+          <p>page</p>
+        </PageTransition>,
+      );
+      expect(animate).toHaveBeenCalledTimes(1);
+      expect(animate.mock.calls[0][0][0]).toMatchObject({
+        translate: "-24% 0",
+      });
+    } finally {
+      HTMLElement.prototype.animate = original;
+    }
+  });
+});

@@ -465,6 +465,11 @@
 }
 
 html {
+  /* The canvas itself, not only <body>: a frame painted before <body> has
+     laid out (cold start, the instant of a page swap) and the root of a
+     view-transition snapshot both show this. The inline critical style in
+     app/layout.tsx sets the same colour before this file has loaded. */
+  background-color: var(--background);
   scroll-behavior: smooth;
   /* Anchor jumps and focus scrolling land BELOW the sticky header (76px bar
      plus the notch inset it pads itself with in the installed app). */
@@ -715,9 +720,27 @@ svg g[role="button"]:focus-visible {
 }
 
 /* Let taps through while a transition runs. Named elements (header, tab bar)
-   are still skipped by hit-testing for the duration, so keep it short. */
+   are still skipped by hit-testing for the duration, so keep it short.
+   The overlay's own background is the page's: wherever a snapshot leaves a
+   gap (an element that captured as transparent, a group mid-slide), the
+   reader sees --background, never the UA's white. */
 ::view-transition {
   pointer-events: none;
+  background-color: var(--background);
+}
+
+/* iOS edge swipe-back: Safari has already slid the previous page in under
+   the finger (PopStateEvent.hasUAVisualTransition), so the view transition
+   React starts for that popstate must not animate it again
+   (lib/navigation/page-motion.ts sets data-vt-skip for just that one). */
+:root[data-vt-skip]::view-transition-old(*) {
+  display: none;
+  animation: none;
+}
+:root[data-vt-skip]::view-transition-new(*),
+:root[data-vt-skip]::view-transition-group(*),
+:root[data-vt-skip]::view-transition-image-pair(*) {
+  animation: none;
 }
 
 /* Header and tab bar stay put: during a transition (and ONLY then -- a

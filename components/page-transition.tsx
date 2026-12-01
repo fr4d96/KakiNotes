@@ -1,8 +1,18 @@
 "use client";
 
-import { ViewTransition, useState } from "react";
+import {
+  ViewTransition,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { usePathname } from "next/navigation";
 import { countryFromPathname, countryUrlPrefix } from "@/lib/story/countries";
+import {
+  animatePageChange,
+  noteUaVisualTransition,
+} from "@/lib/navigation/page-motion";
 
 export type NavDirection = "forward" | "back" | "sibling";
 
@@ -56,7 +66,12 @@ const ENTER_BY_DIRECTION: Record<NavDirection, string> = {
  *    know the direction at exit time, so untyped navigations fade the old
  *    page out in place.
  *
- * Browsers without view transitions simply swap pages. Under
+ * When no view transition runs -- a browser without the API, or WebKit
+ * skipping the one React starts for a history traversal (Back from a story
+ * in the iOS home-screen app, owner report 2026-12-01) -- the new page
+ * slides in by itself with the Web Animations API instead
+ * (lib/navigation/page-motion.ts). When iOS has already animated the page
+ * change (edge swipe-back), nothing more plays. Under
  * prefers-reduced-motion the CSS drops every slide for a 120ms fade.
  *
  * The wrapper div carries no styling: React gives it a view-transition-name
@@ -76,6 +91,25 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     setSeen({ path: pathname, from });
   }
   const direction = navDirection(from, pathname);
+  const pageRef = useRef<HTMLDivElement>(null);
+
+  // Capture phase on window, registered before the App Router's own
+  // popstate listener (child effects run first), so the swipe-back mark is
+  // set before React starts the navigation's view transition.
+  useEffect(() => {
+    window.addEventListener("popstate", noteUaVisualTransition, true);
+    return () =>
+      window.removeEventListener("popstate", noteUaVisualTransition, true);
+  }, []);
+
+  // Runs inside React's view-transition update when there is one, so it can
+  // tell whether one is animating this page change.
+  useLayoutEffect(() => {
+    if (from === pathname || !pageRef.current) return;
+    animatePageChange(pageRef.current, direction);
+    // Only a page change should animate, not a re-render of the same page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
   return (
     <ViewTransition
@@ -94,7 +128,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
         default: "vt-out",
       }}
     >
-      <div>{children}</div>
+      <div ref={pageRef}>{children}</div>
     </ViewTransition>
   );
 }

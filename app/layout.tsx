@@ -11,10 +11,15 @@ import { AppSplash } from "@/components/app-splash";
 import { ClickPulse } from "@/components/click-pulse";
 import { appleStartupImages } from "@/lib/pwa/splash-screens";
 import { themeInitScript } from "@/lib/theme-init-script";
+import {
+  THEME_BACKGROUND,
+  criticalBackgroundCss,
+} from "@/lib/theme/theme-color";
 import { InAppHistory } from "@/components/in-app-history";
 import { NoPinchZoom } from "@/components/no-pinch-zoom";
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
+import { ThemeColorSync } from "@/components/theme-color-sync";
 import "./globals.css";
 
 // The app's typeface is Figtree (2026-11-17 redesign): a warm, rounded,
@@ -69,12 +74,16 @@ export async function generateMetadata(): Promise<Metadata> {
 // The installed home-screen app is the one exception: there pinch-zoom of
 // the whole page is switched off so it feels like an app
 // (components/no-pinch-zoom.tsx); Safari tabs keep it.
-// Colours are --background in app/globals.css (light / dark).
+// Colours are --background in app/globals.css (light / dark). These two
+// follow the PHONE's setting; a theme chosen in Settings rewrites them
+// (components/theme-color-sync.tsx). `colorScheme` lets the
+// browser paint its own default canvas dark in dark mode before any CSS.
 export const viewport: Viewport = {
   viewportFit: "cover",
+  colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f0ec" },
-    { media: "(prefers-color-scheme: dark)", color: "#1c1a18" },
+    { media: "(prefers-color-scheme: light)", color: THEME_BACKGROUND.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_BACKGROUND.dark },
   ],
 };
 
@@ -112,9 +121,17 @@ export default async function RootLayout({
       // this specific, expected attribute mismatch is fine, matching the
       // standard pattern for a pre-hydration theme script.
       suppressHydrationWarning
+      // globals.css makes <html> scroll smoothly (anchor jumps); this tells
+      // Next.js to switch that off while it scrolls a new page to the top,
+      // so the page never visibly scrolls during a page change.
+      data-scroll-behavior="smooth"
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* The theme's background on the very first frame, before
+            globals.css loads -- no white frame on a cold start, a reload or
+            a page change that outruns the stylesheet. Static, our own CSS. */}
+        <style dangerouslySetInnerHTML={{ __html: criticalBackgroundCss }} />
       </head>
       <body className="min-h-full flex flex-col">
         {/* Home-screen app only: covers the page until it is ready. */}
@@ -129,6 +146,8 @@ export default async function RootLayout({
         <NoPinchZoom />
         {/* Offline screen when the site can't be reached (public/sw.js). */}
         <ServiceWorkerRegister />
+        {/* Status-bar tint follows a theme chosen in Settings. */}
+        <ThemeColorSync />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-black focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-blue-600"
