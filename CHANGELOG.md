@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.14.1](https://github.com/fr4d96/KakiNotes/compare/v4.14.0...v4.14.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **motion:** no white flash between pages ([d38e737](https://github.com/fr4d96/KakiNotes/commit/d38e7372ad4ebdba404d43cec4a997b00df0d8bb))
+* **nav:** light the right tab after going back ([403a0e7](https://github.com/fr4d96/KakiNotes/commit/403a0e7a4b778bd09f587c4dec25b7c8d49ce3d1))
+
 ## [4.14.0](https://github.com/fr4d96/KakiNotes/compare/v4.13.0...v4.14.0) (2026-12-01)
 
 
