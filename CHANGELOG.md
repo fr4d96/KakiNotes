@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.14.3](https://github.com/fr4d96/KakiNotes/compare/v4.14.2...v4.14.3) (2026-12-02)
+
+
+### Features
+
+* **my-stories:** same five sorts on Stories and My Stories; Folders becomes Trips ([826e6e1](https://github.com/fr4d96/KakiNotes/commit/826e6e13c028f195c916b1f5cf4a5d00ef4c18b6))
+
+
+### Bug Fixes
+
+* sign-out tab bar, notification panel on phones, pull-to-refresh icon ([ca4a635](https://github.com/fr4d96/KakiNotes/commit/ca4a635427447a6513ad1220abe5539aeab6729c))
+
 ## [4.14.2](https://github.com/fr4d96/KakiNotes/compare/v4.14.1...v4.14.2) (2026-12-01)
 
 
