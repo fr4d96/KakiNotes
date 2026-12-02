@@ -1,5 +1,36 @@
 # Changelog
 
+## [4.14.3](https://github.com/fr4d96/KakiNotes/compare/v4.14.2...v4.14.3) (2026-12-02)
+
+
+### Story folders become Trips, the same sorting everywhere, and three fixes
+
+#### If you're signed in
+
+- **Folders are now called Trips, and they're easier to read.** The tab at the bottom says Trips (行程 in Chinese) and has a new route icon. Every trip is a card with its main story's cover and full title, then small covers of the stories inside it. Open a trip to see those stories as a numbered route, each with its full title and a × to take it out. Titles are never cut off any more.
+- **Less clutter at the top.** One quiet line shows how many trips and stories you have, next to a "New trip" button. With more than 4 trips, a "Find a trip" box appears. Stories that aren't in a trip yet sit in their own strip, and one tap starts a new trip from any of them.
+- **My Stories sorts like Stories.** Both lists now offer the same five sorts, in the same order: newest first, Title, Trip date, Trip year and Trip month. "Date created" is gone from My Stories. If you had picked it, you'll see the default order instead.
+
+#### For everyone
+
+- **Sort stories by when the trip happened.** The Stories tab can now also sort by Trip date and Trip month.
+- **Pull to refresh shows its icon again.** In the home-screen app, pulling down from the top of a page moved the page but the round refresh icon stayed hidden. It shows again on every page.
+
+#### For moderators
+
+- **Signing out updates the bottom bar.** After signing out from moderation, the bar at the bottom kept showing the moderation tabs. It now switches to the normal bar straight away.
+- **Notifications fit on a phone.** The notifications list could stick out past the right edge of the screen. On a phone it now sits neatly inside the screen.
+
+
+### Features
+
+* **my-stories:** same five sorts on Stories and My Stories; Folders becomes Trips ([826e6e1](https://github.com/fr4d96/KakiNotes/commit/826e6e13c028f195c916b1f5cf4a5d00ef4c18b6))
+
+
+### Bug Fixes
+
+* sign-out tab bar, notification panel on phones, pull-to-refresh icon ([ca4a635](https://github.com/fr4d96/KakiNotes/commit/ca4a635427447a6513ad1220abe5539aeab6729c))
+
 ## [4.14.2](https://github.com/fr4d96/KakiNotes/compare/v4.14.1...v4.14.2) (2026-12-01)
 
 
