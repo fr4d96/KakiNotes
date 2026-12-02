@@ -218,6 +218,17 @@ export function viewerTabName(
   return username?.trim() || displayName?.trim() || null;
 }
 
+/**
+ * Sign-out happens on the server (signOutAction clears the cookies), so the
+ * browser's auth listener never hears SIGNED_OUT and this store kept saying
+ * "signed-in moderator" -- the bottom bar stayed the moderation one after
+ * signing out (owner bug report, 2026-12-01). The sign-out forms call this
+ * first (lib/auth/sign-out.ts). Display only, like the rest of the store.
+ */
+export function noteSignedOut() {
+  markSignedOut();
+}
+
 /** After the viewer changes their avatar (Settings), without a reload. */
 export function setViewerAvatar(avatarEmoji: string | null) {
   if (state.status !== "signed-in") return;

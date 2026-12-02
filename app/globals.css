@@ -1778,6 +1778,14 @@ html[data-ptr] {
     var(--ptr-offset, 0) * 1px + env(safe-area-inset-top, 0px) * var(--ptr-k, 0)
   );
 }
+/* The spinner sits at z-index -1 and is only seen through <body>. Once <html>
+   got its own background (c0c5b79, the white-flash fix), <body>'s no longer
+   moved up to the canvas: it painted its own box over the spinner, so a pull
+   moved the page with no icon (owner bug report, 2026-12-01). <html> carries
+   the same colour, so a transparent <body> during a pull looks identical. */
+html[data-ptr] body {
+  background: transparent;
+}
 html[data-ptr] body > :not(.ptr-indicator, .nf-tab-bar, script, style) {
   transform: translate3d(0, var(--ptr-shift), 0);
   will-change: transform;

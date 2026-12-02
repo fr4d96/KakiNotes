@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { signOutAction } from "@/app/(auth)/actions";
+import { signOut } from "@/lib/auth/sign-out";
 import { ContributorIcon } from "@/components/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { useIsPhone } from "@/components/ui/use-is-phone";
@@ -208,7 +208,7 @@ export function UserAvatarMenu({
         </Link>
       ))}
       <div className={dividerClass} />
-      <form action={signOutAction}>
+      <form action={signOut}>
         <button type="submit" role="menuitem" className={rowClass}>
           {t("signOut")}
         </button>

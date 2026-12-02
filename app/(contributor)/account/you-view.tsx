@@ -45,7 +45,7 @@ import {
 } from "@/components/you/disclosure-row";
 import { ChevronIcon, HomeIcon } from "@/components/icons";
 import { welcomePageHref } from "@/lib/navigation/app-entry";
-import { signOutAction } from "@/app/(auth)/actions";
+import { signOut } from "@/lib/auth/sign-out";
 import { authoringMenuItems } from "@/components/auth/user-avatar-menu";
 import { staffMenuItemsForRole } from "@/lib/auth/staff-menu";
 import { setViewerAvatar, useViewerIdentity } from "@/lib/auth/viewer-identity";
@@ -342,7 +342,7 @@ export function YouView({
           {t("homeButton")}
         </Link>
 
-        <form action={signOutAction}>
+        <form action={signOut}>
           <button
             type="submit"
             className="press flex min-h-13 w-full items-center justify-center rounded-2xl bg-surface text-base font-bold text-destructive shadow-sm active:bg-surface-muted"

@@ -44,6 +44,7 @@ vi.mock("@/lib/supabase/client", () => ({
 
 import {
   ViewerIdentitySeed,
+  noteSignedOut,
   resetViewerIdentityForTests,
   useViewerIdentity,
 } from "./viewer-identity";
@@ -137,6 +138,15 @@ describe("viewer identity", () => {
       vi.runAllTimers();
     });
     vi.useRealTimers();
+    expect(viewer()).toBe("signed-out|none|none");
+  });
+  it("clears a server-seeded moderator when the sign-out form says so", async () => {
+    // A server-side sign-out never reaches the browser's auth listener, so
+    // the seed from the staff header would otherwise outlive it.
+    render(<ViewerIdentitySeed avatarEmoji="🐧" role="moderator" />);
+    render(<Probe />);
+    expect(viewer()).toBe("signed-in|🐧|moderator");
+    act(() => noteSignedOut());
     expect(viewer()).toBe("signed-out|none|none");
   });
 });

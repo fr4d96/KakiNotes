@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { signOutAction } from "@/app/(auth)/actions";
+import { signOut } from "@/lib/auth/sign-out";
 import { authoringMenuItems } from "@/components/auth/user-avatar-menu";
 import { ChevronIcon } from "@/components/icons";
 import { useViewerIdentity } from "@/lib/auth/viewer-identity";
@@ -86,7 +86,7 @@ export function ProfileSignOut() {
   const viewer = useViewerIdentity();
   if (viewer.status !== "signed-in") return null;
   return (
-    <form action={signOutAction} className="md:hidden">
+    <form action={signOut} className="md:hidden">
       <button
         type="submit"
         className="press flex min-h-12 w-full items-center justify-center rounded-2xl bg-surface text-base font-bold text-destructive shadow-sm active:bg-surface-muted"

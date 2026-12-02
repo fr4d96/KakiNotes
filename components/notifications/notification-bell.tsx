@@ -227,13 +227,18 @@ export function NotificationBell({ inverted = false }: { inverted?: boolean }) {
         hung off the bell's own right edge overflowed the LEFT of a 375px
         viewport by 9px. Anchoring to the avatar's edge keeps it inside
         the header's content box at every width.
+        On a phone that is not true: the staff header hides the avatar there
+        (max-md:hidden), so the bell is the last item and -right-12 pushed
+        the panel 48px off the right edge (owner bug report, 2026-12-01,
+        /moderation/stories). Phones pin the panel to the screen instead,
+        12px in from each side, just below the header.
       */}
       {open && (
         <div
           id={menuId}
           role="menu"
           aria-label={t("label")}
-          className="absolute -right-12 top-12 z-50 max-h-[calc(100vh-5rem)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-border-subtle bg-surface p-1.5 text-foreground shadow-xl"
+          className="z-50 max-h-[calc(100dvh-5rem-env(safe-area-inset-top))] overflow-y-auto max-md:fixed max-md:inset-x-3 max-md:top-[calc(env(safe-area-inset-top)+4rem)] md:absolute md:-right-12 md:top-12 md:w-80 rounded-xl border border-border-subtle bg-surface p-1.5 text-foreground shadow-xl"
         >
           <div className="flex items-center justify-between px-3 pt-1.5 pb-1">
             <p className="font-mono text-[0.625rem] tracking-[0.14em] text-muted-foreground uppercase">
