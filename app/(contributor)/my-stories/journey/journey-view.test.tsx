@@ -101,11 +101,12 @@ describe("JourneyStoryView", () => {
   });
 
   // A trip's journey opens only from its folder's journey icon.
-  it("goes back to the story folders", () => {
+  it("goes back to trips", () => {
     renderView(main);
-    expect(
-      screen.getByRole("link", { name: "Back to Story folders" }),
-    ).toHaveAttribute("href", "/my-stories/map");
+    expect(screen.getByRole("link", { name: "Back to Trips" })).toHaveAttribute(
+      "href",
+      "/my-stories/map",
+    );
   });
 
   it("offers Move pin and Remove pin on a pinned story, Pin on map on an unpinned one", () => {

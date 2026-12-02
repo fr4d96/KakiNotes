@@ -259,14 +259,14 @@ describe("BottomTabBar", () => {
 
   // A member has no welcome page (owner decision 2026-12-01): no Home tab,
   // Stories first, and a blue "+" between Folders and My Stories.
-  it("drops Home for a member, opening with Stories, and swaps Contributors for Folders", () => {
+  it("drops Home for a member, opening with Stories, and swaps Contributors for Trips", () => {
     sessionMock.current = { user: { id: "u1" } };
     usePathnameMock.mockReturnValue("/my-stories/map");
     render(<BottomTabBar signedInHint />);
     const links = Array.from(getBar().querySelectorAll("a"));
     expect(
       links.map((a) => a.textContent || a.getAttribute("aria-label")),
-    ).toEqual(["Stories", "Folders", "New Story", "My Stories", "Profile"]);
+    ).toEqual(["Stories", "Trips", "New Story", "My Stories", "Profile"]);
     const folders = links[1];
     expect(folders).toHaveAttribute("href", "/my-stories/map");
     // Folders is its own tab, so My Stories is not lit there.

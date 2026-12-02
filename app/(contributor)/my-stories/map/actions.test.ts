@@ -113,7 +113,7 @@ describe("setStoryParentAction", () => {
     expect(result).toEqual({
       ok: false,
       error:
-        "This story already has sub stories, so it can't be filed into a folder.",
+        "This story already has sub stories, so it can't go under another trip.",
     });
     expect(mockInvalidateStoryPublicCache).not.toHaveBeenCalled();
   });

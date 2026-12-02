@@ -1,4 +1,11 @@
 import { z } from "zod";
+import {
+  SHARED_NATURAL_DIRECTION,
+  SHARED_SORT_KEYS,
+  parseTripDate,
+  sortByStoryFields,
+  timestampOf,
+} from "./story-sort-core";
 
 /**
  * Sort order for the public Stories tab. Pure, no I/O. It only REORDERS the
@@ -6,11 +13,12 @@ import { z } from "zod";
  * never reaches the database query (Rules 10, 12). The `sort` URL param is an
  * allowlist, parsed with Zod: anything unrecognised means the default.
  *
- * Direction is "asc" | "desc" for every key; the UI spells out what that means
- * per key (title: A-Z / Z-A, dates: oldest / newest first). Stories with
- * nothing to sort on (no trip year) always go last, in both directions.
+ * The same five sorts, order and wording as My Stories
+ * (lib/story/my-stories-sort.ts); both run through
+ * lib/story/story-sort-core.ts. Only the first key differs in what it reads:
+ * here "published" (the publish time).
  */
-export const STORIES_SORT_KEYS = ["published", "title", "tripYear"] as const;
+export const STORIES_SORT_KEYS = ["published", ...SHARED_SORT_KEYS] as const;
 export type StoriesSortKey = (typeof STORIES_SORT_KEYS)[number];
 export type StoriesSortDirection = "asc" | "desc";
 export type StoriesSort = {
@@ -24,19 +32,15 @@ export const DEFAULT_STORIES_SORT: StoriesSort = {
   direction: "desc",
 };
 
-/** The direction a key starts in when chosen (A-Z, newest first). */
+/** The direction a key starts in when chosen (A-Z, newest first, Jan-Dec). */
 export const STORIES_NATURAL_DIRECTION: Record<
   StoriesSortKey,
   StoriesSortDirection
-> = {
-  published: "desc",
-  title: "asc",
-  tripYear: "desc",
-};
+> = { published: "desc", ...SHARED_NATURAL_DIRECTION };
 
 const sortParamSchema = z
   .string()
-  .regex(/^(published|title|tripYear):(asc|desc)$/);
+  .regex(new RegExp(`^(${STORIES_SORT_KEYS.join("|")}):(asc|desc)$`));
 
 export function serializeStoriesSort(sort: StoriesSort): string {
   return `${sort.key}:${sort.direction}`;
@@ -60,28 +64,30 @@ export type SortableStory = {
   title: string;
   published_at: string;
   trip_year: number | null;
+  trip_start_date?: string | null;
 };
 
-/** A reordered copy of `stories`; the input is never mutated. Ties keep order. */
+/** A reordered copy of `stories`; the input is never mutated. */
 export function sortStories<T extends SortableStory>(
   stories: readonly T[],
   sort: StoriesSort,
   locale: string,
 ): T[] {
-  const collator = new Intl.Collator(locale, {
-    numeric: true,
-    sensitivity: "base",
-  });
-  const sign = sort.direction === "asc" ? 1 : -1;
-  const byNumber = (a: number | null, b: number | null) => {
-    if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
-    return (a - b) * sign;
-  };
-  const comparators: Record<StoriesSortKey, (a: T, b: T) => number> = {
-    published: (a, b) =>
-      byNumber(Date.parse(a.published_at), Date.parse(b.published_at)),
-    title: (a, b) => collator.compare(a.title.trim(), b.title.trim()) * sign,
-    tripYear: (a, b) => byNumber(a.trip_year, b.trip_year),
-  };
-  return [...stories].sort(comparators[sort.key]);
+  return sortByStoryFields(
+    stories,
+    (s) => {
+      const trip = parseTripDate(s.trip_start_date);
+      return {
+        recent: timestampOf(s.published_at),
+        title: s.title,
+        // trip_year is the revision's own year; the start date only adds
+        // the month (and stands in for a missing year).
+        tripYear: s.trip_year ?? trip?.year ?? null,
+        tripMonth: trip?.month ?? null,
+      };
+    },
+    sort.key === "published" ? "recent" : sort.key,
+    sort.direction,
+    locale,
+  );
 }

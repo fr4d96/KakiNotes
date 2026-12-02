@@ -15,7 +15,7 @@ import {
   EditorialPencilIcon,
   ContributorIcon,
   HomeIcon,
-  FolderIcon,
+  RouteIcon,
   JournalIcon,
   PlusIcon,
   UsersIcon,
@@ -183,7 +183,7 @@ function ReaderTabBar({
       ? {
           root: FOLDERS_HREF,
           label: t("folders"),
-          Icon: FolderIcon,
+          Icon: RouteIcon,
           active: inFoldersTab(pathname),
         }
       : {

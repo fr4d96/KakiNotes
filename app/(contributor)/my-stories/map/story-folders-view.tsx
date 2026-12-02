@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -10,10 +10,10 @@ import { useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { useIsPhone } from "@/components/ui/use-is-phone";
-import { StatusBadge } from "../status-badge";
 import { StoryCoverThumbnail } from "../story-cover-thumbnail";
 import {
   ChevronIcon,
+  CloseIcon,
   PlusIcon,
   RouteIcon,
   StorySearchIcon,
@@ -23,19 +23,31 @@ import { sortByLastUpdated } from "@/lib/story/folder-sort";
 
 /** Past this many candidates the picker grows a search box. */
 const SEARCH_THRESHOLD = 6;
+/** Past this many trips the page grows a "find a trip" box. */
+const TRIP_SEARCH_THRESHOLD = 4;
+/** How many sub story covers a collapsed trip card previews. */
+const PREVIEW_THUMBS = 4;
 
 /**
- * Story folders (supabase/migrations/20261021085920_story_folders.sql). One
- * level only: a published main story groups published sub stories under it.
+ * Trips (story folders, supabase/migrations/20261021085920_story_folders.sql).
+ * One level only: a published main story groups published sub stories under
+ * it. Called "Folders" until 2026-12-02; the data model, the route
+ * (/my-stories/map) and the i18n namespace (storyFolders) keep the old name so
+ * links and bookmarks keep working.
  *
- * Tap-first (2026-10-30), replacing drag-and-drop, which had no usable
- * gesture on a phone: "New folder" opens a two-step picker -- tap the main
- * story, then tick its sub stories -- and every folder has its own "Add sub
- * stories" that jumps straight to step two. Only folders that actually hold
- * sub stories are listed; unfiled published stories appear in the picker
- * instead of as a long list of empty rows, and drafts (never fileable) are
- * one line of text. On a phone the picker is a BottomSheet; from md up it
- * sits inline under the button (components/ui/use-is-phone.ts).
+ * Redesigned 2026-12-02 (long titles were cut to one line everywhere):
+ * - Every title wraps in full -- nothing on this page truncates a title.
+ * - Each trip is a card led by its main story's cover, with a strip of its
+ *   sub stories' covers, and three actions: Journey, Add stories, and a
+ *   Show/Hide toggle that opens the sub stories as a numbered route.
+ * - Published stories in no trip are shown in their own strip, each one tap
+ *   away from starting a trip with it as the main story (step two of the
+ *   picker directly).
+ * - Many trips grow a "find a trip" box that matches main and sub titles.
+ *
+ * The picker is unchanged in what it may offer: tap the main story, then
+ * tick its sub stories. On a phone it is a BottomSheet; from md up it sits
+ * inline under the button (components/ui/use-is-phone.ts).
  *
  * Every filing calls setStoryParentAction, one story at a time, which
  * re-derives ownership and eligibility server-side (Engineering Rule 2) --
@@ -50,9 +62,11 @@ export function StoryFoldersView({
   const router = useRouter();
   const { showToast } = useToast();
   const isPhone = useIsPhone();
+  const locale = useLocale();
   const [stories, setStories] = useState(initialStories);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState(false);
+  const [tripQuery, setTripQuery] = useState("");
   const [removeTarget, setRemoveTarget] = useState<StoryFolderEntry | null>(
     null,
   );
@@ -72,10 +86,30 @@ export function StoryFoldersView({
   }, [stories]);
   const subCount = (id: string) => childrenOf.get(id)?.length ?? 0;
 
-  const folders = stories.filter((s) => subCount(s.id) > 0);
+  const trips = stories.filter((s) => subCount(s.id) > 0);
+  const filedCount = stories.filter(
+    (s) => s.parentStoryId && byId.has(s.parentStoryId),
+  ).length;
+  // Published, in no trip, heading none: one tap from starting a trip.
+  const loose = sortByLastUpdated(
+    stories.filter(
+      (s) => s.linkable && !s.parentStoryId && subCount(s.id) === 0,
+    ),
+    locale,
+  );
   const draftCount = stories.filter(
     (s) => !s.linkable && !s.parentStoryId && subCount(s.id) === 0,
   ).length;
+
+  const needle = tripQuery.trim().toLowerCase();
+  const matches = (s: StoryFolderEntry) =>
+    (s.title ?? s.slug).toLowerCase().includes(needle);
+  const shownTrips = needle
+    ? trips.filter(
+        (trip) =>
+          matches(trip) || (childrenOf.get(trip.id) ?? []).some(matches),
+      )
+    : trips;
 
   function toggleExpanded(id: string) {
     setExpanded((prev) => {
@@ -109,7 +143,7 @@ export function StoryFoldersView({
     );
 
     setPending(true);
-    // Optimistic: show the folder as saved straight away.
+    // Optimistic: show the trip as saved straight away.
     setStories((prev) =>
       prev.map((s) =>
         changes.has(s.id) ? { ...s, parentStoryId: changes.get(s.id)! } : s,
@@ -177,13 +211,19 @@ export function StoryFoldersView({
 
   if (stories.length === 0) {
     return (
-      <div className="mx-auto max-w-3xl px-4 pt-4 pb-12 sm:px-6 sm:py-16">
+      <div className="mx-auto w-full max-w-3xl min-w-0 px-4 pt-4 pb-12 sm:px-6 sm:py-16">
         <StoryFoldersHeader />
-        <p className="mt-6 text-sm text-muted-foreground">{t("empty")}</p>
+        <EmptyIllustration />
+        <p className="mt-4 text-center text-sm text-muted-foreground">
+          {t("empty")}
+        </p>
       </div>
     );
   }
 
+  const pickerTitle = picker?.mainId
+    ? t("picker.subTitle")
+    : t("picker.mainTitle");
   const pickerBody = picker ? (
     <FolderPicker
       key={picker.mainId ?? "main"}
@@ -201,56 +241,99 @@ export function StoryFoldersView({
   ) : null;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-4 pb-12 sm:px-6 sm:py-16">
+    <div className="mx-auto w-full max-w-3xl min-w-0 px-4 pt-4 pb-12 sm:px-6 sm:py-16">
       <StoryFoldersHeader />
-      <p className="mt-2 text-sm text-muted-foreground">{t("intro")}</p>
+      {/* The explainer only while there is nothing to explain by example;
+          once trips exist, the cards say it better. */}
+      {trips.length === 0 ? (
+        <p className="mt-2 text-sm text-pretty text-muted-foreground">
+          {t("intro")}
+        </p>
+      ) : null}
 
-      <button
-        type="button"
-        onClick={() => setPicker({ mainId: null })}
-        aria-expanded={!isPhone ? picker !== null : undefined}
-        className="press mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-accent px-5 text-sm font-bold text-accent-foreground"
-      >
-        <PlusIcon className="h-4 w-4" />
-        {t("newFolder")}
-      </button>
+      {/* One compact row: the counts, then the one action. */}
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <ul className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+          <li>{t("stats.trips", { count: trips.length })}</li>
+          <li aria-hidden="true">·</li>
+          <li>{t("stats.filed", { count: filedCount })}</li>
+          {loose.length > 0 ? (
+            <>
+              <li aria-hidden="true">·</li>
+              <li className="font-semibold text-accent">
+                {t("stats.loose", { count: loose.length })}
+              </li>
+            </>
+          ) : null}
+        </ul>
+        <button
+          type="button"
+          onClick={() => setPicker({ mainId: null })}
+          aria-expanded={!isPhone ? picker !== null : undefined}
+          className="press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-bold text-accent-foreground"
+        >
+          <PlusIcon className="h-4 w-4" />
+          {t("newTrip")}
+        </button>
+      </div>
 
       {isPhone ? (
         <BottomSheet
           open={picker !== null}
           onClose={() => setPicker(null)}
-          title={picker?.mainId ? t("picker.subTitle") : t("picker.mainTitle")}
+          title={pickerTitle}
         >
           {pickerBody}
         </BottomSheet>
       ) : pickerBody ? (
-        <div className="mt-4 rounded-lg border border-border-subtle bg-surface p-4">
-          <h2 className="font-semibold">
-            {picker?.mainId ? t("picker.subTitle") : t("picker.mainTitle")}
-          </h2>
+        <div className="mt-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-sm motion-safe:animate-[vt-in-rise_220ms_ease-out]">
+          <h2 className="text-lg font-bold">{pickerTitle}</h2>
           {pickerBody}
         </div>
       ) : null}
 
-      <section className="mt-8" aria-labelledby="your-folders-heading">
-        <h2
-          id="your-folders-heading"
-          className="text-sm font-semibold text-muted-foreground"
-        >
-          {t("yourFolders")}
-        </h2>
-        {folders.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">{t("noFolders")}</p>
+      <section className="mt-6" aria-labelledby="your-trips-heading">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 id="your-trips-heading" className="text-xl font-bold">
+            {t("yourTrips")}
+          </h2>
+        </div>
+
+        {trips.length > TRIP_SEARCH_THRESHOLD ? (
+          <label className="relative mt-3 block">
+            <span className="sr-only">{t("search.label")}</span>
+            <StorySearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-foreground/50" />
+            <input
+              type="search"
+              value={tripQuery}
+              onChange={(event) => setTripQuery(event.target.value)}
+              placeholder={t("search.label")}
+              className="min-h-11 w-full rounded-full border border-border-subtle bg-surface py-2 pr-4 pl-10 text-base"
+            />
+          </label>
+        ) : null}
+
+        {trips.length === 0 ? (
+          <div className="mt-3 rounded-2xl border border-dashed border-border-subtle p-6 text-center">
+            <EmptyIllustration small />
+            <p className="mt-3 text-sm text-pretty text-muted-foreground">
+              {t("noTrips")}
+            </p>
+          </div>
+        ) : shownTrips.length === 0 ? (
+          <p className="mt-4 text-sm text-muted-foreground" role="status">
+            {t("search.noMatches", { query: tripQuery.trim() })}
+          </p>
         ) : (
-          <ul className="mt-2 space-y-3">
-            {folders.map((folder) => (
-              <FolderRow
-                key={folder.id}
-                folder={folder}
-                subStories={childrenOf.get(folder.id) ?? []}
-                expanded={expanded.has(folder.id)}
-                onToggle={() => toggleExpanded(folder.id)}
-                onAdd={() => setPicker({ mainId: folder.id })}
+          <ul className="mt-4 grid gap-4 md:grid-cols-2 md:items-start">
+            {shownTrips.map((trip) => (
+              <TripCard
+                key={trip.id}
+                trip={trip}
+                subStories={childrenOf.get(trip.id) ?? []}
+                expanded={expanded.has(trip.id) || needle !== ""}
+                onToggle={() => toggleExpanded(trip.id)}
+                onAdd={() => setPicker({ mainId: trip.id })}
                 pending={pending}
                 onRequestRemove={setRemoveTarget}
               />
@@ -259,24 +342,66 @@ export function StoryFoldersView({
         )}
       </section>
 
+      {loose.length > 0 ? (
+        <section className="mt-10" aria-labelledby="loose-heading">
+          <h2 id="loose-heading" className="text-xl font-bold">
+            {t("loose.title")}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t("loose.hint")}
+          </p>
+          {/* A sideways strip on a phone (the page stays short), a wrapping
+              grid from sm up. Cards size to their full title. */}
+          <ul className="nf-scroll-x -mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 md:grid-cols-4">
+            {loose.map((story) => (
+              <li key={story.id} className="w-36 shrink-0 snap-start sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setPicker({ mainId: story.id })}
+                  aria-label={t("loose.start", { title: story.title ?? "" })}
+                  className="press group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface text-left transition-colors hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="relative block aspect-[4/3] w-full bg-surface-muted"
+                  >
+                    <StoryCoverThumbnail
+                      mediaId={story.coverMediaId ?? null}
+                      altText={null}
+                      fallbackSizes="160px"
+                    />
+                    <span className="absolute right-2 bottom-2 flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-md transition-transform group-hover:scale-110">
+                      <PlusIcon className="h-4 w-4" />
+                    </span>
+                  </span>
+                  <span className="block p-3 text-sm leading-snug font-semibold break-words text-pretty">
+                    {story.title}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {draftCount > 0 ? (
-        <p className="mt-6 text-xs text-muted-foreground">
+        <p className="mt-8 text-xs text-muted-foreground">
           {t("draftsNote", { count: draftCount })}
         </p>
       ) : null}
 
       <ConfirmDialog
         open={removeTarget !== null}
-        title={t("folders.removeDialog.title")}
+        title={t("trip.removeDialog.title")}
         description={
           removeTarget
-            ? t("folders.removeDialog.description", {
+            ? t("trip.removeDialog.description", {
                 child: removeTarget.title ?? "",
                 parent: byId.get(removeTarget.parentStoryId ?? "")?.title ?? "",
               })
             : undefined
         }
-        confirmLabel={t("folders.removeDialog.confirm")}
+        confirmLabel={t("trip.removeDialog.confirm")}
         pending={pending}
         onConfirm={() => {
           if (removeTarget) removeStory(removeTarget);
@@ -300,12 +425,253 @@ function StoryFoldersHeader() {
   );
 }
 
+/** A little dotted route between three pins: the page's empty state. */
+function EmptyIllustration({ small = false }: { small?: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 160 64"
+      className={`mx-auto text-accent ${small ? "mt-1 h-10" : "mt-10 h-16"}`}
+      fill="none"
+    >
+      <path
+        d="M20 44 C 50 8, 70 60, 80 32 S 120 8, 140 30"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeDasharray="2 7"
+        strokeLinecap="round"
+        opacity="0.55"
+      />
+      {[
+        [20, 44],
+        [80, 32],
+        [140, 30],
+      ].map(([cx, cy]) => (
+        <circle
+          key={cx}
+          cx={cx}
+          cy={cy}
+          r="6"
+          fill="currentColor"
+          stroke="var(--background)"
+          strokeWidth="3"
+        />
+      ))}
+    </svg>
+  );
+}
+
+/**
+ * One trip: the main story's cover and full title (a link to the story),
+ * a strip of its sub stories' covers, the three actions, and -- when open --
+ * the sub stories as a numbered route, each with its full title and a
+ * remove button.
+ */
+function TripCard({
+  trip,
+  subStories,
+  expanded,
+  onToggle,
+  onAdd,
+  pending,
+  onRequestRemove,
+}: {
+  trip: StoryFolderEntry;
+  subStories: StoryFolderEntry[];
+  expanded: boolean;
+  onToggle: () => void;
+  onAdd: () => void;
+  pending: boolean;
+  onRequestRemove: (story: StoryFolderEntry) => void;
+}) {
+  const t = useTranslations("storyFolders");
+  const listId = useId();
+  const title = trip.title ?? "";
+  const extra = subStories.length - PREVIEW_THUMBS;
+
+  return (
+    <li className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-sm">
+      <Link
+        href={storyHref(trip)}
+        aria-label={t("trip.openMainStory", { title })}
+        className="group block focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+      >
+        <span
+          aria-hidden="true"
+          className="relative block aspect-[16/9] w-full overflow-hidden bg-surface-muted"
+        >
+          <span className="absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none">
+            <StoryCoverThumbnail
+              mediaId={trip.coverMediaId ?? null}
+              altText={null}
+              fallbackSizes="(min-width: 768px) 360px, 100vw"
+            />
+          </span>
+          <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/55 to-transparent" />
+          <span className="absolute top-3 left-3 rounded-full bg-black/55 px-2.5 py-1 text-xs font-bold tracking-wide text-white uppercase backdrop-blur-sm">
+            {t("trip.mainStory")}
+          </span>
+          {/* Sub story covers, overlapping like a deck of photos. */}
+          <span className="absolute right-3 bottom-3 flex items-center">
+            {subStories.slice(0, PREVIEW_THUMBS).map((child, i) => (
+              <span
+                key={child.id}
+                className="relative -ml-2.5 block h-9 w-9 overflow-hidden rounded-full border-2 border-white bg-surface-muted shadow first:ml-0"
+                style={{ zIndex: PREVIEW_THUMBS - i }}
+              >
+                <StoryCoverThumbnail
+                  mediaId={child.coverMediaId ?? null}
+                  altText={null}
+                  fallbackSizes="36px"
+                />
+              </span>
+            ))}
+            {extra > 0 ? (
+              <span className="relative -ml-2.5 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-black/70 text-xs font-bold text-white">
+                +{extra}
+              </span>
+            ) : null}
+          </span>
+        </span>
+        <span className="block px-4 pt-3">
+          <span className="block text-lg leading-snug font-bold break-words text-balance">
+            {title}
+          </span>
+          <span className="mt-1 block text-xs font-medium text-muted-foreground">
+            {t("trip.subStoryCount", { count: subStories.length })}
+            {trip.lifecycleStatus !== "published"
+              ? ` · ${t("trip.unpublished")}`
+              : ""}
+          </span>
+        </span>
+      </Link>
+
+      <div className="flex flex-wrap items-center gap-2 px-3 pt-3 pb-3">
+        {/* The trip's journey: this trip's main story and its sub stories
+            on a map (/my-stories/journey/<main story id>). Only a published
+            main story has one -- that page lists published stories only. */}
+        {trip.lifecycleStatus === "published" ? (
+          <Link
+            href={`/my-stories/journey/${trip.id}`}
+            aria-label={t("trip.openJourney", { title })}
+            className="press inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent/12 px-4 text-sm font-bold text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <RouteIcon className="h-4 w-4" />
+            {t("trip.journey")}
+          </Link>
+        ) : null}
+        {trip.linkable ? (
+          <button
+            type="button"
+            onClick={onAdd}
+            disabled={pending}
+            aria-label={t("trip.addStoriesTo", { title })}
+            className="press inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border-subtle px-4 text-sm font-semibold disabled:opacity-50"
+          >
+            <PlusIcon className="h-4 w-4" />
+            {t("trip.addStories")}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={listId}
+          onClick={onToggle}
+          className="press ml-auto inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold text-foreground/80 hover:bg-surface-muted"
+        >
+          {expanded
+            ? t("trip.hideStories")
+            : t("trip.showStories", { count: subStories.length })}
+          <ChevronIcon
+            className={`h-4 w-4 transition-transform duration-200 ${expanded ? "-rotate-90" : "rotate-90"}`}
+          />
+        </button>
+      </div>
+
+      {expanded ? (
+        // A numbered route: the dotted line ties the stops together, like
+        // the journey map the trip opens.
+        <ol
+          id={listId}
+          aria-label={t("trip.storiesOf", { title })}
+          className="relative border-t border-border-subtle px-3 py-3 motion-safe:animate-[vt-in-rise_220ms_ease-out]"
+        >
+          <span
+            aria-hidden="true"
+            className="absolute top-8 bottom-8 left-[1.6rem] border-l-2 border-dotted border-accent/40"
+          />
+          {subStories.map((child, i) => (
+            <li
+              key={child.id}
+              className="relative flex items-start gap-3 py-1.5"
+            >
+              <span
+                aria-hidden="true"
+                className="relative z-10 mt-3.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-black text-accent-foreground ring-4 ring-surface"
+              >
+                {i + 1}
+              </span>
+              <Link
+                href={storyHref(child)}
+                className="press flex min-h-14 min-w-0 flex-1 items-start gap-3 rounded-xl p-1.5 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <span
+                  aria-hidden="true"
+                  className="relative block h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-surface-muted"
+                >
+                  <StoryCoverThumbnail
+                    mediaId={child.coverMediaId ?? null}
+                    altText={null}
+                    fallbackSizes="48px"
+                  />
+                </span>
+                <span className="min-w-0 flex-1 self-center">
+                  <span className="block text-sm leading-snug font-semibold break-words text-pretty">
+                    {child.title}
+                  </span>
+                  {/* Filing requires published, so only an exception (a
+                      story unpublished after filing) is worth a note. */}
+                  {child.lifecycleStatus !== "published" ? (
+                    <span className="mt-0.5 block text-xs font-medium text-destructive">
+                      {t("trip.unpublished")}
+                    </span>
+                  ) : null}
+                </span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => onRequestRemove(child)}
+                disabled={pending}
+                aria-label={t("trip.remove", { title: child.title ?? "" })}
+                title={t("trip.remove", { title: child.title ?? "" })}
+                className="press mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground/50 hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
+              >
+                <CloseIcon className="h-4 w-4" />
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </li>
+  );
+}
+
+/**
+ * Where a story opens from here: its public page once published, otherwise
+ * its editor (a draft has no public page to open).
+ */
+function storyHref(story: StoryFolderEntry): string {
+  return story.lifecycleStatus === "published"
+    ? `/stories/${story.slug}`
+    : `/stories/${story.id}/edit`;
+}
+
 /**
  * Step one (mainId null): every published story not itself filed under
- * another is a possible main story. Step two edits that folder: its current
+ * another is a possible main story. Step two edits that trip: its current
  * sub stories start ticked (untick to take one out), and any other published
  * story with no sub stories of its own (one level only, WHV14) can be ticked
- * in. A story already in ANOTHER folder is offered too, labelled, since
+ * in. A story already in ANOTHER trip is offered too, labelled, since
  * adding it here moves it. Drafts never appear: set_story_parent() refuses
  * them, so they are summed up on the page instead.
  */
@@ -336,9 +702,9 @@ function FolderPicker({
   const locale = useLocale();
   const [query, setQuery] = useState("");
   const main = mainId ? byId.get(mainId) : undefined;
-  // The folder's sub stories as they are now -- the starting ticks, and
+  // The trip's sub stories as they are now -- the starting ticks, and
   // what Save diffs against. FolderPicker is keyed by mainId, so this is
-  // read once per folder opened.
+  // read once per trip opened.
   const [current] = useState(
     () =>
       new Set(
@@ -368,7 +734,10 @@ function FolderPicker({
           locale,
         ),
       ]
-    : stories.filter((s) => s.linkable && !s.parentStoryId);
+    : sortByLastUpdated(
+        stories.filter((s) => s.linkable && !s.parentStoryId),
+        locale,
+      );
   const addIds = [...selected].filter((id) => !current.has(id));
   const removeIds = [...current].filter((id) => !selected.has(id));
   const changed = addIds.length + removeIds.length > 0;
@@ -390,12 +759,17 @@ function FolderPicker({
 
   return (
     <div className={inSheet ? "" : "mt-1"}>
+      <p className="text-xs font-bold tracking-wide text-accent uppercase">
+        {t("picker.step", { step: main ? 2 : 1 })}
+      </p>
       {main ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="mt-1 text-sm text-pretty text-muted-foreground">
           {t("picker.subHint", { parent: main.title ?? "" })}
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">{t("picker.mainHint")}</p>
+        <p className="mt-1 text-sm text-pretty text-muted-foreground">
+          {t("picker.mainHint")}
+        </p>
       )}
 
       {candidates.length > SEARCH_THRESHOLD ? (
@@ -404,13 +778,13 @@ function FolderPicker({
         // text-base (16px) stops iOS zooming the page on focus.
         <label className="relative mt-3 block">
           <span className="sr-only">{t("picker.search")}</span>
-          <StorySearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-foreground/50" />
+          <StorySearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-foreground/50" />
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("picker.search")}
-            className="min-h-11 w-full rounded-md border border-border-subtle bg-surface py-2 pr-3 pl-9 text-base"
+            className="min-h-11 w-full rounded-full border border-border-subtle bg-surface py-2 pr-4 pl-10 text-base"
           />
         </label>
       ) : null}
@@ -424,32 +798,61 @@ function FolderPicker({
           {t("picker.noMatches")}
         </p>
       ) : main ? (
-        <ul className="mt-3 divide-y divide-border-subtle">
+        <ul className="mt-3 flex flex-col gap-2">
           {shown.map((story) => {
             const currentParent =
               story.parentStoryId && story.parentStoryId !== main.id
                 ? byId.get(story.parentStoryId)
                 : undefined;
+            const checked = selected.has(story.id);
             return (
               <li key={story.id}>
-                <label className="flex min-h-12 cursor-pointer items-center gap-3 py-2">
+                <label
+                  className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border p-2 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
+                    checked
+                      ? "border-accent/60 bg-accent/8"
+                      : "border-border-subtle hover:bg-surface-muted"
+                  }`}
+                >
                   <input
                     type="checkbox"
-                    checked={selected.has(story.id)}
+                    checked={checked}
                     onChange={() => toggle(story.id)}
-                    className="h-5 w-5 shrink-0 accent-[var(--accent)]"
+                    className="sr-only"
                   />
                   <MiniThumb story={story} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">
+                    <span className="block text-sm leading-snug font-semibold break-words text-pretty">
                       {story.title}
                     </span>
                     {currentParent ? (
-                      <span className="block truncate text-xs text-muted-foreground">
+                      <span className="mt-0.5 block text-xs break-words text-muted-foreground">
                         {t("picker.inFolder", {
                           parent: currentParent.title ?? "",
                         })}
                       </span>
+                    ) : null}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                      checked
+                        ? "border-accent bg-accent text-accent-foreground"
+                        : "border-border-subtle"
+                    }`}
+                  >
+                    {checked ? (
+                      <svg
+                        viewBox="0 0 16 16"
+                        className="h-3.5 w-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                      </svg>
                     ) : null}
                   </span>
                 </label>
@@ -458,25 +861,27 @@ function FolderPicker({
           })}
         </ul>
       ) : (
-        <ul className="mt-3 divide-y divide-border-subtle">
+        <ul className="mt-3 flex flex-col gap-2">
           {shown.map((story) => (
             <li key={story.id}>
               <button
                 type="button"
                 onClick={() => onPickMain(story.id)}
-                className="flex min-h-12 w-full items-center gap-3 py-2 text-left"
+                className="press flex min-h-14 w-full items-center gap-3 rounded-xl border border-border-subtle p-2 text-left transition-colors hover:border-accent/60 hover:bg-surface-muted"
               >
                 <MiniThumb story={story} />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                  {story.title}
-                </span>
-                {subCount(story.id) > 0 ? (
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {t("folders.subStoryCount", {
-                      count: subCount(story.id),
-                    })}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm leading-snug font-semibold break-words text-pretty">
+                    {story.title}
                   </span>
-                ) : null}
+                  {subCount(story.id) > 0 ? (
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      {t("picker.hasSubStories", {
+                        count: subCount(story.id),
+                      })}
+                    </span>
+                  ) : null}
+                </span>
                 <ChevronIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
               </button>
             </li>
@@ -484,7 +889,14 @@ function FolderPicker({
         </ul>
       )}
 
-      <div className="mt-4 flex flex-wrap gap-3">
+      {/* Stays in reach at the bottom of a long list in the sheet. */}
+      <div
+        className={`flex flex-wrap gap-3 ${
+          inSheet
+            ? "sticky bottom-0 -mx-1 mt-3 bg-gradient-to-t from-surface from-70% to-transparent px-1 pt-4 pb-1"
+            : "mt-4"
+        }`}
+      >
         {main ? (
           <>
             <button
@@ -498,7 +910,7 @@ function FolderPicker({
             <button
               type="button"
               onClick={onBack}
-              className="press inline-flex min-h-12 items-center justify-center rounded-full border border-border-subtle px-5 text-sm font-bold"
+              className="press inline-flex min-h-12 items-center justify-center rounded-full border border-border-subtle bg-surface px-5 text-sm font-bold"
             >
               {t("picker.back")}
             </button>
@@ -517,153 +929,22 @@ function FolderPicker({
   );
 }
 
-function FolderRow({
-  folder,
-  subStories,
-  expanded,
-  onToggle,
-  onAdd,
-  pending,
-  onRequestRemove,
-}: {
-  folder: StoryFolderEntry;
-  subStories: StoryFolderEntry[];
-  expanded: boolean;
-  onToggle: () => void;
-  onAdd: () => void;
-  pending: boolean;
-  onRequestRemove: (story: StoryFolderEntry) => void;
-}) {
-  const t = useTranslations("storyFolders");
-  return (
-    <li className="rounded-lg border border-border-subtle bg-surface">
-      <div className="flex items-center">
-        <button
-          type="button"
-          aria-expanded={expanded}
-          onClick={onToggle}
-          className="flex min-h-14 min-w-0 flex-1 items-center gap-3 pl-3 text-left"
-        >
-          <MiniThumb story={folder} />
-          <span className="min-w-0 flex-1 truncate font-medium">
-            {folder.title}
-          </span>
-          <span className="shrink-0 text-xs text-muted-foreground">
-            {t("folders.subStoryCount", { count: subStories.length })}
-          </span>
-          <ChevronIcon
-            className={`h-4 w-4 shrink-0 transition-transform ${expanded ? "rotate-90" : ""}`}
-          />
-        </button>
-        {/* The trip's journey: this folder's main story and its sub stories
-          on a map (/my-stories/journey/<main story id>). Only a published
-          main story has one -- that page lists published stories only. */}
-        {folder.lifecycleStatus === "published" ? (
-          <Link
-            href={`/my-stories/journey/${folder.id}`}
-            aria-label={t("folders.openJourney", { title: folder.title ?? "" })}
-            title={t("folders.openJourneyShort")}
-            className="press mx-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-accent hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <RouteIcon className="h-5 w-5" />
-          </Link>
-        ) : (
-          <span className="w-2 shrink-0" aria-hidden="true" />
-        )}
-      </div>
-      {expanded ? (
-        <div className="border-t border-border-subtle p-2">
-          {/* The main story itself, so it is as reachable as its sub
-              stories. */}
-          <div className="rounded-md bg-surface-muted/60 px-2 pt-2">
-            <span className="text-[0.7rem] font-semibold tracking-wide text-muted-foreground uppercase">
-              {t("folders.mainStory")}
-            </span>
-            <div className="mt-1 flex items-center gap-3">
-              <MiniThumb story={folder} />
-              <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium">
-                {folder.title}
-              </span>
-            </div>
-            <Link
-              href={`/stories/${folder.slug}`}
-              className="inline-flex min-h-11 items-center text-xs font-medium text-accent underline underline-offset-2"
-            >
-              {t("folders.openStory")}
-            </Link>
-          </div>
-          <p className="mt-3 px-2 text-[0.7rem] font-semibold tracking-wide text-muted-foreground uppercase">
-            {t("folders.subStories")}
-          </p>
-          <ul className="space-y-1">
-            {subStories.map((child) => (
-              // Title on its own line, actions under it: side by side, a
-              // phone left the title three characters wide.
-              <li key={child.id} className="rounded-md px-2 pt-2">
-                <div className="flex items-center gap-3">
-                  <MiniThumb story={child} />
-                  <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium">
-                    {child.title}
-                  </span>
-                  {/* Filing requires published, so only an exception (a
-                      story unpublished after filing) is worth a badge. */}
-                  {child.lifecycleStatus !== "published" ? (
-                    <StatusBadge status={child.lifecycleStatus} />
-                  ) : null}
-                </div>
-                <div className="flex items-center gap-4">
-                  <Link
-                    href={`/stories/${child.slug}`}
-                    className="inline-flex min-h-11 items-center text-xs font-medium text-accent underline underline-offset-2"
-                  >
-                    {t("folders.openStory")}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => onRequestRemove(child)}
-                    disabled={pending}
-                    className="min-h-11 text-xs font-medium text-destructive"
-                  >
-                    {t("folders.removeFromFolder")}
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-          {folder.linkable ? (
-            <button
-              type="button"
-              onClick={onAdd}
-              disabled={pending}
-              className="press mt-1 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-accent"
-            >
-              <PlusIcon className="h-4 w-4" />
-              {t("folders.addSubStories")}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-    </li>
-  );
-}
-
 /**
- * A story's cover as a small square, in place of the old folder icon: the
- * same owner-checked, signed-URL thumbnail My Stories uses (cover photo, or
- * the shared illustrated fallback when a story has none). Decorative -- the
- * title always sits beside it -- so it is hidden from screen readers and
- * keeps button names to the title alone.
+ * A story's cover as a small square: the same owner-checked, signed-URL
+ * thumbnail My Stories uses (cover photo, or the shared illustrated fallback
+ * when a story has none). Decorative -- the title always sits beside it --
+ * so it is hidden from screen readers and keeps names to the title alone.
  */
 function MiniThumb({ story }: { story: StoryFolderEntry }) {
   return (
     <span
       aria-hidden="true"
-      className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-md bg-surface-muted"
+      className="relative block h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-surface-muted"
     >
       <StoryCoverThumbnail
         mediaId={story.coverMediaId ?? null}
         altText={null}
-        fallbackSizes="40px"
+        fallbackSizes="44px"
       />
     </span>
   );

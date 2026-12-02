@@ -241,6 +241,12 @@ export type PublishedStoryCardRow = Awaited<
 >[number] & {
   cover_media_id?: string | null;
   cover_storage_backend?: "supabase" | "google_drive" | null;
+  /**
+   * The published revision's trip start date ("YYYY-MM-DD"), added by
+   * 20261202122908 so the Stories tab can sort by trip date and trip month
+   * like My Stories. Same additive cast as above until types are regenerated.
+   */
+  trip_start_date?: string | null;
 };
 
 async function listPublishedStoriesRaw(filter: PublishedStoriesFilter = {}) {

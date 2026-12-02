@@ -27,7 +27,7 @@
       "contributors": "正在加载投稿人",
       "story": "正在加载故事",
       "stories": "正在加载故事列表",
-      "folders": "正在加载你的文件夹"
+      "folders": "正在加载你的行程"
     },
     "themeToggle": {
       "switchToLight": "切换到浅色模式",
@@ -83,7 +83,7 @@
     "contributor": "投稿人导航",
     "stories": "故事",
     "contributors": "投稿人",
-    "folders": "文件夹",
+    "folders": "行程",
     "journey": "旅程",
     "about": "关于",
     "signIn": "登录",
@@ -306,7 +306,9 @@
       "keys": {
         "published": "发布日期",
         "title": "标题",
-        "tripYear": "旅行年份"
+        "tripDate": "旅行日期",
+        "tripYear": "旅行年份",
+        "tripMonth": "旅行月份"
       },
       "directions": {
         "published": {
@@ -317,9 +319,17 @@
           "asc": "A–Z",
           "desc": "Z–A"
         },
+        "tripDate": {
+          "asc": "最早优先",
+          "desc": "最新优先"
+        },
         "tripYear": {
           "asc": "最早优先",
           "desc": "最新优先"
+        },
+        "tripMonth": {
+          "asc": "1月 → 12月",
+          "desc": "12月 → 1月"
         }
       }
     }
@@ -914,7 +924,6 @@
       "reset": "重置",
       "keys": {
         "updated": "最近编辑",
-        "created": "创建日期",
         "title": "标题",
         "tripDate": "旅行日期",
         "tripYear": "旅行年份",
@@ -922,10 +931,6 @@
       },
       "directions": {
         "updated": {
-          "asc": "最早优先",
-          "desc": "最新优先"
-        },
-        "created": {
           "asc": "最早优先",
           "desc": "最新优先"
         },
@@ -1002,7 +1007,7 @@
     },
     "updatedAt": "更新于 {date}",
     "myPhotosLink": "我的照片",
-    "storyMapLink": "打开故事文件夹",
+    "storyMapLink": "打开你的行程",
     "journeyLink": "打开旅程地图",
     "statusTabsLabel": "故事状态",
     "showMore": "显示更多（还有 {count} 个）"
@@ -1537,8 +1542,8 @@
     "subStorySelf": "故事不能归档到自己名下。",
     "subStoryNotFound": "找不到那篇故事。",
     "subStoryParentIsSubStory": "那篇故事本身就是子故事，不能再有子故事。",
-    "subStoryHasSubStories": "这篇故事下已经有子故事，不能再归入其他文件夹。",
-    "subStoryNotPublished": "只有已发布的故事才能归入文件夹。",
+    "subStoryHasSubStories": "这篇故事下已经有子故事，不能再归入其他行程。",
+    "subStoryNotPublished": "只有已发布的故事才能加入行程。",
     "journeyStoryNotFound": "找不到这个故事，或它不属于你。",
     "journeyNotPublished": "只有已发布的故事才能固定到旅程地图上。",
     "journeyNotNewZealand": "这篇故事所在的国家还没有旅程地图。",
@@ -1577,45 +1582,65 @@
     "downloadFullLabel": "下载{photo}（原图画质）"
   },
   "storyFolders": {
-    "metaTitle": "故事文件夹",
-    "title": "故事文件夹",
-    "intro": "先选一篇主故事，再把子故事加进去。只有已发布的故事才能归档。",
-    "newFolder": "新建文件夹",
-    "yourFolders": "你的文件夹",
-    "noFolders": "还没有文件夹。点“新建文件夹”，选一篇主故事并加入子故事。",
-    "draftsNote": "{count, plural, other {这里不显示 # 篇草稿}}。发布故事后才能归档。",
-    "empty": "先发布至少一篇故事，才能开始建立文件夹。",
-    "folders": {
+    "metaTitle": "行程",
+    "title": "行程",
+    "intro": "把一篇主故事和属于它的故事归在一起。每个行程都有自己的旅程地图。",
+    "stats": {
+      "trips": "{count, plural, other {# 个行程}}",
+      "filed": "{count, plural, other {收录 # 篇故事}}",
+      "loose": "{count, plural, other {# 篇未归入行程}}"
+    },
+    "newTrip": "新建行程",
+    "yourTrips": "你的行程",
+    "noTrips": "还没有行程。点“新建行程”，选一篇主故事，再加入属于它的故事。",
+    "draftsNote": "{count, plural, other {这里不显示 # 篇草稿}}。发布故事后才能加入行程。",
+    "empty": "先发布至少一篇故事，才能开始建立行程。",
+    "search": {
+      "label": "查找行程",
+      "noMatches": "没有行程包含与“{query}”匹配的故事。"
+    },
+    "loose": {
+      "title": "尚未归入行程",
+      "hint": "点一篇，用它作为主故事开始一个行程。",
+      "start": "用“{title}”开始一个行程"
+    },
+    "trip": {
       "subStoryCount": "{count, plural, other {# 篇子故事}}",
       "mainStory": "主故事",
-      "subStories": "子故事",
-      "openStory": "打开故事",
+      "openMainStory": "打开主故事“{title}”",
+      "showStories": "{count, plural, other {显示 # 篇故事}}",
+      "hideStories": "收起故事",
+      "storiesOf": "“{title}”的子故事",
+      "unpublished": "未发布",
+      "journey": "旅程",
       "openJourney": "查看“{title}”的旅程",
-      "openJourneyShort": "查看这段旅程",
-      "removeFromFolder": "从文件夹移除",
+      "addStories": "添加故事",
+      "addStoriesTo": "向“{title}”添加故事",
+      "remove": "将“{title}”移出这个行程",
       "removeDialog": {
-        "title": "要从文件夹移除吗？",
-        "description": "移除后，“{child}”将不再显示为归档在“{parent}”之下。",
+        "title": "要移出行程吗？",
+        "description": "“{child}”将不再显示在“{parent}”之下。故事本身不会改变。",
         "confirm": "移除"
-      },
-      "addSubStories": "添加子故事"
+      }
     },
     "picker": {
+      "step": "第 {step} 步，共 2 步",
       "mainTitle": "选择主故事",
-      "mainHint": "它的子故事会归在它下面。",
+      "mainHint": "这个行程围绕的那篇故事，其他故事归在它下面。",
       "subTitle": "添加子故事",
       "subHint": "勾选要归到“{parent}”下的故事，取消勾选即可移出。",
       "search": "搜索你的故事",
       "noMatches": "没有匹配的故事。",
       "noCandidates": "暂时没有其他已发布的故事可以添加。",
       "inFolder": "目前在“{parent}”下。加到这里会移动它。",
+      "hasSubStories": "{count, plural, other {已有 # 篇子故事}}",
       "save": "{count, plural, =0 {保存 · 没有子故事} other {保存 · # 篇子故事}}",
       "back": "更换主故事",
       "cancel": "取消"
     },
     "toasts": {
       "saved": "{count, plural, =0 {“{parent}”现在没有子故事。} other {已保存“{parent}”，共 # 篇子故事。}}",
-      "removed": "已将“{child}”从文件夹中移除。"
+      "removed": "已将“{child}”移出它的行程。"
     }
   },
   "myJourney": {

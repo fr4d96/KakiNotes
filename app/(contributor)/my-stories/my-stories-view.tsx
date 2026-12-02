@@ -51,7 +51,7 @@ import {
   EditorialPencilIcon,
   EyeIcon,
   FilterIcon,
-  FolderIcon,
+  RouteIcon,
   GalleryIcon,
   HiddenEyeIcon,
   ImportIcon,
@@ -1432,7 +1432,7 @@ export function MyStoriesView({
             className={`${TOOL_CLASS} max-md:hidden`}
             title={t("storyMapLink")}
           >
-            <FolderIcon className="h-5 w-5" />
+            <RouteIcon className="h-5 w-5" />
             <span className="sr-only md:not-sr-only">{t("storyMapLink")}</span>
           </Link>
           <Link

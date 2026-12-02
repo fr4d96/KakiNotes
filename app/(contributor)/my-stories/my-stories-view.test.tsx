@@ -118,10 +118,10 @@ beforeEach(() => {
 });
 
 describe("MyStoriesView", () => {
-  it("links to story folders from md up, leaving phones to the bottom tab bar", () => {
+  it("links to trips from md up, leaving phones to the bottom tab bar", () => {
     render(<MyStoriesView stories={[makeStory()]} />);
 
-    const folders = screen.getByRole("link", { name: "Open story folders" });
+    const folders = screen.getByRole("link", { name: "Open your trips" });
     expect(folders).toHaveAttribute("href", "/my-stories/map");
     // Phones have a Folders tab in the bottom bar (components/bottom-tab-bar.tsx),
     // so the toolbar icon is hidden there; from md up there is no tab bar and
@@ -153,19 +153,19 @@ describe("MyStoriesView", () => {
       expect(phonePlus.className).toContain("md:hidden");
       expect(phonePlus.className).toContain("bg-accent");
       expect(phonePlus.parentElement).toBe(
-        screen.getByRole("link", { name: "Open story folders" }).parentElement,
+        screen.getByRole("link", { name: "Open your trips" }).parentElement,
       );
     });
 
     it("fits every secondary action into ONE non-scrolling toolbar of icons", () => {
       render(<MyStoriesView stories={[makeStory()]} />);
       const links = [
-        ["Open story folders", "/my-stories/map"],
+        ["Open your trips", "/my-stories/map"],
         ["My Photos", "/my-photos"],
         ["Import", "/stories/new/import"],
       ] as const;
       const toolbar = screen.getByRole("link", {
-        name: "Open story folders",
+        name: "Open your trips",
       }).parentElement!;
       for (const [name, href] of links) {
         const link = screen.getByRole("link", { name });

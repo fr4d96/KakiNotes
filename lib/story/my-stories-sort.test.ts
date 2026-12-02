@@ -9,7 +9,7 @@ import {
   type SortableStory,
 } from "./my-stories-sort";
 
-type Row = SortableStory & { id: string };
+type Row = SortableStory & { id: string; created_at: string };
 
 function row(
   id: string,
@@ -23,6 +23,7 @@ function row(
     title,
     trip_start_date: trip,
     updated_at: updated,
+    // Not a sort key any more; kept so rows stay the shape the view passes.
     created_at: created,
   };
 }
@@ -130,7 +131,7 @@ describe("sortMyStories", () => {
     ]);
   });
 
-  it("sorts by last edited and date created", () => {
+  it("sorts by last edited", () => {
     const rows = [
       row("old", "O", null, "2026-01-01T00:00:00Z", "2026-03-01T00:00:00Z"),
       row("new", "N", null, "2026-05-01T00:00:00Z", "2026-01-01T00:00:00Z"),
@@ -146,16 +147,8 @@ describe("sortMyStories", () => {
       "mid",
       "new",
     ]);
-    expect(ids(rows, { key: "created", direction: "asc" })).toEqual([
-      "new",
-      "mid",
-      "old",
-    ]);
-    expect(ids(rows, { key: "created", direction: "desc" })).toEqual([
-      "old",
-      "mid",
-      "new",
-    ]);
+    // "Date created" was dropped when the list was matched to Stories.
+    expect(parseMyStoriesSort("created:desc")).toEqual(DEFAULT_MY_STORIES_SORT);
   });
 
   it("keeps incoming order on ties and never mutates the input", () => {

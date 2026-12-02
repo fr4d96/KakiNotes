@@ -405,9 +405,9 @@ export function LinkIcon(props: IconProps) {
 }
 
 /**
- * A folder — the story folders view's "Open story folders" entry point on
- * My Stories, and each folder row there
- * (app/(contributor)/my-stories/map/).
+ * A folder. No longer used by Trips (formerly story folders,
+ * app/(contributor)/my-stories/map/), which took RouteIcon on 2026-12-02;
+ * kept as a generic glyph.
  */
 export function FolderIcon(props: IconProps) {
   return (
