@@ -3,6 +3,13 @@
 ## [4.14.5](https://github.com/fr4d96/KakiNotes/compare/v4.14.4...v4.14.5) (2026-12-03)
 
 
+### The right tabs as soon as the app opens
+
+#### If you're signed in
+
+- **No more "Sign in" flash.** Opening Kakinotes from your home screen used to show the signed-out tabs (Home, Contributors, Sign in) for a few seconds before your own tabs appeared. Your tabs (Stories, Trips, +, My Stories and Profile) now show straight away.
+
+
 ### Bug Fixes
 
 * **nav:** signed-in members see their tab bar from the first paint ([43f4a7d](https://github.com/fr4d96/KakiNotes/commit/43f4a7d631b1c740216e57634b438d1f9030d1ca))
