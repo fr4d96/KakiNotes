@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.14.4](https://github.com/fr4d96/KakiNotes/compare/v4.14.3...v4.14.4) (2026-12-03)
+
+
+### Bug Fixes
+
+* **nav:** Back from a story always lands on the Stories list ([9ecd840](https://github.com/fr4d96/KakiNotes/commit/9ecd84042b98b5cec9ce17d6e122c47409fe8eff))
+
 ## [4.14.3](https://github.com/fr4d96/KakiNotes/compare/v4.14.2...v4.14.3) (2026-12-02)
 
 
