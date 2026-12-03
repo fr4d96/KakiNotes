@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.14.4](https://github.com/fr4d96/KakiNotes/compare/v4.14.3...v4.14.4) (2026-12-03)
+
+
+### Back from a story takes you to the Stories list
+
+#### For everyone
+
+- **Back always goes to Stories.** Reading a story and pressing the back arrow at the top now always takes you to the Stories list, wherever you opened the story from (a contributor's page, the home page or another story).
+- **Your place in the list is kept.** If you came from the Stories list, you land back exactly where you were, with the same scroll position, filters and sort.
+
+On iPhone, swiping in from the left edge of the screen still goes back to the page you were on before.
+
+
+### Bug Fixes
+
+* **nav:** Back from a story always lands on the Stories list ([9ecd840](https://github.com/fr4d96/KakiNotes/commit/9ecd84042b98b5cec9ce17d6e122c47409fe8eff))
+
 ## [4.14.3](https://github.com/fr4d96/KakiNotes/compare/v4.14.2...v4.14.3) (2026-12-02)
 
 
