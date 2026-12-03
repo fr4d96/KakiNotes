@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { AppRole } from "@/lib/auth/staff-guard";
+import { hasSupabaseSessionCookie } from "@/lib/navigation/app-entry";
 
 /**
  * Who is looking at the page, as the BROWSER knows it: signed in or not,
@@ -69,6 +70,13 @@ let loadedFor: string | null = null;
 /** Set by a server seed: the avatar/role are already right for this session. */
 let seeded = false;
 let started = false;
+/** Whether the device's cookies have been looked at yet (once per tab). */
+let primed = false;
+/**
+ * `state` says "signed-in" only because a session cookie is on the device,
+ * not because supabase-js has confirmed it yet.
+ */
+let provisional = false;
 let unsubscribeAuth: (() => void) | null = null;
 const listeners = new Set<() => void>();
 
@@ -86,12 +94,14 @@ function setState(next: ViewerIdentity) {
 }
 
 function markSignedOut() {
+  provisional = false;
   loadedFor = null;
   seeded = false;
   setState(SIGNED_OUT);
 }
 
 function markSignedIn(userId: string) {
+  provisional = false;
   if (state.status !== "signed-in") {
     setState({ ...state, status: "signed-in" });
   }
@@ -158,8 +168,11 @@ function start() {
   supabase.auth.getSession().then(({ data, error }) => {
     if (data.session) markSignedIn(data.session.user.id);
     // "No session" is an answer; an error (offline, a refresh that failed)
-    // is not -- keep whatever we knew.
-    else if (!error) markSignedOut();
+    // is not -- keep whatever we knew. Except: a cookie-based guess whose
+    // cookie supabase-js has just removed (a dead refresh token) was wrong.
+    else if (!error || (provisional && !deviceHasSessionCookie())) {
+      markSignedOut();
+    }
   });
 
   const { data } = supabase.auth.onAuthStateChange((event, session) => {
@@ -181,7 +194,48 @@ function subscribe(listener: () => void) {
   };
 }
 
-const getSnapshot = () => state;
+function deviceHasSessionCookie(): boolean {
+  try {
+    return hasSupabaseSessionCookie(
+      document.cookie
+        .split(";")
+        .map((pair) => pair.split("=", 1)[0]?.trim() ?? ""),
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The first answer the browser can give without waiting for anyone
+ * (owner bug report, 2026-12-03: "the bar shows Sign in for a few seconds
+ * every time I open the app"). supabase-js only answers getSession() after
+ * it has refreshed an expired access token over the network -- and on a
+ * cold start of the home-screen app the token has nearly always expired,
+ * since /stories (where members land) is a public page the proxy never
+ * refreshes on. So until then, the Supabase session cookie being on the
+ * device (the same cookie-presence test the proxy uses to skip a member's
+ * welcome page, lib/navigation/app-entry.ts) counts as "signed in".
+ *
+ * Read once, on the client only: hydration still uses the server snapshot
+ * (always "unknown"), so public HTML carries nothing per-person and there is
+ * no mismatch; React re-renders with this right after hydrating, which in
+ * the home-screen app is still behind the launch splash. Display only: a
+ * stale cookie draws the member's tabs for the moment until getSession()
+ * answers "none" (or supabase-js signals SIGNED_OUT), and every link it
+ * draws is still guarded by proxy.ts, the layouts and RLS.
+ */
+function primeFromDevice() {
+  primed = true;
+  if (state.status !== "unknown" || !deviceHasSessionCookie()) return;
+  provisional = true;
+  state = { ...UNKNOWN, status: "signed-in" };
+}
+
+const getSnapshot = () => {
+  if (!primed && typeof document !== "undefined") primeFromDevice();
+  return state;
+};
 // Server HTML (and hydration) is always the anonymous view.
 const getServerSnapshot = () => UNKNOWN;
 
@@ -202,6 +256,7 @@ export function seedViewerIdentity(seed: {
 }) {
   const { name, ...rest } = seed;
   seeded = true;
+  provisional = false;
   // A seed without a name keeps whatever name the store already had.
   setState({
     status: "signed-in",
@@ -262,5 +317,7 @@ export function resetViewerIdentityForTests() {
   loadedFor = null;
   seeded = false;
   started = false;
+  primed = false;
+  provisional = false;
   listeners.clear();
 }

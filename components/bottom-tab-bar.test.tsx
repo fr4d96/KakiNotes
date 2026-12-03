@@ -259,6 +259,25 @@ describe("BottomTabBar", () => {
 
   // A member has no welcome page (owner decision 2026-12-01): no Home tab,
   // Stories first, and a blue "+" between Folders and My Stories.
+  // Owner bug report, 2026-12-03: opening the home-screen app signed in
+  // showed Home · Stories · Contributors · Sign in for a few seconds.
+  it("paints the member's tabs on a public page from the session cookie, before the session lookup answers", () => {
+    document.cookie = "sb-testref-auth-token=base64-x; path=/";
+    try {
+      sessionMock.current = { user: { id: "u1" } };
+      usePathnameMock.mockReturnValue("/stories");
+      render(<BottomTabBar />);
+      const links = Array.from(getBar().querySelectorAll("a"));
+      expect(
+        links.map((a) => a.textContent || a.getAttribute("aria-label")),
+      ).toEqual(["Stories", "Trips", "New Story", "My Stories", "Profile"]);
+      expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    } finally {
+      document.cookie =
+        "sb-testref-auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    }
+  });
+
   it("drops Home for a member, opening with Stories, and swaps Contributors for Trips", () => {
     sessionMock.current = { user: { id: "u1" } };
     usePathnameMock.mockReturnValue("/my-stories/map");

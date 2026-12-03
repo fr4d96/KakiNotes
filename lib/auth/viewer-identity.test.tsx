@@ -13,6 +13,8 @@ const { client } = vi.hoisted(() => ({
     rows: {} as Record<string, unknown>,
     authCallback: null as AuthCallback | null,
     reads: [] as string[],
+    /** When set, getSession() waits for this before answering. */
+    gate: null as Promise<void> | null,
   },
 }));
 
@@ -20,10 +22,10 @@ vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
     auth: {
       getSession: () =>
-        Promise.resolve({
+        (client.gate ?? Promise.resolve()).then(() => ({
           data: { session: client.session },
           error: client.sessionError,
-        }),
+        })),
       onAuthStateChange: (callback: AuthCallback) => {
         client.authCallback = callback;
         return { data: { subscription: { unsubscribe: vi.fn() } } };
@@ -67,7 +69,28 @@ beforeEach(() => {
   client.rows = {};
   client.authCallback = null;
   client.reads = [];
+  client.gate = null;
+  setSessionCookie(false);
 });
+
+const SESSION_COOKIE = "sb-testref-auth-token";
+function setSessionCookie(on: boolean) {
+  document.cookie = on
+    ? `${SESSION_COOKIE}=base64-x; path=/`
+    : `${SESSION_COOKIE}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+}
+
+/** Holds getSession() until the returned function is called. */
+function holdSession() {
+  let release!: () => void;
+  client.gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return async () => {
+    release();
+    await act(async () => {});
+  };
+}
 
 describe("viewer identity", () => {
   it("reads the avatar the way the server does: the contributor's first", async () => {
@@ -148,5 +171,64 @@ describe("viewer identity", () => {
     expect(viewer()).toBe("signed-in|🐧|moderator");
     act(() => noteSignedOut());
     expect(viewer()).toBe("signed-out|none|none");
+  });
+
+  // Owner bug report, 2026-12-03: every cold open of the home-screen app
+  // showed the signed-out bar for a few seconds while supabase-js refreshed
+  // the expired access token before answering getSession().
+  describe("before supabase-js answers", () => {
+    it("starts signed in when this device has a session cookie", async () => {
+      setSessionCookie(true);
+      client.session = { user: { id: "u1" } };
+      client.rows = { contributors: { avatar_emoji: "🥝" } };
+      const answer = holdSession();
+      render(<Probe />);
+      expect(viewer()).toBe("signed-in|none|none");
+      await answer();
+      await vi.waitFor(() => expect(viewer()).toBe("signed-in|🥝|none"));
+    });
+
+    it("stays unknown with no session cookie", () => {
+      holdSession();
+      render(<Probe />);
+      expect(viewer()).toBe("unknown|none|none");
+    });
+
+    it("ignores Supabase's PKCE verifier cookie", () => {
+      document.cookie = `${SESSION_COOKIE}-code-verifier=x; path=/`;
+      holdSession();
+      render(<Probe />);
+      expect(viewer()).toBe("unknown|none|none");
+      document.cookie = `${SESSION_COOKIE}-code-verifier=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+    });
+
+    it("corrects a stale cookie once the lookup answers 'no session'", async () => {
+      setSessionCookie(true);
+      const answer = holdSession();
+      render(<Probe />);
+      expect(viewer()).toBe("signed-in|none|none");
+      await answer();
+      expect(viewer()).toBe("signed-out|none|none");
+    });
+
+    it("corrects it when a failed refresh removed the cookie", async () => {
+      setSessionCookie(true);
+      const answer = holdSession();
+      render(<Probe />);
+      // supabase-js deletes the session cookie when the refresh token is dead.
+      setSessionCookie(false);
+      client.sessionError = new Error("Invalid Refresh Token");
+      await answer();
+      expect(viewer()).toBe("signed-out|none|none");
+    });
+
+    it("keeps the member's bar offline, while the cookie is still there", async () => {
+      setSessionCookie(true);
+      const answer = holdSession();
+      render(<Probe />);
+      client.sessionError = new Error("Failed to fetch");
+      await answer();
+      expect(viewer()).toBe("signed-in|none|none");
+    });
   });
 });
