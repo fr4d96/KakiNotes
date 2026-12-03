@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.14.5](https://github.com/fr4d96/KakiNotes/compare/v4.14.4...v4.14.5) (2026-12-03)
+
+
+### Bug Fixes
+
+* **nav:** signed-in members see their tab bar from the first paint ([43f4a7d](https://github.com/fr4d96/KakiNotes/commit/43f4a7d631b1c740216e57634b438d1f9030d1ca))
+
 ## [4.14.4](https://github.com/fr4d96/KakiNotes/compare/v4.14.3...v4.14.4) (2026-12-03)
 
 
