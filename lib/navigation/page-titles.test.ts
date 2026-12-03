@@ -105,11 +105,12 @@ describe("pageBack for a story's own pages", () => {
     }
   });
 
-  it("goes back from a published story, falling back to Stories", () => {
+  it("always goes back from a published story to the Stories list", () => {
     expect(pageBack("/cn/stories/queenstown-winter-8516669f")).toEqual({
       href: "/cn/stories",
       labelKey: "stories.title",
       history: true,
+      backOnlyFromHref: true,
     });
   });
 

@@ -9,7 +9,10 @@ vi.mock("next/navigation", () => ({ usePathname: usePathnameMock }));
 const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
 
 import { BackLink } from "./back-link";
-import { noteInAppNavigation } from "@/lib/navigation/in-app-history";
+import {
+  noteInAppNavigation,
+  notePathname,
+} from "@/lib/navigation/in-app-history";
 
 beforeEach(() => {
   back.mockReset();
@@ -47,5 +50,28 @@ describe("BackLink", () => {
     expect(
       screen.getByRole("link", { name: "Back to My Stories" }),
     ).toHaveAttribute("href", "/my-stories");
+  });
+
+  it("from a published story, goes back when the reader came from the Stories list", async () => {
+    usePathnameMock.mockReturnValue("/stories/queenstown-winter-8516669f");
+    noteInAppNavigation("/stories");
+    noteInAppNavigation("/stories/queenstown-winter-8516669f");
+    render(<BackLink variant="bar" />);
+    await userEvent.click(
+      screen.getByRole("link", { name: "Back to Stories" }),
+    );
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it("from a published story opened elsewhere, opens the Stories list instead", async () => {
+    usePathnameMock.mockReturnValue("/stories/queenstown-winter-8516669f");
+    noteInAppNavigation("/");
+    notePathname("/stories/queenstown-winter-8516669f");
+    render(<BackLink variant="bar" />);
+    const link = screen.getByRole("link", { name: "Back to Stories" });
+    expect(link).toHaveAttribute("href", "/stories");
+    link.addEventListener("click", (e) => e.preventDefault());
+    await userEvent.click(link);
+    expect(back).not.toHaveBeenCalled();
   });
 });

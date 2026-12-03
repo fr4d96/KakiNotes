@@ -157,6 +157,15 @@ export type PageBack = {
    * no in-page heading row to sit beside.
    */
   history?: boolean;
+  /**
+   * A published story narrows `history`: Back always lands on the Stories
+   * list (owner decision 2026-12-03, bug report eaa26428 -- "when press the
+   * back button it should always go back to the list of stories"). It still
+   * uses history.back() when the page before was that list, so the list's
+   * scroll position, filters and sort come back; from anywhere else (Home,
+   * a profile, another story) it opens `href`. Its label names the list.
+   */
+  backOnlyFromHref?: boolean;
 };
 
 /** A story's own pages: /stories/<id>/edit, /preview, and /stories/<slug>. */
@@ -165,7 +174,12 @@ function storyBack(path: string): PageBack | null {
   if (!m || m[1] === "new") return null;
   return m[2]
     ? { href: "/my-stories", labelKey: "myStories.title", history: true }
-    : { href: "/stories", labelKey: "stories.title", history: true };
+    : {
+        href: "/stories",
+        labelKey: "stories.title",
+        history: true,
+        backOnlyFromHref: true,
+      };
 }
 
 /** The back target for a sub-page, keeping the reader's country prefix. */

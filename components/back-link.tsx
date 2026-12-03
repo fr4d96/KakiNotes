@@ -5,7 +5,10 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowLeftIcon } from "@/components/icons";
 import { pageBack } from "@/lib/navigation/page-titles";
-import { canGoBackInApp } from "@/lib/navigation/in-app-history";
+import {
+  canGoBackInApp,
+  previousInAppPath,
+} from "@/lib/navigation/in-app-history";
 
 /**
  * The top-left back arrow of a sub-page, the way Instagram and Facebook do
@@ -20,9 +23,11 @@ import { canGoBackInApp } from "@/lib/navigation/in-app-history";
  * target. Navigates with the `nav-back` view-transition type, so the page
  * slides back the way it came (components/page-transition.tsx).
  *
- * A story's pages (`history`) go back to wherever the reader came from with
- * history.back(); the link's href is the fallback for a reader who landed
- * there directly (lib/navigation/in-app-history.ts).
+ * A story's edit and preview pages (`history`) go back to wherever the
+ * reader came from with history.back(); the link's href is the fallback for
+ * a reader who landed there directly (lib/navigation/in-app-history.ts). A
+ * published story (`backOnlyFromHref`) always lands on the Stories list:
+ * history.back() only when the list is the page before, else the link.
  */
 export function BackLink({ variant = "page" }: { variant?: "page" | "bar" }) {
   const t = useTranslations();
@@ -37,13 +42,14 @@ export function BackLink({ variant = "page" }: { variant?: "page" | "bar" }) {
       transitionTypes={["nav-back"]}
       onClick={(event) => {
         if (!back.history || !canGoBackInApp()) return;
+        if (back.backOnlyFromHref && previousInAppPath() !== back.href) return;
         event.preventDefault();
         // The browser's own back, which the App Router handles like a
         // Link (no reload); no useRouter, so this renders without one.
         window.history.back();
       }}
       aria-label={
-        back.history
+        back.history && !back.backOnlyFromHref
           ? t("common.back")
           : t("common.backTo", { page: t(back.labelKey as never) })
       }
