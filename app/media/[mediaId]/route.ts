@@ -10,6 +10,11 @@ import {
   PUBLIC_MEDIA_CACHE_CONTROL,
   PUBLIC_MEDIA_TAG,
 } from "@/lib/story/public-media-cache";
+import {
+  mediaCacheKey,
+  readMediaCache,
+  writeMediaCache,
+} from "@/lib/story/media-disk-cache";
 
 /**
  * docs/google-drive-integration.md section 5. Serves `google_drive`-backend
@@ -170,10 +175,29 @@ export async function GET(
   let contentType = row.processed_mime_type;
   let accessToken: string | null = null;
 
+  // The server's disk cache (lib/story/media-disk-cache.ts): published rows
+  // only, and only now, AFTER the lookup above has authorized this request.
+  // That ordering is what makes it safe -- an unpublished photo still on
+  // disk is never read, because its lookup no longer says "published".
+  const diskCacheKey = row.is_published
+    ? mediaCacheKey(
+        row.drive_processed_file_id,
+        wantsCard ? `card-${cardWidth}` : "processed",
+      )
+    : null;
+  let diskCacheHit = false;
+  if (diskCacheKey) {
+    bytes = await readMediaCache(diskCacheKey);
+    if (bytes) {
+      diskCacheHit = true;
+      if (wantsCard) contentType = "image/webp";
+    }
+  }
+
   // The stored card size, when there is one: a small WebP made at upload
   // from the stripped derivative. Anything wrong with it (Drive error, hash
   // differs) falls through to the download-and-resize path below.
-  if (wantsCard && row.card_drive_file_id && row.card_sha256) {
+  if (!bytes && wantsCard && row.card_drive_file_id && row.card_sha256) {
     try {
       accessToken = await getAccessToken(row.owner_user_id);
       const stored = await downloadFileBytes(
@@ -225,6 +249,10 @@ export async function GET(
     }
   }
 
+  if (diskCacheKey && !diskCacheHit) {
+    await writeMediaCache(diskCacheKey, bytes);
+  }
+
   // Published: cached by the CDN for days (lib/story/public-media-cache.ts)
   // and tagged, so an unpublish/archive/reject/takedown purges it at once
   // instead of waiting out the window (section 5's active purge). Anything
@@ -247,6 +275,9 @@ export async function GET(
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": cacheControl,
   };
+  if (diskCacheKey) {
+    headers["X-Media-Cache"] = diskCacheHit ? "hit" : "miss";
+  }
   if (sharedCache) {
     // What purgePublicMediaCache() deletes by (lib/story/public-cache.ts).
     headers["Vercel-Cache-Tag"] = PUBLIC_MEDIA_TAG;

@@ -861,6 +861,25 @@ contributor deletes the photo's own file in Drive, cards keep working until the
 small copies go too; there is no extra Drive existence check. Deleting the
 story's Drive folder removes the photo and all its copies.
 
+**Server disk cache (2026-12-07, KakiHub-Server).** Off Vercel there is no
+CDN in front of `/media` (and Cloudflare must never cache it), so every view
+went back to Drive. `lib/story/media-disk-cache.ts` keeps published photo bytes
+on the server's own disk: the display derivative and each card size, keyed by a
+SHA-256 of the Drive file id plus the variant (`processed`, `card-640`,
+`card-1080`), so a replaced photo gets a new key and no database value becomes a
+file path. The route reads it **only after** `get_drive_media_for_proxy()` /
+`get_drive_card_for_proxy()` has answered, and only for a row it calls
+published. That ordering is the whole safety argument: an unpublished,
+archived or taken-down photo may still be on disk, but its lookup no longer
+returns a published row, so the disk is never read for it and no purge is
+needed. Previews, `?full=1` and raw originals never touch it; a published
+`?download=1` may be served from it (same bytes). Writes go to a temp file and
+are renamed into place; any cache error is logged and treated as a miss. An
+hourly prune keeps it under `MEDIA_CACHE_MAX_MB` (default 4096) by deleting the
+oldest entries. Off unless `MEDIA_CACHE_DIR` is set; the server image sets
+`/var/cache/kakinotes-media` (emptied on each Install unless a volume is mounted
+there). Responses carry `X-Media-Cache: hit|miss` for published rows.
+
 _Original design (2026-10-03, superseded):_ `s-maxage=300` as a bounded
 window, with an active purge described but not yet built.
 

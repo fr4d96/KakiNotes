@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { createHash } from "node:crypto";
 import { NextRequest } from "next/server";
 
@@ -556,5 +556,117 @@ describe("GET /media/[mediaId]?w= stored card sizes", () => {
       "access-token",
       "drive-file-1",
     );
+  });
+});
+
+describe("GET /media/[mediaId] server disk cache", () => {
+  const MEDIA = "00000000-0000-4000-8000-000000000030";
+  const publishedRow = {
+    media_id: MEDIA,
+    drive_processed_file_id: "drive-file-cache",
+    processed_mime_type: "image/jpeg",
+    owner_user_id: "owner-1",
+    is_published: true,
+  };
+  let dir: string;
+
+  beforeEach(async () => {
+    const { mkdtemp } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const path = await import("node:path");
+    dir = await mkdtemp(path.join(tmpdir(), "kakinotes-media-cache-"));
+    vi.stubEnv("MEDIA_CACHE_DIR", dir);
+    downloadFileBytes.mockReset();
+    downloadFileBytes.mockResolvedValue(Buffer.from("drive-bytes"));
+  });
+
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    const { rm } = await import("node:fs/promises");
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("goes to Drive once, then serves the same bytes from disk", async () => {
+    rpcMock.mockResolvedValue({ data: [publishedRow], error: null });
+    const first = requestFor(MEDIA);
+    const firstResponse = await GET(first.request, first.context);
+    expect(firstResponse.headers.get("X-Media-Cache")).toBe("miss");
+
+    const second = requestFor(MEDIA);
+    const secondResponse = await GET(second.request, second.context);
+    expect(secondResponse.status).toBe(200);
+    expect(secondResponse.headers.get("X-Media-Cache")).toBe("hit");
+    expect(secondResponse.headers.get("Content-Type")).toBe("image/jpeg");
+    expect(secondResponse.headers.get("Cache-Control")).toBe(
+      "public, s-maxage=604800, stale-while-revalidate=86400",
+    );
+    expect(Buffer.from(await secondResponse.arrayBuffer())).toEqual(
+      Buffer.from("drive-bytes"),
+    );
+    expect(downloadFileBytes).toHaveBeenCalledTimes(1);
+    expect(getAccessToken).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps card sizes apart from the full photo and serves them as WebP", async () => {
+    rpcMock.mockResolvedValue({ data: [publishedRow], error: null });
+    for (const query of ["?w=640", "?w=640", ""]) {
+      const { request, context } = requestFor(MEDIA, query);
+      await GET(request, context);
+    }
+    // One Drive download for the card (then a hit), one for the full photo.
+    expect(downloadFileBytes).toHaveBeenCalledTimes(2);
+    const { request, context } = requestFor(MEDIA, "?w=640");
+    const response = await GET(request, context);
+    expect(response.headers.get("X-Media-Cache")).toBe("hit");
+    expect(response.headers.get("Content-Type")).toBe("image/webp");
+    expect(Buffer.from(await response.arrayBuffer())).toEqual(
+      Buffer.from("card-bytes"),
+    );
+  });
+
+  it("never caches or reads the cache for an unpublished photo", async () => {
+    rpcMock.mockResolvedValue({
+      data: [{ ...publishedRow, is_published: false }],
+      error: null,
+    });
+    for (let i = 0; i < 2; i++) {
+      const { request, context } = requestFor(MEDIA);
+      const response = await GET(request, context);
+      expect(response.headers.get("X-Media-Cache")).toBeNull();
+      expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    }
+    expect(downloadFileBytes).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses a photo that was cached and then unpublished", async () => {
+    rpcMock.mockResolvedValue({ data: [publishedRow], error: null });
+    const first = requestFor(MEDIA);
+    await GET(first.request, first.context);
+
+    // Unpublished: the lookup now returns no row for an anonymous reader.
+    rpcMock.mockResolvedValue({ data: [], error: null });
+    const second = requestFor(MEDIA);
+    const response = await GET(second.request, second.context);
+    expect(response.status).toBe(404);
+    expect(await response.text()).toBe("");
+  });
+
+  it("never touches the cache for ?full=1", async () => {
+    rpcMock.mockResolvedValue({
+      data: [
+        {
+          drive_full_file_id: "drive-full",
+          full_mime_type: "image/jpeg",
+          owner_user_id: "owner-1",
+        },
+      ],
+      error: null,
+    });
+    for (let i = 0; i < 2; i++) {
+      const { request, context } = requestFor(MEDIA, "?full=1");
+      const response = await GET(request, context);
+      expect(response.headers.get("X-Media-Cache")).toBeNull();
+    }
+    expect(downloadFileBytes).toHaveBeenCalledTimes(2);
   });
 });

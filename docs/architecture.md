@@ -1223,7 +1223,9 @@ only through its Cloudflare Tunnel `tx6`. Before that it ran on Fred's Mac (2026
 - **On the box.** `/opt/kakinotes/compose.yaml` runs container `kakinotes` on `127.0.0.1:3200`
   (`mem_limit` 1200m). `/opt/kakinotes/app.env` (root, `chmod 600`) holds the runtime secrets,
   including `TRUSTED_CLIENT_IP_HEADER=cf-connecting-ip`. `/opt/kakinotes/.env` holds only
-  `KAKINOTES_TAG`, the running release commit. All data stays in Supabase and Google Drive.
+  `KAKINOTES_TAG`, the running release commit. All data stays in Supabase and Google Drive. The image keeps a disk cache of published photos at `/var/cache/kakinotes-media`
+  (`MEDIA_CACHE_DIR`, capped by `MEDIA_CACHE_MAX_MB`, default 4096); it is only a copy, so losing
+  it costs speed, never data. Mount a volume there to keep it across installs.
 - **Updates are manual.** The KakiHub Server panel checks `release` and shows an Update badge; its
   Install button runs `/usr/local/sbin/kakinotes-pull-guard.sh` (downloads one layer at a time,
   stops above 95 °C and resumes below 85 °C, logs to `/root/kakinotes-guard/`) and then
