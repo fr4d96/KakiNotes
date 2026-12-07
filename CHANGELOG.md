@@ -1,5 +1,24 @@
 # Changelog
 
+## [4.15.0](https://github.com/fr4d96/KakiNotes/compare/v4.14.5...v4.15.0) (2026-12-07)
+
+
+### Photos load faster
+
+#### For everyone
+
+- **Photos come from Kakinotes' own server now.** Before, every photo in a story or on a story card was fetched from Google Drive each time someone looked at it, which could take up to 5 seconds. Now the server keeps its own copy of each published photo after the first view, so later views show up almost instantly.
+- **Nothing changes about who can see what.** Only published photos are kept, and the server checks a photo is still published before every view, so an unpublished or removed photo stops showing straight away. Google Drive still holds the original, so nothing is lost if the server's copy goes.
+
+#### Behind the scenes
+
+- Kakinotes now runs on its own small home server (KakiHub-Server) instead of the owner's Mac.
+
+
+### Features
+
+* **media:** cache published photos on the server's disk ([8a2f643](https://github.com/fr4d96/KakiNotes/commit/8a2f643c5a98cac6fa9e4b2de724913d243064e6))
+
 ## [4.14.5](https://github.com/fr4d96/KakiNotes/compare/v4.14.4...v4.14.5) (2026-12-03)
 
 
