@@ -1,0 +1,13 @@
+.git
+node_modules
+.next
+.env*
+!.env.example
+coverage
+playwright-report
+test-results
+supabase/.temp
+.nimbalyst
+nimbalyst-local
+.claude/settings.local.json
+*.tsbuildinfo
