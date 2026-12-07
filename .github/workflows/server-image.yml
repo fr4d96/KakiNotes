@@ -68,8 +68,21 @@ jobs:
           done
           docker logs smoke; exit 1
 
+      # Pushed by Buildx itself (from the layer cache of the step above, so this is
+      # quick): `docker push` of a `load`ed image fails with "unknown blob" on the
+      # runner's containerd image store.
       - name: Push
-        run: |
-          docker tag "$IMAGE:${{ github.sha }}" "$IMAGE:release"
-          docker push "$IMAGE:${{ github.sha }}"
-          docker push "$IMAGE:release"
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:release
+          labels: org.opencontainers.image.source=https://github.com/fr4d96/KakiNotes
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+            NEXT_PUBLIC_SITE_URL=https://notes.kakihub.my
+          cache-from: type=gha
