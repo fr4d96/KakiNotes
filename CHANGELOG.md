@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.15.0](https://github.com/fr4d96/KakiNotes/compare/v4.14.5...v4.15.0) (2026-12-07)
+
+
+### Features
+
+* **media:** cache published photos on the server's disk ([8a2f643](https://github.com/fr4d96/KakiNotes/commit/8a2f643c5a98cac6fa9e4b2de724913d243064e6))
+
 ## [4.14.5](https://github.com/fr4d96/KakiNotes/compare/v4.14.4...v4.14.5) (2026-12-03)
 
 
