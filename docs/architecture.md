@@ -1207,9 +1207,39 @@ the build. Both values are public and browser-safe. `SUPABASE_SERVICE_ROLE_KEY` 
 Playwright e2e (`verify:full`) does **not** run in CI yet. It needs a seeded live project and that
 project's service-role key in secrets, which don't exist yet. Tracked as future work below.
 
-### Hosting (Vercel)
+### Hosting (KakiHub-Server, since 2026-12-07)
 
-Deployment is configured in the Vercel dashboard, via its GitHub integration. The one
+Production (`notes.kakihub.my`) runs on **KakiHub-Server**, a home TV box (Allwinner H6 arm64,
+3 GB RAM, Armbian, CPU capped at 720 MHz, idles hot at 67–89 °C, shuts down at 105 °C), reached
+only through its Cloudflare Tunnel `tx6`. Before that it ran on Fred's Mac (2026-11-28 → 12-07,
+`~/KakiNotesHost` + the "KakiNotes Switch" app + tunnel `kakinotes`), and before that on Vercel.
+
+- **Image.** `.github/workflows/server-image.yml` builds a `linux/arm64` image from the
+  `Dockerfile` on a native GitHub arm64 runner on every push to `release`, smoke-tests that
+  `/offline.html` answers, then pushes `ghcr.io/fr4d96/kakinotes:<full sha>` and `:release`
+  (public package). Only the `NEXT_PUBLIC_*` values are baked in, from the same two CI secrets;
+  server secrets never enter the image (Engineering Rule 1). The box never builds: a Next.js build
+  there would run it flat out for many minutes.
+- **On the box.** `/opt/kakinotes/compose.yaml` runs container `kakinotes` on `127.0.0.1:3200`
+  (`mem_limit` 1200m). `/opt/kakinotes/app.env` (root, `chmod 600`) holds the runtime secrets,
+  including `TRUSTED_CLIENT_IP_HEADER=cf-connecting-ip`. `/opt/kakinotes/.env` holds only
+  `KAKINOTES_TAG`, the running release commit. All data stays in Supabase and Google Drive.
+- **Updates are manual.** The KakiHub Server panel checks `release` and shows an Update badge; its
+  Install button runs `/usr/local/sbin/kakinotes-pull-guard.sh` (downloads one layer at a time,
+  stops above 95 °C and resumes below 85 °C, logs to `/root/kakinotes-guard/`) and then
+  `/usr/local/sbin/kakinotes-update.sh`, which switches only if the new version answers and
+  otherwise rolls back. `kakinotes-update.timer` exists but is disabled on purpose. While
+  `/etc/kakihub/hold/kakinotes` exists, nothing installs.
+- **Why the guard.** The first, unguarded pull (2026-12-07) froze the box, and the freeze left a
+  half-written base layer (a 0-byte `docker-entrypoint.sh`, "exec format error") that later pulls
+  reused. After any hard freeze during a pull, delete the image (`docker rmi` + `docker image
+prune -a`) before pulling again.
+- **Rollback to the Mac.** On the Mac: `~/KakiNotesHost/control.sh on`, then
+  `cloudflared tunnel route dns --overwrite-dns kakinotes notes.kakihub.my`.
+
+### Hosting (Vercel, historical)
+
+Paused 2026-11-27; kept for reference. Deployment is configured in the Vercel dashboard, via its GitHub integration. The one
 Vercel-specific file is `vercel.json`, which sets the Ignored Build Step (see "Skipped deployments"
 below). One-time setup:
 
