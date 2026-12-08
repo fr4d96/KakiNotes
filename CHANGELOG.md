@@ -3,6 +3,20 @@
 ## [4.17.0](https://github.com/fr4d96/KakiNotes/compare/v4.16.0...v4.17.0) (2026-12-08)
 
 
+### Photo loading animation, and faster updates
+
+#### For readers
+
+- **A loading animation in the full-screen photo viewer.** When you open a photo that hasn't finished loading, the viewer now shows the gentle shimmer instead of an empty screen, then fades the photo in once it arrives.
+- **The loading shimmer works everywhere again.** A styling mix-up had quietly hidden the shimmer on photos across the site, so loading photos just looked blank. It's back on every photo that's still on its way.
+
+#### Behind the scenes
+
+- **Updating the site is much lighter.** Each update used to make the home server download and unpack the whole app again, about 170 MB, which took around 5 minutes and could overheat it. The parts that rarely change are now kept separately, so most updates only fetch about 30 MB.
+- **Updates run with the server slowed down a little**, so it stays cooler while installing, and it goes back to full speed straight after.
+
+
+
 ### Features
 
 * **lightbox:** loading sheen in the photo viewer, and fix the photo sheen site-wide ([a3f2694](https://github.com/fr4d96/KakiNotes/commit/a3f2694c2cecb2986f2ffbc1413675dc562183f8))
