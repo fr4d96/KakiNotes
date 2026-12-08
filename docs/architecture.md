@@ -1245,6 +1245,20 @@ only through its Cloudflare Tunnel `tx6`. Before that it ran on Fred's Mac (2026
   half-written base layer (a 0-byte `docker-entrypoint.sh`, "exec format error") that later pulls
   reused. After any hard freeze during a pull, delete the image (`docker rmi` + `docker image
 prune -a`) before pulling again.
+- **Install speed (2026-12-08).** Measured on 4.15/4.16: the old `Dockerfile` copied the whole
+  built checkout as one layer (639 MB unpacked, 170 MB gzip), 518 MB of it `node_modules`, so
+  every release re-downloaded and unpacked all of it. Pull + unpack took about 5.5 min with the box
+  cool (2026-12-07 23:11 → 23:17, load 3.7, 88 °C), and when it went past 95 °C the guard killed
+  the pull and lost the whole layer, because a half-downloaded layer isn't kept. Now the image has
+  a `deps` stage (`npm ci --omit=dev`, depends only on `package.json`/`package-lock.json`) copied
+  in as its own layer before the app layer, so a release that doesn't change dependencies changes
+  only the app layer (`.next`, `assets`, source, about 120 MB unpacked). Layers are pushed and
+  cached on GitHub as zstd, which the box unpacks several times faster than gzip. Keep it that
+  way: put anything new that rarely changes in an earlier layer, never in the final `COPY`. The
+  node_modules layer is downloaded again when dependencies change, when the
+  `node:24-bookworm-slim` base moves, or when GitHub evicts the layer cache (unused 7 days).
+  Press Install only after the Server image run is green: earlier, the guard retries for about
+  3 minutes and then fails with "couldn't download".
 - **Rollback to the Mac.** On the Mac: `~/KakiNotesHost/control.sh on`, then
   `cloudflared tunnel route dns --overwrite-dns kakinotes notes.kakihub.my`.
 

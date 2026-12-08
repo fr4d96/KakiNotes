@@ -55,7 +55,10 @@ jobs:
             NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
             NEXT_PUBLIC_SITE_URL=https://notes.kakihub.my
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # zstd, like the pushed image below, so the Push step reuses these exact
+          # blobs: an unchanged node_modules layer then keeps its digest from one
+          # release to the next and the box never downloads it again.
+          cache-to: type=gha,mode=max,compression=zstd
 
       # Never hand the box an image that cannot even start.
       - name: Smoke test
@@ -76,7 +79,9 @@ jobs:
         with:
           context: .
           platforms: linux/arm64
-          push: true
+          # zstd layers: the box (Docker 29) unpacks them several times faster than
+          # gzip, and unpacking on its 720 MHz CPU is what heats it during Install.
+          outputs: type=image,push=true,oci-mediatypes=true,compression=zstd,compression-level=3
           tags: |
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:release
