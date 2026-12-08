@@ -1230,7 +1230,11 @@ only through its Cloudflare Tunnel `tx6`. Before that it ran on Fred's Mac (2026
   the cache then falls back to the container), and `compose.yaml` mounts
   `/mnt/sdcard/kakinotes-media` (owned by uid 1000, the image's `node` user) there. Backups of the
   old files: `/etc/fstab.bak-2026-12-07`, `/opt/kakinotes/compose.yaml.bak-2026-12-07`. Measured
-  that day: a card-size photo took 4.3 s from Drive, 0.28 s from the card.
+  that day: a card-size photo took 4.3 s from Drive, 0.28 s from the card. To fill or refill the cache (say,
+  after replacing the card), copy `scripts/server-media-cache-warm.sh` to `/root/media-warm/warm.sh`
+  on the box and start it with `systemd-run --unit=kakinotes-media-warm --nice=10 --collect
+/root/media-warm/warm.sh`; it crawls the sitemap as an anonymous reader, pauses above 92 °C, and
+  logs to `/root/media-warm/warm.log`.
 - **Updates are manual.** The KakiHub Server panel checks `release` and shows an Update badge; its
   Install button runs `/usr/local/sbin/kakinotes-pull-guard.sh` (downloads one layer at a time,
   stops above 95 °C and resumes below 85 °C, logs to `/root/kakinotes-guard/`) and then
