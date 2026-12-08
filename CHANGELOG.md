@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.16.0](https://github.com/fr4d96/KakiNotes/compare/v4.15.0...v4.16.0) (2026-12-08)
+
+
+### Features
+
+* **story:** story-page photos load sooner and show a loading sheen ([a8e3f06](https://github.com/fr4d96/KakiNotes/commit/a8e3f065bed3f9bdbec0f4b634789ab55455a90a))
+
 ## [4.15.0](https://github.com/fr4d96/KakiNotes/compare/v4.14.5...v4.15.0) (2026-12-07)
 
 
