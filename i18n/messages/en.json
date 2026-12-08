@@ -41,6 +41,7 @@
     "working": "Working…",
     "requiredSuffix": " required",
     "photoLightbox": {
+      "loadingPhoto": "Loading photo",
       "carouselLabel": "Story photos",
       "open": "View photo larger",
       "close": "Close photo viewer",

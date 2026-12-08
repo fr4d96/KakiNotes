@@ -41,6 +41,7 @@
     "working": "处理中…",
     "requiredSuffix": "（必填）",
     "photoLightbox": {
+      "loadingPhoto": "正在加载照片",
       "carouselLabel": "故事照片",
       "open": "查看大图",
       "close": "关闭图片查看器",

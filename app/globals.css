@@ -1519,12 +1519,21 @@ svg g[role="button"]:focus-visible {
  * so it reads correctly in both renditions without a dark: variant: 7% of
  * near-black on the warm light ground, 7% of off-white on the near-black
  * one.
+ *
+ * In the components layer, not unlayered: an unlayered rule beats every
+ * Tailwind utility whatever its specificity, so `absolute inset-0` (the
+ * photo sheen in ResolvingImage) silently stayed `relative` -- a 0x0 box,
+ * so photos showed no loading state at all -- and call-site radii like
+ * `rounded-none` were ignored. Here the call site's utilities win, as the
+ * comment above intends.
  */
-.nf-skeleton {
-  position: relative;
-  overflow: hidden;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+@layer components {
+  .nf-skeleton {
+    position: relative;
+    overflow: hidden;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  }
 }
 /*
  * The sheen. Parked off-frame at translateX(-100%), so when the global

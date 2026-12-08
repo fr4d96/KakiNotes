@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -439,5 +439,30 @@ describe("PhotoLightboxProvider / LightboxPhoto", () => {
       fireEvent.keyDown(dialog, { key: "ArrowRight" });
       expect(img.style.transform).toBe("");
     });
+  });
+
+  it("holds a loading sheen until a photo arrives, then fades it in", async () => {
+    const user = userEvent.setup();
+    const spy = vi
+      .spyOn(HTMLImageElement.prototype, "complete", "get")
+      .mockReturnValue(false);
+    render(<ThreePhotos />);
+
+    await user.click(screen.getByRole("button", { name: /Photo two/i }));
+
+    const dialog = getDialog();
+    const img = within(dialog).getByRole("img");
+    expect(img).toHaveClass("opacity-0");
+    expect(
+      within(dialog).getByRole("status", { name: "Loading photo" }),
+    ).toHaveClass("nf-skeleton");
+
+    fireEvent.load(img);
+
+    expect(img).toHaveClass("opacity-100", "motion-reduce:transition-none");
+    expect(
+      within(dialog).queryByRole("status", { name: "Loading photo" }),
+    ).not.toBeInTheDocument();
+    spy.mockRestore();
   });
 });

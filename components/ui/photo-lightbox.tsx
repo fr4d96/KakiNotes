@@ -571,16 +571,13 @@ function LightboxDialog({
                         requestClose();
                       }
                     }}
-                    className="m-0 flex h-full w-full shrink-0 snap-center snap-always flex-col items-center justify-center gap-3 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-16"
+                    className="relative m-0 flex h-full w-full shrink-0 snap-center snap-always flex-col items-center justify-center gap-3 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-16"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- same URL the page's own photo already loaded; a signed or public-bucket URL, not an optimizable static source */}
-                    <img
+                    <LightboxImage
                       src={item.url}
                       alt={item.alt}
-                      decoding="async"
-                      draggable={false}
                       loading={Math.abs(i - index) <= 1 ? "eager" : "lazy"}
-                      className="max-h-full min-h-0 max-w-full select-none rounded-md object-contain will-change-transform"
+                      loadingLabel={t("loadingPhoto")}
                     />
                     {item.caption ? (
                       <figcaption className="max-w-prose text-center text-sm text-white/80">
@@ -631,6 +628,72 @@ function LightboxDialog({
  * once the image is wrapped — an inline-block button around a block image
  * would otherwise collapse the image's own width rules.
  */
+/**
+ * One photo in the viewer. The photo the reader tapped is already loaded
+ * (same URL as the page's), but its neighbours usually are not: until one
+ * arrives, the slide holds the app's loading sheen (DESIGN.md, Loading),
+ * then the photo fades in. Same rules as ResolvingImage: drawn visibly
+ * first, and only switched to the sheen if the image is genuinely still in
+ * flight, so it can never be stranded invisible; a failed load drops the
+ * sheen too. It stays the slide's only <img>, which the open/close
+ * animation and pinch-zoom look up.
+ */
+function LightboxImage({
+  src,
+  alt,
+  loading,
+  loadingLabel,
+}: {
+  src: string;
+  alt: string;
+  loading: "eager" | "lazy";
+  loadingLabel: string;
+}) {
+  const imgRef = useRef<HTMLImageElement>(null);
+  const [loaded, setLoaded] = useState(true);
+  const [fading, setFading] = useState(false);
+
+  useLayoutEffect(() => {
+    const img = imgRef.current;
+    if (img && !img.complete) setLoaded(false);
+  }, [src]);
+
+  return (
+    <>
+      {!loaded && (
+        // bg-white/10: the viewer is always dark, and .nf-skeleton's own
+        // foreground tint would vanish on black in light theme.
+        <span
+          role="status"
+          aria-label={loadingLabel}
+          className="nf-skeleton pointer-events-none absolute top-1/2 left-1/2 aspect-[4/3] w-[min(calc(100%-1.5rem),40rem)] -translate-x-1/2 -translate-y-1/2 rounded-md bg-white/10"
+        />
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element -- same URL the page's own photo already loaded; a signed or public-bucket URL, not an optimizable static source */}
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        decoding="async"
+        draggable={false}
+        loading={loading}
+        onLoad={() => {
+          if (!loaded) setFading(true);
+          setLoaded(true);
+        }}
+        onError={() => setLoaded(true)}
+        className={`max-h-full min-h-0 max-w-full select-none rounded-md object-contain will-change-transform ${
+          loaded ? "opacity-100" : "opacity-0"
+        } ${
+          fading
+            ? "transition-opacity duration-300 ease-out motion-reduce:transition-none"
+            : ""
+        }`}
+      />
+    </>
+  );
+}
+
 export function LightboxPhoto({
   url,
   alt,
