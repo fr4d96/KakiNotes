@@ -1210,7 +1210,9 @@ project's service-role key in secrets, which don't exist yet. Tracked as future 
 ### Hosting (KakiHub-Server, since 2026-12-07)
 
 Production (`notes.kakihub.my`) runs on **KakiHub-Server**, a home TV box (Allwinner H6 arm64,
-3 GB RAM, Armbian, CPU capped at 720 MHz, idles hot at 67–89 °C, shuts down at 105 °C), reached
+3 GB RAM, Armbian, CPU capped at 1080 MHz in `/etc/default/cpufrequtils` (raised from 720 MHz on
+2026-12-07; OWNER DECISION 2026-12-08: keep 1080), idles hot at 67–89 °C and up to 103 °C on hot
+days, shuts down at 105 °C — it did on 2026-12-08), reached
 only through its Cloudflare Tunnel `tx6`. Before that it ran on Fred's Mac (2026-11-28 → 12-07,
 `~/KakiNotesHost` + the "KakiNotes Switch" app + tunnel `kakinotes`), and before that on Vercel.
 

@@ -1,4 +1,4 @@
-# Production image for KakiHub-Server (an arm64 TV box capped at 720 MHz).
+# Production image for KakiHub-Server (a slow, hot-running arm64 TV box).
 #
 # Built by .github/workflows/server-image.yml on a GitHub arm64 runner, never on the
 # box itself: the box runs hot (about 83 °C idle, shutdown at 105 °C) and a Next.js
