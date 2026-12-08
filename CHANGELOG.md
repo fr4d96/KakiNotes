@@ -3,6 +3,15 @@
 ## [4.16.0](https://github.com/fr4d96/KakiNotes/compare/v4.15.0...v4.16.0) (2026-12-08)
 
 
+### Story photos load faster
+
+#### For readers
+
+- **Photos inside a story show up sooner.** Opening a story used to feel slower than the story list, because the list shows small versions of each photo while the story page waited for the full-size one. The story page now starts fetching its first photo straight away, alongside the page itself.
+- **You see the picture right away.** While a full-size photo is still loading, the story shows the small version you just saw on the story card, softly blurred, then sharpens into the full photo once it arrives.
+- **A loading animation while photos load.** Photos that are still on their way show the gentle shimmer used elsewhere in the app, now from the moment the page opens instead of a moment later.
+
+
 ### Features
 
 * **story:** story-page photos load sooner and show a loading sheen ([a8e3f06](https://github.com/fr4d96/KakiNotes/commit/a8e3f065bed3f9bdbec0f4b634789ab55455a90a))
