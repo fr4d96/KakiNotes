@@ -1261,6 +1261,16 @@ prune -a`) before pulling again.
   `node:24-bookworm-slim` base moves, or when GitHub evicts the layer cache (unused 7 days).
   Press Install only after the Server image run is green: earlier, the guard retries for about
   3 minutes and then fails with "couldn't download".
+- **720 MHz while installing (since 2026-12-08, owner decision).** Every app update on the box
+  (KakiNotes and KakiBudget, from the panel or a timer) runs at 720 MHz and goes back to the normal
+  cap (`MAX_SPEED` in `/etc/default/cpufrequtils`) when it ends, failed or not.
+  `/usr/local/sbin/kakihub-install-cap on|off UNIT` does it, and it waits until no other install is
+  running before restoring. It's wired in as `ExecStartPre`/`ExecStopPost` through drop-ins
+  (`/etc/systemd/system/{kakibudget,kakinotes}-update.service.d/install-cpu-cap.conf`) and through
+  the `systemd-run` line that starts `kakinotes-install` in `/usr/local/sbin/kakihub-ctl` (backup:
+  `kakihub-ctl.bak-20261208`). A new app's updater needs the same two lines, and its unit added to
+  `UNITS` in the helper. The 4.16.0 Install ran this way (minus the helper): 12:43:20 → live at
+  12:47:59, peak 84.7 °C.
 - **Rollback to the Mac.** On the Mac: `~/KakiNotesHost/control.sh on`, then
   `cloudflared tunnel route dns --overwrite-dns kakinotes notes.kakihub.my`.
 
