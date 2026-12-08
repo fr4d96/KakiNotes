@@ -54,13 +54,16 @@ jobs:
             NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
             NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
             NEXT_PUBLIC_SITE_URL=https://notes.kakihub.my
-          cache-from: type=gha
-          # The zstd settings here and on Push don't take effect: Buildx reuses the
-          # gzip blobs it already has, so the pushed layers are gzip (checked on
-          # 4.17.0). Left as they are on purpose: changing the cache or output
-          # compression could give the unchanged node_modules layer a new digest
-          # and make the box download it again.
-          cache-to: type=gha,mode=max,compression=zstd
+          # The layer cache lives in the registry (tag :buildcache, overwritten each
+          # run), not in the GitHub Actions cache. With the Actions cache, every run
+          # rebuilt the deps stage anyway (seen on 4.17.0: its index was never found),
+          # so the node_modules layer got a new digest each release and the box
+          # downloaded all 140 MB of it again. A cache hit reuses the exact blob, so
+          # an unchanged node_modules layer keeps its digest and the box skips it.
+          # The tag holds only what the image itself holds plus the build stage's
+          # dev dependencies: no secrets (the build args are browser-safe).
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
+          cache-to: type=registry,ref=${{ env.IMAGE }}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true
 
       # Never hand the box an image that cannot even start.
       - name: Smoke test
@@ -81,8 +84,7 @@ jobs:
         with:
           context: .
           platforms: linux/arm64
-          # See the note on cache-to above: layers still come out gzip.
-          outputs: type=image,push=true,oci-mediatypes=true,compression=zstd,compression-level=3
+          push: true
           tags: |
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:release
@@ -91,4 +93,4 @@ jobs:
             NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
             NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
             NEXT_PUBLIC_SITE_URL=https://notes.kakihub.my
-          cache-from: type=gha
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache

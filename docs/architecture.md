@@ -1256,10 +1256,12 @@ prune -a`) before pulling again.
   in as its own layer before the app layer, so a release that doesn't change dependencies changes
   only the app layer (`.next`, `assets`, source, about 120 MB unpacked). Measured on 4.17.0: the
   node_modules layer is 140.6 MB and the app layer 29.8 MB (gzip), against one 170 MB layer before.
-  The zstd settings in `server-image.yml` had no effect (Buildx reuses its gzip blobs) and are left
-  alone so the node_modules layer keeps its digest. Keep the layer order that way: put anything new that rarely changes in an earlier layer, never in the final `COPY`. The
-  node_modules layer is downloaded again when dependencies change, when the
-  `node:24-bookworm-slim` base moves, or when GitHub evicts the layer cache (unused 7 days).
+  The layer cache is the registry tag `ghcr.io/fr4d96/kakinotes:buildcache`, not the GitHub
+  Actions cache: with the Actions cache every run rebuilt the deps stage anyway, so the
+  node_modules layer got a new digest each release (seen on 4.17.0) and the box downloaded it
+  again. Layers are gzip (a zstd setting had no effect and was removed). Keep the layer order that way: put anything new that rarely changes in an earlier layer, never in the final `COPY`. The
+  node_modules layer is downloaded again when dependencies change, or when the
+  `node:24-bookworm-slim` base moves.
   Press Install only after the Server image run is green: earlier, the guard retries for about
   3 minutes and then fails with "couldn't download".
 - **720 MHz while installing (since 2026-12-08, owner decision).** Every app update on the box
