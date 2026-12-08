@@ -1254,9 +1254,10 @@ prune -a`) before pulling again.
   the pull and lost the whole layer, because a half-downloaded layer isn't kept. Now the image has
   a `deps` stage (`npm ci --omit=dev`, depends only on `package.json`/`package-lock.json`) copied
   in as its own layer before the app layer, so a release that doesn't change dependencies changes
-  only the app layer (`.next`, `assets`, source, about 120 MB unpacked). Layers are pushed and
-  cached on GitHub as zstd, which the box unpacks several times faster than gzip. Keep it that
-  way: put anything new that rarely changes in an earlier layer, never in the final `COPY`. The
+  only the app layer (`.next`, `assets`, source, about 120 MB unpacked). Measured on 4.17.0: the
+  node_modules layer is 140.6 MB and the app layer 29.8 MB (gzip), against one 170 MB layer before.
+  The zstd settings in `server-image.yml` had no effect (Buildx reuses its gzip blobs) and are left
+  alone so the node_modules layer keeps its digest. Keep the layer order that way: put anything new that rarely changes in an earlier layer, never in the final `COPY`. The
   node_modules layer is downloaded again when dependencies change, when the
   `node:24-bookworm-slim` base moves, or when GitHub evicts the layer cache (unused 7 days).
   Press Install only after the Server image run is green: earlier, the guard retries for about

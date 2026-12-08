@@ -55,9 +55,11 @@ jobs:
             NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
             NEXT_PUBLIC_SITE_URL=https://notes.kakihub.my
           cache-from: type=gha
-          # zstd, like the pushed image below, so the Push step reuses these exact
-          # blobs: an unchanged node_modules layer then keeps its digest from one
-          # release to the next and the box never downloads it again.
+          # The zstd settings here and on Push don't take effect: Buildx reuses the
+          # gzip blobs it already has, so the pushed layers are gzip (checked on
+          # 4.17.0). Left as they are on purpose: changing the cache or output
+          # compression could give the unchanged node_modules layer a new digest
+          # and make the box download it again.
           cache-to: type=gha,mode=max,compression=zstd
 
       # Never hand the box an image that cannot even start.
@@ -79,8 +81,7 @@ jobs:
         with:
           context: .
           platforms: linux/arm64
-          # zstd layers: the box (Docker 29) unpacks them several times faster than
-          # gzip, and unpacking on its slow CPU is what heats it during Install.
+          # See the note on cache-to above: layers still come out gzip.
           outputs: type=image,push=true,oci-mediatypes=true,compression=zstd,compression-level=3
           tags: |
             ${{ env.IMAGE }}:${{ github.sha }}
