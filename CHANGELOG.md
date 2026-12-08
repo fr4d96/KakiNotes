@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.17.0](https://github.com/fr4d96/KakiNotes/compare/v4.16.0...v4.17.0) (2026-12-08)
+
+
+### Features
+
+* **lightbox:** loading sheen in the photo viewer, and fix the photo sheen site-wide ([a3f2694](https://github.com/fr4d96/KakiNotes/commit/a3f2694c2cecb2986f2ffbc1413675dc562183f8))
+
+
+### Performance Improvements
+
+* **server-image:** cache node_modules in its own layer for faster installs ([1ca8de3](https://github.com/fr4d96/KakiNotes/commit/1ca8de3229fb2ec40f3eac4ce8bdb41e96a9e768))
+
 ## [4.16.0](https://github.com/fr4d96/KakiNotes/compare/v4.15.0...v4.16.0) (2026-12-08)
 
 
