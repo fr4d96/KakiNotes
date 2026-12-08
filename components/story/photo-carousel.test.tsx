@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PhotoCarousel, type CarouselPhoto } from "./photo-carousel";
 
 function photos(n: number): CarouselPhoto[] {
@@ -99,5 +99,28 @@ describe("PhotoCarousel", () => {
   it("renders nothing without photos", () => {
     const { container } = render(<PhotoCarousel photos={[]} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("puts the card-size copy under a Drive photo while it loads", () => {
+    const spy = vi
+      .spyOn(HTMLImageElement.prototype, "complete", "get")
+      .mockReturnValue(false);
+    const { container } = render(
+      <PhotoCarousel
+        photos={[
+          { id: "a", url: "/media/aaa", alt: "Drive photo" },
+          { id: "b", url: "https://cdn.example/b.jpg", alt: "Bucket photo" },
+        ]}
+      />,
+    );
+    const placeholders = container.querySelectorAll("img[data-placeholder]");
+    // Only the /media proxy has card-size copies.
+    expect(placeholders).toHaveLength(1);
+    expect(placeholders[0]).toHaveAttribute("src", "/media/aaa?w=1080");
+    expect(screen.getByRole("img", { name: "Drive photo" })).toHaveAttribute(
+      "fetchpriority",
+      "high",
+    );
+    spy.mockRestore();
   });
 });

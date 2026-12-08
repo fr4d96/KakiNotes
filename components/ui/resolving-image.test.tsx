@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ResolvingImage } from "./resolving-image";
 
@@ -66,6 +67,45 @@ describe("ResolvingImage", () => {
     fireEvent.error(screen.getByRole("img", { name: "Missing" }));
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(onError).toHaveBeenCalledOnce();
+    spy.mockRestore();
+  });
+
+  it("ships the sheen under a visible photo in the server HTML", () => {
+    // Before hydration (or with no JavaScript) the reader sees the sweep
+    // until the photo paints over it -- and the photo is never hidden.
+    const html = renderToString(
+      <ResolvingImage
+        src="/photo.jpg"
+        alt="Lake Tekapo"
+        loadingLabel="Loading image"
+      />,
+    );
+    expect(html).toContain("nf-skeleton");
+    expect(html).toContain("opacity-100");
+    expect(html).not.toContain("opacity-0");
+  });
+
+  it("shows a blurred placeholder while loading, and drops it once loaded", () => {
+    const spy = stubComplete(false);
+    const { container } = render(
+      <ResolvingImage
+        src="/media/abc"
+        alt="A hut"
+        loadingLabel="Loading image"
+        placeholderSrc="/media/abc?w=1080"
+        placeholderSrcSet="/media/abc?w=640 640w, /media/abc?w=1080 1080w"
+        placeholderSizes="100vw"
+      />,
+    );
+    const placeholder = container.querySelector("img[data-placeholder]");
+    expect(placeholder).toHaveAttribute("src", "/media/abc?w=1080");
+    expect(placeholder).toHaveAttribute("aria-hidden", "true");
+    expect(placeholder).toHaveAttribute("sizes", "100vw");
+    // Decorative: only the real photo is exposed as an image.
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+
+    fireEvent.load(screen.getByRole("img", { name: "A hut" }));
+    expect(container.querySelector("img[data-placeholder]")).toBeNull();
     spy.mockRestore();
   });
 });

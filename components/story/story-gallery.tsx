@@ -1,3 +1,4 @@
+import { preload } from "react-dom";
 import { getImageUrl } from "@/lib/story/image-url";
 import { PhotoCarousel } from "@/components/story/photo-carousel";
 
@@ -48,6 +49,13 @@ export function StoryGallery({ images }: { images: GalleryImage[] }) {
       },
     ];
   });
+
+  // The lead photo is the first thing a reader looks at, but the browser
+  // only finds its <img> once the HTML (or the RSC payload, on an in-app
+  // tap) reaches the carousel. A preload hint goes in the <head> instead,
+  // so the full photo starts downloading straight away, ahead of scripts.
+  const lead = photos[0];
+  if (lead) preload(lead.url, { as: "image", fetchPriority: "high" });
 
   return <PhotoCarousel photos={photos} />;
 }

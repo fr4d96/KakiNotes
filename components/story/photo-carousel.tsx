@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ChevronIcon } from "@/components/icons";
 import { LightboxPhoto } from "@/components/ui/photo-lightbox";
 import { ResolvingImage } from "@/components/ui/resolving-image";
+import { cardPhotoSrc, cardPhotoSrcSet } from "@/lib/story/card-photo-size";
 
 export type CarouselPhoto = {
   id: string;
@@ -21,6 +22,12 @@ const MIN_RATIO = 4 / 5;
 const MAX_RATIO = 1.91;
 /** How many dots show at once before the row starts sliding, as Instagram. */
 const DOT_WINDOW = 5;
+/**
+ * How wide the frame is drawn: the page column (max-w-5xl), full width on
+ * a phone. Only picks which card-size placeholder to ask for -- the same
+ * one a story card usually picked, so it tends to come from memory.
+ */
+const PLACEHOLDER_SIZES = "(min-width: 1024px) 64rem, 100vw";
 
 /**
  * A story's photos as one swipeable frame, the way Instagram shows a post:
@@ -35,6 +42,11 @@ const DOT_WINDOW = 5;
  * Desktop has no swipe, so from md up previous/next buttons appear on
  * hover or focus; the scroller itself is also keyboard-focusable, where the
  * arrow keys scroll it natively.
+ *
+ * Each slide shows its story card's small 4:3 copy (Drive photos only,
+ * lib/story/card-photo-size.ts), blurred, while the full photo downloads.
+ * A reader who tapped in from a card already has that copy, so the frame
+ * shows the picture at once instead of a blank sheen.
  *
  * The active slide is tracked with one IntersectionObserver on the scroller
  * (read back as scrollLeft / width) -- state for the counter and dots, not
@@ -76,7 +88,10 @@ export function PhotoCarousel({ photos }: { photos: CarouselPhoto[] }) {
 
   // The frame takes the first photo's shape once its size is known.
   useEffect(() => {
-    const img = slideRefs.current[0]?.querySelector("img");
+    // The photo itself, not its card-size placeholder (a 4:3 crop).
+    const img = slideRefs.current[0]?.querySelector<HTMLImageElement>(
+      "img:not([data-placeholder])",
+    );
     if (!img) return;
     const apply = () => {
       if (img.naturalWidth && img.naturalHeight) {
@@ -158,6 +173,14 @@ export function PhotoCarousel({ photos }: { photos: CarouselPhoto[] }) {
                     src={photo.url}
                     alt={photo.alt}
                     loading={index === 0 ? "eager" : "lazy"}
+                    fetchPriority={index === 0 ? "high" : undefined}
+                    placeholderSrc={
+                      cardPhotoSrcSet(photo.url)
+                        ? cardPhotoSrc(photo.url, 1080)
+                        : undefined
+                    }
+                    placeholderSrcSet={cardPhotoSrcSet(photo.url)}
+                    placeholderSizes={PLACEHOLDER_SIZES}
                     loadingLabel={tImages("loading")}
                     wrapperClassName="relative block h-full w-full overflow-hidden"
                     className="h-full w-full object-cover"

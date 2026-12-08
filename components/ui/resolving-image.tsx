@@ -18,6 +18,18 @@ import { useLayoutEffect, useRef, useState } from "react";
  * that switch before the browser paints, so a still-loading image never
  * flashes in before its sheen.
  *
+ * The sheen is also drawn UNDER the image in that first render ("pending"),
+ * so a server-rendered page shows it from the very first paint, before
+ * React hydrates: the photo, still visible, paints over it as its bytes
+ * arrive. Once mounted the pending state resolves straight away, to
+ * "settled" (already loaded -- the sheen goes) or "loading".
+ *
+ * `placeholderSrc` (optional) is a small, fast version of the same photo --
+ * e.g. the story card's 4:3 copy, which a reader who tapped in from a card
+ * already has in memory -- drawn blurred under the real photo until it
+ * arrives, so the frame shows the picture at once instead of a blank sheen.
+ * It is decorative (alt="", aria-hidden) and goes once the photo is in.
+ *
  * `reserveClassName` gives an image with no intrinsic box yet (an auto-height
  * inline photo) something to hold the sheen while loading, e.g.
  * "aspect-video"; it is dropped once the real image takes over.
@@ -32,8 +44,12 @@ export function ResolvingImage({
   reserveClassName = "",
   loadingLabel,
   loading,
+  fetchPriority,
   draggable,
   onError,
+  placeholderSrc,
+  placeholderSrcSet,
+  placeholderSizes,
 }: {
   src: string;
   /** Optional responsive sources, e.g. the card sizes (cardPhotoSrcSet()). */
@@ -47,13 +63,23 @@ export function ResolvingImage({
   /** Accessible name of the placeholder, e.g. "Loading image". */
   loadingLabel: string;
   loading?: "lazy" | "eager";
+  /** "high" for the page's lead photo, so the browser fetches it first. */
+  fetchPriority?: "high" | "low" | "auto";
   draggable?: boolean;
   onError?: () => void;
+  /** A small version of the same photo, shown blurred while it loads. */
+  placeholderSrc?: string;
+  placeholderSrcSet?: string;
+  placeholderSizes?: string;
 }) {
   const imgRef = useRef<HTMLImageElement>(null);
-  // "settled": draw the image normally (first paint, or after it loaded).
+  // "pending": first render (server, and the client's first paint) -- image
+  //   drawn normally, sheen (and placeholder) underneath it.
+  // "settled": draw the image normally, nothing under it (it has loaded).
   // "loading": it is still downloading -- sheen up, image held back.
-  const [phase, setPhase] = useState<"settled" | "loading">("settled");
+  const [phase, setPhase] = useState<"pending" | "settled" | "loading">(
+    "pending",
+  );
   const [fading, setFading] = useState(false);
 
   useLayoutEffect(() => {
@@ -63,20 +89,34 @@ export function ResolvingImage({
     // sheen; one that already failed is never left shimmering forever.
     // (React's onLoad cannot report an image that settled before hydration;
     // this is the image's own state, read straight off the element.)
-    if (img && !img.complete) {
-      setPhase("loading");
-    }
+    setPhase(img && !img.complete ? "loading" : "settled");
   }, [src]);
 
   const isLoading = phase === "loading";
+  const showUnderlay = phase !== "settled";
 
   return (
     <span className={wrapperClassName}>
-      {isLoading && (
+      {showUnderlay && (
         <span
           role="status"
           aria-label={loadingLabel}
           className="nf-skeleton absolute inset-0 rounded-[inherit]"
+        />
+      )}
+      {showUnderlay && placeholderSrc && (
+        // eslint-disable-next-line @next/next/no-img-element -- see below
+        <img
+          src={placeholderSrc}
+          srcSet={placeholderSrcSet}
+          sizes={placeholderSrcSet ? placeholderSizes : undefined}
+          alt=""
+          aria-hidden="true"
+          data-placeholder=""
+          loading={loading}
+          decoding="async"
+          draggable={false}
+          className="absolute inset-0 h-full w-full scale-105 object-cover blur-md"
         />
       )}
       {/* eslint-disable-next-line @next/next/no-img-element -- signed or public-bucket URLs, not a Next/Image source */}
@@ -87,6 +127,7 @@ export function ResolvingImage({
         sizes={srcSet ? sizes : undefined}
         alt={alt}
         loading={loading}
+        fetchPriority={fetchPriority}
         draggable={draggable}
         decoding="async"
         onLoad={() => {
@@ -99,7 +140,7 @@ export function ResolvingImage({
           setPhase("settled");
           onError?.();
         }}
-        className={`${className} ${
+        className={`relative ${className} ${
           isLoading
             ? `${reserveClassName} scale-[1.03] opacity-0 blur-sm`
             : "scale-100 opacity-100 blur-none"
