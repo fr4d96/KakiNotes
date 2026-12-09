@@ -1241,7 +1241,9 @@ only through its Cloudflare Tunnel `tx6`. Before that it ran on Fred's Mac (2026
   logs to `/root/media-warm/warm.log`.
 - **Updates are manual.** The KakiHub Server panel checks `release` and shows an Update badge; its
   Install button runs `/usr/local/sbin/kakinotes-pull-guard.sh` (downloads one layer at a time,
-  stops above 95 °C and resumes below 85 °C, logs to `/root/kakinotes-guard/`) and then
+  refuses to start at 85 °C or hotter, stops above 95 °C and resumes below 85 °C, gives up if that
+  takes more than 10 minutes, logs to `/root/kakinotes-guard/`; the panel shows "failed: too hot …"
+  for both refusals, through `/usr/local/sbin/kakihub-kn-install`; backups `*.bak-20261209`) and then
   `/usr/local/sbin/kakinotes-update.sh`, which switches only if the new version answers and
   otherwise rolls back. `kakinotes-update.timer` exists but is disabled on purpose. While
   `/etc/kakihub/hold/kakinotes` exists, nothing installs.
@@ -1266,18 +1268,23 @@ prune -a`) before pulling again.
   `node:24-bookworm-slim` base moves.
   Press Install only after the Server image run is green: earlier, the guard retries for about
   3 minutes and then fails with "couldn't download".
-- **720 MHz while installing (since 2026-12-08, owner decision).** Every app update on the box
-  (KakiNotes and KakiBudget, from the panel or a timer) runs at 720 MHz and goes back to the normal
-  cap (`MAX_SPEED` in `/etc/default/cpufrequtils`) when it ends, failed or not. Since the normal
-  cap is also 720 MHz (2026-12-09), this changes nothing today; it matters again if `MAX_SPEED` is
-  raised.
+- **480 MHz while installing (owner decisions 2026-12-08, 480 since 2026-12-09).** Every app update
+  on the box (KakiNotes and KakiBudget, from the panel or a timer) runs at 480 MHz, the lowest step,
+  and goes back to the normal cap (`MAX_SPEED` in `/etc/default/cpufrequtils`, 720 MHz) when it
+  ends, failed or not.
   `/usr/local/sbin/kakihub-install-cap on|off UNIT` does it, and it waits until no other install is
   running before restoring. It's wired in as `ExecStartPre`/`ExecStopPost` through drop-ins
   (`/etc/systemd/system/{kakibudget,kakinotes}-update.service.d/install-cpu-cap.conf`) and through
   the `systemd-run` line that starts `kakinotes-install` in `/usr/local/sbin/kakihub-ctl` (backup:
   `kakihub-ctl.bak-20261208`). A new app's updater needs the same two lines, and its unit added to
   `UNITS` in the helper. The 4.16.0 Install ran this way (minus the helper): 12:43:20 → live at
-  12:47:59, peak 84.7 °C.
+  12:47:59, peak 84.7 °C. The 09c9ab5 Install (2026-12-09, 720 MHz, the one-off 170 MB download):
+  09:39:08 → live 09:44:45, peak 95.2 °C, one 16 s pause.
+- **Hardware watchdog (since 2026-12-09, owner OK).** `/etc/systemd/system.conf.d/watchdog.conf`
+  sets `RuntimeWatchdogSec=15s` on the `sunxi-wdt` chip (16 s maximum), so a hard freeze reboots
+  the box by itself. On 2026-12-08 it overheated at 13:44 while idle and the restarts that afternoon
+  froze until a power-cycle the next morning. `/var/log` is in RAM (armbian-ramlog), so a freeze
+  loses the journal since the last sync; the guard's own logs in `/root/kakinotes-guard/` survive.
 - **Rollback to the Mac.** On the Mac: `~/KakiNotesHost/control.sh on`, then
   `cloudflared tunnel route dns --overwrite-dns kakinotes notes.kakihub.my`.
 
