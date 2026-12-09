@@ -1210,9 +1210,11 @@ project's service-role key in secrets, which don't exist yet. Tracked as future 
 ### Hosting (KakiHub-Server, since 2026-12-07)
 
 Production (`notes.kakihub.my`) runs on **KakiHub-Server**, a home TV box (Allwinner H6 arm64,
-3 GB RAM, Armbian, CPU capped at 1080 MHz in `/etc/default/cpufrequtils` (raised from 720 MHz on
-2026-12-07; OWNER DECISION 2026-12-08: keep 1080), idles hot at 67–89 °C and up to 103 °C on hot
-days, shuts down at 105 °C — it did on 2026-12-08), reached
+3 GB RAM, Armbian, CPU capped at 720 MHz by `MAX_SPEED` in `/etc/default/cpufrequtils`, which
+Armbian's `armbian-hardware-optimization` applies at boot (OWNER DECISION 2026-12-09, after the
+2026-12-08 heat shutdown; it was 1080 MHz from 2026-12-07 to 12-09; backup
+`cpufrequtils.bak-20261209`), idles hot at 67–89 °C and up to 103 °C on hot days even at 720 MHz,
+shuts down at 105 °C — it did twice on 2026-12-08, the second time at 13:44 while idle), reached
 only through its Cloudflare Tunnel `tx6`. Before that it ran on Fred's Mac (2026-11-28 → 12-07,
 `~/KakiNotesHost` + the "KakiNotes Switch" app + tunnel `kakinotes`), and before that on Vercel.
 
@@ -1266,7 +1268,9 @@ prune -a`) before pulling again.
   3 minutes and then fails with "couldn't download".
 - **720 MHz while installing (since 2026-12-08, owner decision).** Every app update on the box
   (KakiNotes and KakiBudget, from the panel or a timer) runs at 720 MHz and goes back to the normal
-  cap (`MAX_SPEED` in `/etc/default/cpufrequtils`) when it ends, failed or not.
+  cap (`MAX_SPEED` in `/etc/default/cpufrequtils`) when it ends, failed or not. Since the normal
+  cap is also 720 MHz (2026-12-09), this changes nothing today; it matters again if `MAX_SPEED` is
+  raised.
   `/usr/local/sbin/kakihub-install-cap on|off UNIT` does it, and it waits until no other install is
   running before restoring. It's wired in as `ExecStartPre`/`ExecStopPost` through drop-ins
   (`/etc/systemd/system/{kakibudget,kakinotes}-update.service.d/install-cpu-cap.conf`) and through
