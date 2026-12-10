@@ -1280,6 +1280,15 @@ prune -a`) before pulling again.
   `UNITS` in the helper. The 4.16.0 Install ran this way (minus the helper): 12:43:20 → live at
   12:47:59, peak 84.7 °C. The 09c9ab5 Install (2026-12-09, 720 MHz, the one-off 170 MB download):
   09:39:08 → live 09:44:45, peak 95.2 °C, one 16 s pause.
+- **Why it runs hot even when idle (measured 2026-12-10).** The TX6 feeds the CPU and GPU a fixed
+  1.135 V (`regulator-fixed`, `vdd-cpu-gpu`), while the 480 MHz step needs only 0.82 V, and the
+  kernel has no cpuidle driver, so idle cores stay powered and leak heat. Lowering the clock
+  therefore saves little. The app itself also bursts to a full core when readers fetch many photos
+  (12:57–13:04 that day: 86–87 °C).
+- **Only 2 CPU cores (since 2026-12-10, owner decision).** `kakihub-cpu-cores.service` (enabled,
+  before Docker) switches cores 2 and 3 off at boot; an offline core is powered down. Measured:
+  about 8 °C cooler at idle (86 → 78 °C within a minute). Installs and builds are slower. Undo:
+  `systemctl disable --now kakihub-cpu-cores.service`.
 - **Hardware watchdog (since 2026-12-09, owner OK).** `/etc/systemd/system.conf.d/watchdog.conf`
   sets `RuntimeWatchdogSec=15s` on the `sunxi-wdt` chip (16 s maximum), so a hard freeze reboots
   the box by itself. On 2026-12-08 it overheated at 13:44 while idle and the restarts that afternoon
