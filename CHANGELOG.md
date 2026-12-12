@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.18.0](https://github.com/fr4d96/KakiNotes/compare/v4.17.0...v4.18.0) (2026-12-12)
+
+
+### Features
+
+* **design:** KakiMizu feel on the Photo-first colours ([babaf4d](https://github.com/fr4d96/KakiNotes/commit/babaf4d568fb0ca5d4531acd7b529f9e02f4fe79))
+
 ## [4.17.0](https://github.com/fr4d96/KakiNotes/compare/v4.16.0...v4.17.0) (2026-12-08)
 
 
