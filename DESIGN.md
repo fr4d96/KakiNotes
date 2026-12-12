@@ -60,24 +60,24 @@ colors:
   dark-expense-6: "#d55f7d"
 typography:
   display:
-    fontFamily: "Figtree, 'Avenir Next', Avenir, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif"
+    fontFamily: "Fredoka, ui-rounded, 'SF Pro Rounded', Figtree, 'Avenir Next', Avenir, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif"
     fontSize: "clamp(2.3rem, 8.5vw, 4.25rem)"
     fontWeight: 800
     lineHeight: 1.02
     letterSpacing: "-0.03em"
   headline:
-    fontFamily: "Figtree, 'Avenir Next', Avenir, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif"
+    fontFamily: "Fredoka, ui-rounded, 'SF Pro Rounded', Figtree, 'Avenir Next', Avenir, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif"
     fontSize: "1.5rem"
     fontWeight: 800
     lineHeight: 1.25
     letterSpacing: "-0.025em"
   title:
-    fontFamily: "Figtree, 'Avenir Next', Avenir, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif"
+    fontFamily: "Fredoka, ui-rounded, 'SF Pro Rounded', Figtree, 'Avenir Next', Avenir, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif"
     fontSize: "1.125rem"
     fontWeight: 600
     letterSpacing: "-0.025em"
   title-small:
-    fontFamily: "Figtree, 'Avenir Next', Avenir, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif"
+    fontFamily: "Fredoka, ui-rounded, 'SF Pro Rounded', Figtree, 'Avenir Next', Avenir, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif"
     fontSize: "0.875rem"
     fontWeight: 600
     lineHeight: 1.375
@@ -88,7 +88,7 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "Figtree, 'Avenir Next', Avenir, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif"
+    fontFamily: "Fredoka, ui-rounded, 'SF Pro Rounded', Figtree, 'Avenir Next', Avenir, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif"
     fontSize: "0.875rem"
     fontWeight: 700
   caption:
@@ -99,14 +99,15 @@ typography:
     fontFamily: "'Geist Mono', ui-monospace, monospace"
     fontSize: "0.75rem"
 rounded:
-  sm: "8px"
-  md: "10px"
-  lg: "12px"
-  xl: "16px"
+  sm: "16px"
+  md: "18px"
+  lg: "20px"
+  xl: "24px"
   photo: "16px"
   panel: "20px"
   panel-lg: "24px"
   pill: "9999px"
+  sheet: "28px"
 spacing:
   gutter: "16px"
   gutter-sm: "24px"
@@ -207,10 +208,11 @@ one still holds.
 - Story photos lead; every photo is rounded on its own and nothing boxes it in.
 - Warm-gray ground in light, warm charcoal in dark; one warm hue family across both.
 - One blue accent, used only for actions, focus, active states and the headline's accent word.
-- Figtree throughout; hierarchy by weight and tracking, not by a second face.
+- Fredoka (KakiMizu's rounded face) for headings and controls; Figtree for everything you read.
 - Pills for controls, rounded-2xl for photos (story pins and place tiles alike).
 - Shadows carry depth in light; surface fills carry it in dark.
 - One slow, pausable drift on the home hero; otherwise motion is feedback, not decoration.
+- Sheets feel like KakiMizu's: 28px corners, a springy entrance, drag down from anywhere.
 
 ## Colors
 
@@ -281,15 +283,17 @@ declaration or add a second signal.
 
 ## Typography
 
-**Display Font:** Figtree (self-hosted via `next/font`, with the Avenir Next / system stack and the
-PingFang SC / Microsoft YaHei / Noto Sans SC Chinese faces behind it)
-**Body Font:** Figtree (same stack)
+**Display Font:** Fredoka (KakiMizu's rounded face, self-hosted via `next/font`; Latin only, so
+Chinese headings fall through to the Figtree stack behind it) -- every h1-h4, button, nav and label
+**Body Font:** Figtree (self-hosted via `next/font`, with the Avenir Next / system stack and the
+PingFang SC / Microsoft YaHei / Noto Sans SC Chinese faces behind it) -- story text, descriptions,
+captions, inputs
 **Label/Mono Font:** Geist Mono, for code and the few tabular figures that want it (the photo
 counter pill, a story's date line on the home shelf)
 
-**Character:** A warm, rounded, very legible sans for long reading on a phone. One family carries
-the whole interface; headings separate themselves by weight (800) and tight negative tracking,
-labels by bold weight.
+**Character:** Friendly, rounded headings and controls in the family style of KakiMizu and
+KakiBudget, over a warm, very legible sans for long reading on a phone. Headings still separate
+themselves by weight and tracking; the second face is for the app's chrome, never for story text.
 
 ### Hierarchy
 
@@ -308,8 +312,9 @@ labels by bold weight.
 
 ### Named Rules
 
-**The One Family Rule.** Figtree everywhere, including headings. There is no serif and no second
-display face; hierarchy comes from weight and tracking.
+**The Two Faces Rule** (2026-12-12, replaces the One Family Rule). Fredoka for headings and
+controls, Figtree for anything read at length. The split is made once, in `app/globals.css`
+(`h1-h4, button, [role="button"], nav, label`), never per component. No serif, no third face.
 
 **The Card-Scale Heading Rule.** Section heads stay at Headline size, never display size: this is an
 app screen, not a poster. Display is reserved for one headline per screen.
@@ -364,12 +369,14 @@ input, a switch thumb), never for grouping content into a panel.
 
 ## Shapes
 
-Soft and consistent. The base radius is 12px (`--radius` 0.75rem), with an 8 / 10 / 12 / 16px
-scale derived from it. Every story photo, wall tile and pin photo is rounded at 16px (rounded-2xl)
+Soft and consistent, and rounder since the 2026-12-12 KakiMizu-feel pass. The base radius is 20px
+(`--radius` 1.25rem), with a 16 / 18 / 20 / 24px scale derived from it; bottom sheets take 28px at
+the top. Every story photo, wall tile and pin photo is rounded at 16px (rounded-2xl)
 and clips its image; a hover zoom happens inside that clip. Controls at button or chip scale are
 full pills: buttons, the search field, tag pills, segmented switches, overlay icon buttons, the
 wall's caption chips and the photo counter. Places are rounded photo tiles. Larger panels on the home screen
-take 20px (the quiz row) or 24px (the contribute panel). Form fields take the smaller 10px step.
+take 20px (the quiz row) or 24px (the contribute panel). Form fields take the 18px step. Accent
+(primary) buttons are always full pills.
 Borders, where present, are always the warm hairline.
 
 **The Rounded Photo Rule.** A story photo carries its own rounded corners and is never placed inside
@@ -502,6 +509,12 @@ One long page, never tabs: every part stays readable, searchable and crawlable, 
   slides in by itself instead (Web Animations, 280ms, from 24% to the left and 35% opacity;
   `lib/navigation/page-motion.ts`). The same fallback covers browsers that skip or lack view
   transitions. After an iOS edge swipe-back, which Safari has already animated, nothing more plays.
+- **Sheets (2026-12-12, after KakiMizu):** a bottom sheet springs up (450ms, KakiMizu's
+  `cubic-bezier(0.34, 1.56, 0.64, 1)`, a slight overshoot) and slides away in 220ms. It drags down
+  from its handle or header, or from anywhere in its body while that is scrolled to the top; past a
+  quarter of its height, or on a flick over 0.5 px/ms, it closes, otherwise it springs back with the
+  same curve. Upward swipes stay scrolls, and form fields never start a drag. A sheet-coloured
+  shadow fills the gap the overshoot opens under it. Reduced motion: no animation.
 - No frame between pages is ever blank or white: `<html>` carries `--background` from the first
   frame (inline critical CSS before `globals.css`), so does the view-transition overlay, and no
   entering page starts below 35% opacity. The status-bar tint follows the theme chosen in Settings,

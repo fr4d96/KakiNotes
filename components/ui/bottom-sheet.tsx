@@ -118,6 +118,7 @@ export function BottomSheet({
   const t = useTranslations("common");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dragRef = useRef<DragState | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
   const { onCancel } = useDialogMotion(
@@ -146,6 +147,90 @@ export function BottomSheet({
     list.addEventListener("change", onChange);
     return () => list.removeEventListener("change", onChange);
   }, [open, onClose, desktop]);
+
+  // KakiMizu-style body drag (2026-12-12 KakiMizu-feel pass, after KakiMizu's
+  // web/src/lib/useSheetDrag.ts): a touch that starts anywhere in the body
+  // while it is scrolled to the top and moves DOWN drags the whole sheet; an
+  // upward move, or a body that is already scrolled, stays a normal scroll.
+  // Touch only, so a mouse can still select text. Text fields never drag.
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!open || !body) return;
+    let state: "idle" | "pending" | "drag" | "scroll" = "idle";
+    let startY = 0;
+    let lastY = 0;
+    let lastT = 0;
+    let velocity = 0;
+
+    const reset = () => {
+      const dialog = dialogRef.current;
+      if (state === "drag" && dialog) {
+        dialog.style.transition = "";
+        dialog.style.transform = "";
+      }
+      state = "idle";
+    };
+    const onStart = (event: TouchEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, select, textarea, [contenteditable]")) return;
+      if (body.scrollTop > 0) return;
+      startY = lastY = event.touches[0].clientY;
+      lastT = performance.now();
+      velocity = 0;
+      state = "pending";
+    };
+    const onMove = (event: TouchEvent) => {
+      const dialog = dialogRef.current;
+      if (!dialog || state === "idle" || state === "scroll") return;
+      const y = event.touches[0].clientY;
+      const dy = y - startY;
+      if (state === "pending") {
+        if (Math.abs(dy) < 6) return;
+        if (dy < 0 || body.scrollTop > 0) {
+          state = "scroll";
+          return;
+        }
+        state = "drag";
+        dialog.style.transition = "none";
+      }
+      if (event.cancelable) event.preventDefault();
+      const now = performance.now();
+      if (now > lastT)
+        velocity = 0.6 * ((y - lastY) / (now - lastT)) + 0.4 * velocity;
+      lastY = y;
+      lastT = now;
+      dialog.style.transform = `translateY(${Math.max(0, dy)}px)`;
+    };
+    const onEnd = (event: TouchEvent) => {
+      const dialog = dialogRef.current;
+      if (state !== "drag" || !dialog) {
+        state = "idle";
+        return;
+      }
+      state = "idle";
+      const dy = Math.max(0, event.changedTouches[0].clientY - startY);
+      dialog.style.transition = "";
+      if (
+        dy > dialog.offsetHeight * DISMISS_FRACTION ||
+        (velocity > FLICK_VELOCITY && dy > 8)
+      ) {
+        onClose();
+      } else {
+        dialog.style.transform = "";
+      }
+    };
+
+    body.addEventListener("touchstart", onStart, { passive: true });
+    body.addEventListener("touchmove", onMove, { passive: false });
+    body.addEventListener("touchend", onEnd);
+    body.addEventListener("touchcancel", reset);
+    return () => {
+      body.removeEventListener("touchstart", onStart);
+      body.removeEventListener("touchmove", onMove);
+      body.removeEventListener("touchend", onEnd);
+      body.removeEventListener("touchcancel", reset);
+    };
+  }, [open, onClose]);
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     // The close button inside the header is a button, not a drag handle.
@@ -205,6 +290,7 @@ export function BottomSheet({
   return (
     <dialog
       ref={dialogRef}
+      data-sheet=""
       aria-labelledby={titleId}
       onClose={onClose}
       // Escape animates through onClose (see useDialogMotion).
@@ -253,7 +339,10 @@ export function BottomSheet({
             </button>
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
+        <div
+          ref={bodyRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3"
+        >
           {open || keepMounted ? children : null}
         </div>
         {footer ? (

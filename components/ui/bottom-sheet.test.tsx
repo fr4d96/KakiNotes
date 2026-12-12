@@ -186,6 +186,105 @@ describe("BottomSheet", () => {
     });
   });
 
+  describe("drag from the body (KakiMizu-style)", () => {
+    function setup(children: React.ReactNode = <p>sheet body</p>) {
+      const onClose = vi.fn();
+      render(
+        <BottomSheet open onClose={onClose} title="Filters">
+          {children}
+        </BottomSheet>,
+      );
+      const dialog = screen.getByRole("dialog") as HTMLDialogElement;
+      Object.defineProperty(dialog, "offsetHeight", {
+        value: 400,
+        configurable: true,
+      });
+      return { onClose, dialog };
+    }
+
+    // Touch events with a fake clock, as the header drag tests do.
+    function touchDrag(
+      target: HTMLElement,
+      moves: Array<{ y: number; t: number }>,
+    ) {
+      const clock = vi.spyOn(performance, "now");
+      const at = (t: number) => clock.mockReturnValue(t);
+      const [first, ...rest] = moves;
+      at(first.t);
+      fireEvent.touchStart(target, { touches: [{ clientY: first.y }] });
+      for (const move of rest) {
+        at(move.t);
+        fireEvent.touchMove(target, { touches: [{ clientY: move.y }] });
+      }
+      const last = rest[rest.length - 1];
+      fireEvent.touchEnd(target, { changedTouches: [{ clientY: last.y }] });
+      clock.mockRestore();
+    }
+
+    it("dismisses when the body is dragged down past a quarter of the sheet", () => {
+      const { onClose } = setup();
+      touchDrag(screen.getByText("sheet body"), [
+        { y: 100, t: 0 },
+        { y: 150, t: 400 },
+        { y: 220, t: 800 },
+      ]);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("springs back from a short, slow drag", () => {
+      const { onClose, dialog } = setup();
+      const body = screen.getByText("sheet body");
+      touchDrag(body, [
+        { y: 100, t: 0 },
+        { y: 130, t: 500 },
+        { y: 150, t: 1000 },
+      ]);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(dialog.style.transform).toBe("");
+    });
+
+    it("follows the finger while dragging", () => {
+      const { dialog } = setup();
+      const body = screen.getByText("sheet body");
+      fireEvent.touchStart(body, { touches: [{ clientY: 100 }] });
+      fireEvent.touchMove(body, { touches: [{ clientY: 160 }] });
+      expect(dialog.style.transform).toBe("translateY(60px)");
+    });
+
+    it("leaves an upward swipe to scroll the body", () => {
+      const { onClose, dialog } = setup();
+      const body = screen.getByText("sheet body");
+      touchDrag(body, [
+        { y: 300, t: 0 },
+        { y: 200, t: 100 },
+        { y: 100, t: 200 },
+      ]);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(dialog.style.transform).toBe("");
+    });
+
+    it("does not drag once the body is scrolled down", () => {
+      const { onClose } = setup();
+      const text = screen.getByText("sheet body");
+      const scroller = text.closest(".overflow-y-auto") as HTMLElement;
+      scroller.scrollTop = 120;
+      touchDrag(text, [
+        { y: 100, t: 0 },
+        { y: 300, t: 100 },
+      ]);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("never starts a drag from a form field", () => {
+      const { onClose } = setup(<input aria-label="Trip year" />);
+      touchDrag(screen.getByLabelText("Trip year"), [
+        { y: 100, t: 0 },
+        { y: 300, t: 100 },
+      ]);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
   describe("open and close animation (iOS Safari path)", () => {
     type FakeAnim = {
       keyframes: unknown;

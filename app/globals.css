@@ -2018,3 +2018,50 @@ html[data-ptr="releasing"] .ptr-indicator {
     animation-delay: 0ms;
   }
 }
+
+/* ------------------------------------------------------------------------
+ * KAKIMIZU FEEL on PHOTO-FIRST colours (owner choice 2026-12-12; see
+ * DESIGN.md). The palette above stays in both themes -- KakiMizu's indigo
+ * night gradient was tried and turned down. From KakiMizu (fr4d96/KakiMizu)
+ * this borrows only shape, type and motion: Fredoka for headings and
+ * controls, a rounder base radius, pill accent buttons and 28px springy
+ * sheets. Story body text keeps Figtree for long reading.
+ * ---------------------------------------------------------------------- */
+html:root {
+  --radius: 1.25rem;
+}
+
+/* Headings and controls in KakiMizu's rounded face; paragraphs stay Figtree. */
+html:root :is(h1, h2, h3, h4, button, [role="button"], nav, label) {
+  font-family:
+    var(--font-fredoka), ui-rounded, "SF Pro Rounded", var(--font-sans);
+}
+html:root :is(h1, h2) {
+  letter-spacing: -0.01em;
+}
+
+/* Accent buttons are KakiMizu pills. */
+html:root :is(button, a).bg-accent,
+html:root :is(button, a).bg-primary {
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+/* KakiMizu sheets: 28px top corners and a spring-back when a drag is let
+   go. The spring entrance overshoots the bottom edge for a moment, so a
+   box-shadow in the sheet colour fills the gap underneath (a shadow is drawn
+   outside `overflow: hidden`). */
+html:root dialog[data-sheet] {
+  border-radius: 28px 28px 0 0;
+  box-shadow:
+    0 120px 0 0 var(--surface),
+    var(--elevation-5);
+  transition-duration: 450ms;
+  transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (min-width: 48rem) {
+  html:root dialog[data-sheet] {
+    border-radius: 28px;
+    box-shadow: var(--elevation-5);
+  }
+}
