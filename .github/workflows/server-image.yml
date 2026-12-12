@@ -1,7 +1,9 @@
-# Builds the production image that KakiHub-Server (an arm64 box) runs, on every push
-# to `release`. The box polls `release` every 5 minutes and, once the image for that
-# commit exists here, pulls it and switches to it only if it starts
-# (/usr/local/sbin/kakinotes-update.sh on the box). See docs/architecture.md#ci-and-releases.
+# Builds the production image that KakiHub-Server (an arm64 box) runs, tagged with the
+# commit's full sha, on every push to `release`. release.yml also starts it (through
+# workflow_dispatch) for the version-bump merge it pushes itself, which no `push` event
+# ever reaches. Nothing deploys automatically: the owner presses Install in the
+# KakiHub Server panel, which installs the newest `release` commit's image and switches
+# to it only if it starts. See docs/architecture.md#ci-and-releases.
 name: Server image
 
 on:

@@ -1220,7 +1220,9 @@ only through its Cloudflare Tunnel `tx6`. Before that it ran on Fred's Mac (2026
 `~/KakiNotesHost` + the "KakiNotes Switch" app + tunnel `kakinotes`), and before that on Vercel.
 
 - **Image.** `.github/workflows/server-image.yml` builds a `linux/arm64` image from the
-  `Dockerfile` on a native GitHub arm64 runner on every push to `release`, smoke-tests that
+  `Dockerfile` on a native GitHub arm64 runner on every push to `release` (and, started by
+  `release.yml` through `workflow_dispatch`, for the version-bump merge, which no push event
+  reaches; see the gotchas under "Versioning"), smoke-tests that
   `/offline.html` answers, then pushes `ghcr.io/fr4d96/kakinotes:<full sha>` and `:release`
   (public package). Only the `NEXT_PUBLIC_*` values are baked in, from the same two CI secrets;
   server secrets never enter the image (Engineering Rule 1). The box never builds: a Next.js build
@@ -1382,7 +1384,12 @@ Four gotchas worth knowing:
 
 - The bump PR is created and merged with the default `GITHUB_TOKEN`, so GitHub runs no workflows
   for it — no CI on the PR, and no CI or Release run for the merge push. That's fine: it only ever
-  touches version fields and the changelog, and the tag is cut inside the same run. Vercel does
+  touches version fields and the changelog, and the tag is cut inside the same run. It does mean
+  no server image would ever be built for the merge commit, which is the tip of `release` until
+  the next human push: an Install pressed in that window failed with "couldn't download <sha>"
+  (4.18.0, 2026-12-12). So `release.yml`'s last step starts `server-image.yml` itself with
+  `gh workflow run` (`workflow_dispatch` is the one event `GITHUB_TOKEN` may trigger; the job
+  holds `actions: write` for it). Vercel does
   still see the merge push (its webhook is not subject to that rule), but normally skips it: see
   "Skipped deployments".
 - If you add branch protection to `release` that requires the `verify` check, the bot's merge will

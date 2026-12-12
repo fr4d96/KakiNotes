@@ -6,7 +6,10 @@
 # a "chore(release): x.y.z" commit with the version bump and CHANGELOG.md. It
 # can only deliver that as a pull request, so this workflow merges the PR
 # itself straight away and then tags the result in the same run.
-# Hosting (Vercel) deploys from the branch itself; this workflow never deploys.
+# It never deploys: KakiHub-Server installs the image built by server-image.yml when
+# the owner presses Install. Because the merged bump is pushed with GITHUB_TOKEN,
+# server-image.yml would never build it on its own, so the last step asks for that
+# build explicitly (see there).
 # See docs/architecture.md#ci-and-releases.
 name: Release
 
@@ -17,6 +20,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # To start server-image.yml for the merged bump (last step).
+  actions: write
 
 # Never run two release-please jobs at once; they would race on the same PR.
 concurrency:
@@ -64,3 +69,15 @@ jobs:
           config-file: .github/release-please-config.json
           manifest-file: .github/.release-please-manifest.json
           skip-github-pull-request: true
+
+      # The merged bump (a "Merge pull request #N ... release-please" commit) is now
+      # the tip of `release`, but it was pushed with GITHUB_TOKEN, which triggers no
+      # `push` workflows: without this, no server image is ever built for it, and an
+      # Install pressed before the next human push to `release` fails with
+      # "couldn't download <sha>" (4.18.0, 2026-12-12). workflow_dispatch is the one
+      # event GITHUB_TOKEN may start; it builds the tip of `release` as it is now.
+      - name: Build the server image for the version commit
+        if: steps.bump.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run server-image.yml --ref release --repo "${{ github.repository }}"
