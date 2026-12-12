@@ -3,6 +3,16 @@
 ## [4.18.0](https://github.com/fr4d96/KakiNotes/compare/v4.17.0...v4.18.0) (2026-12-12)
 
 
+### A friendlier look, and sheets that bounce
+
+#### For readers
+
+- **Rounder, friendlier headings and buttons.** Titles, buttons, menus and tab labels now use a soft, rounded typeface, the same family style as KakiMizu and KakiBudget. Stories themselves keep the same easy-to-read text, so long reads feel just as comfortable as before.
+- **Same colours you know.** The warm grey (light) and warm charcoal (dark) backgrounds and the blue buttons are unchanged, in both themes.
+- **Softer corners.** Cards and panels have rounder corners, and the main buttons are always full pill shapes.
+- **Sheets that feel alive.** Pop-up panels like Filters, the menu, Share and the country picker now spring up with a little bounce. You can close one by pulling it down from anywhere inside it, not just the small handle at the top. Scrolling inside a panel still works as normal, and a short, slow pull lets it settle back.
+
+
 ### Features
 
 * **design:** KakiMizu feel on the Photo-first colours ([babaf4d](https://github.com/fr4d96/KakiNotes/commit/babaf4d568fb0ca5d4531acd7b529f9e02f4fe79))
