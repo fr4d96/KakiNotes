@@ -94,6 +94,10 @@ also claim to be a booking site, social network, or advice platform.
   Not themed or gimmicky (no costume worlds: dots/night field, film prints, crate labels were all
   turned down). Comfortable for long reading in BOTH themes: light is a soft warm gray, never stark
   white; dark is a soft warm charcoal, never pure black. Warm and human, with one Kingfisher-blue accent (#0068a3 / #3fb6f2; owner choice — not pink, not a generic link blue).
+- **KakiMizu feel (owner choice, 2026-12-12):** Kakinotes borrows the shape, type and motion of the
+  owner's other apps (KakiMizu / KakiBudget): rounded Fredoka headings, pill buttons, rounder
+  corners, springy drag-down sheets. It keeps the Photo-first colours above in both themes:
+  KakiMizu's indigo night gradient was tried and turned down ("soooo ugly").
 - Every public story must carry a visible "personal experience, not advice" label near the top —
   a hard product requirement, not a footnote.
 - Existing incumbent palette (`app/globals.css`): forest green + warm paper/sand neutrals with a

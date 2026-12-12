@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Geist_Mono } from "next/font/google";
+import { Figtree, Fredoka, Geist_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ToastProvider } from "@/components/ui/toast";
@@ -30,6 +30,15 @@ import "./globals.css";
 // tabular figures that want a mono.
 const figtree = Figtree({
   variable: "--font-figtree",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+// Fredoka (2026-12-12 KakiMizu-feel pass): KakiMizu's rounded face, for
+// headings and controls only, self-hosted by next/font like Figtree. Long
+// story text stays on Figtree (see the end of app/globals.css and DESIGN.md).
+const fredoka = Fredoka({
+  variable: "--font-fredoka",
   subsets: ["latin"],
   display: "swap",
 });
@@ -114,7 +123,7 @@ export default async function RootLayout({
     // voice from it, so it must flip with the toggle (Engineering Rule 19).
     <html
       lang={locale}
-      className={`${figtree.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${figtree.variable} ${fredoka.variable} ${geistMono.variable} h-full antialiased`}
       // The blocking inline script below sets data-theme before hydration,
       // deliberately differing from the server-rendered markup (which has
       // no data-theme attribute) -- suppressHydrationWarning tells React

@@ -28,17 +28,24 @@ export type DialogMotion = {
   enterMs: number;
   exitMs: number;
   easing: string;
+  /** Opening easing when it differs from `easing` (the sheet's spring). */
+  enterEasing?: string;
 };
 
 const SHEET_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
+
+/** KakiMizu's --spring: overshoots a little, then settles The bottom
+ * sheet opens on it (2026-12-12 KakiMizu-feel pass; DESIGN.md "Motion"). */
+export const SPRING_EASE = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 
 /** Bottom sheet: slides up from below the screen. */
 export const SHEET_MOTION: DialogMotion = {
   enter: () => [{ transform: "translateY(100%)" }, { transform: "none" }],
   exit: (from) => [{ transform: from }, { transform: "translateY(100%)" }],
-  enterMs: 300,
+  enterMs: 450,
   exitMs: 220,
   easing: SHEET_EASE,
+  enterEasing: SPRING_EASE,
 };
 
 /** Centered card (a bottom sheet at md+): fades and rises a little. */
@@ -182,7 +189,10 @@ export function useDialogMotion(
       }
       if (canAnimateDialog(dialog)) {
         const m = motionRef.current();
-        dialog.animate(m.enter(), { duration: m.enterMs, easing: m.easing });
+        dialog.animate(m.enter(), {
+          duration: m.enterMs,
+          easing: m.enterEasing ?? m.easing,
+        });
         animateBackdrop(dialog, 0, 1, m.enterMs);
       }
       return;
