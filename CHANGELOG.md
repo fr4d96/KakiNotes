@@ -3,6 +3,15 @@
 ## [4.18.1](https://github.com/fr4d96/KakiNotes/compare/v4.18.0...v4.18.1) (2026-12-13)
 
 
+### Delete your drafts, no waiting
+
+#### For contributors
+
+- **Delete any story that was never published.** Drafts that a moderator sent back or turned down can now be deleted from My Stories, just like a brand-new draft. Before, those were stuck in your list for good. Delete is instant and doesn't need anyone's approval, because nobody but you ever saw the story. It removes the story, its photos and its review history for good, and it can't be undone.
+- **Discard changes to a published story.** If you started editing a published story and changed your mind, open its menu and choose **Discard draft**. Your unsent changes are thrown away and the published story stays exactly as readers see it now.
+- **Stories waiting for review can't be deleted mid-review.** To delete one, reopen it for editing first, then delete it. Taking down a published story still goes through the team, as before.
+
+
 ### Features
 
 * **stories:** let contributors delete drafts without a moderator ([bf8191f](https://github.com/fr4d96/KakiNotes/commit/bf8191fd4ec1fc64d3c06a82f70027d07f4daea5))
