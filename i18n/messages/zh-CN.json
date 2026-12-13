@@ -981,6 +981,7 @@
       "reviewShort": "审阅",
       "previewShort": "预览",
       "deleteShort": "删除",
+      "discardDraftShort": "放弃草稿",
       "takeDownShort": "下架",
       "cancelTakedownShort": "取消下架请求"
     },
@@ -989,6 +990,12 @@
       "description": "《{title}》将被永久删除，此操作无法撤销。",
       "confirm": "删除故事",
       "toast": "《{title}》已删除。"
+    },
+    "discardDialog": {
+      "title": "放弃尚未提交的修改？",
+      "description": "你对《{title}》的修改将被丢弃。已发布的故事保持读者现在看到的样子。此操作无法撤销。",
+      "confirm": "放弃修改",
+      "toast": "已放弃对《{title}》的修改。"
     },
     "takedownDialog": {
       "title": "申请撤下这篇故事？",
@@ -1529,7 +1536,9 @@
     "loadImageFailed": "无法加载图片。",
     "previewNotAuthorized": "你没有预览这张图片的权限。",
     "deleteStoryFailed": "无法删除这篇故事。",
-    "deleteHasReviewHistory": "这篇故事已经经过审核，无法用这种方式删除。",
+    "discardDraftFailed": "无法放弃这些修改。",
+    "draftInReview": "它现在正在等待审核，无法删除。请先重新打开编辑。",
+    "draftChangedMeanwhile": "页面打开期间这篇故事有了变化。请刷新后再试。",
     "loadStoryFailed": "无法加载这篇故事。",
     "reserveUploadFailed": "无法预留上传位置。",
     "heicConvertFailed": "无法转换这张 HEIC 照片，请再试一次。",

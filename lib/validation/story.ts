@@ -532,6 +532,16 @@ export const withdrawStorySchema = z.object({
 export type WithdrawStoryInput = z.infer<typeof withdrawStorySchema>;
 
 /**
+ * Discarding a published story's unsubmitted edit. Same shape and the same
+ * reasoning as withdrawStorySchema above: `expectedVersion` is only a
+ * concurrency token; discard_draft_revision() re-derives ownership and state.
+ */
+export const discardDraftSchema = z.object({
+  storyId: z.uuid(),
+  expectedVersion: z.number().int().positive(),
+});
+
+/**
  * Asking for a takedown. The note is OPTIONAL on purpose: a contributor is
  * not required to justify withdrawing their own story (docs/content-
  * governance.md), and the database agrees -- request_story_takedown() takes
