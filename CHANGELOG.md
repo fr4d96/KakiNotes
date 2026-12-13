@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.18.1](https://github.com/fr4d96/KakiNotes/compare/v4.18.0...v4.18.1) (2026-12-13)
+
+
+### Features
+
+* **stories:** let contributors delete drafts without a moderator ([bf8191f](https://github.com/fr4d96/KakiNotes/commit/bf8191fd4ec1fc64d3c06a82f70027d07f4daea5))
+
+
+### Miscellaneous Chores
+
+* release 4.18.1 ([8362207](https://github.com/fr4d96/KakiNotes/commit/8362207c1f3e30bd6526c3d0fcd6a12fee4a53e7))
+
 ## [4.18.0](https://github.com/fr4d96/KakiNotes/compare/v4.17.0...v4.18.0) (2026-12-12)
 
 
