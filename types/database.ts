@@ -24,6 +24,7 @@ export type Database = {
           token: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -52,6 +53,7 @@ export type Database = {
           id: string;
           link_id: string;
         };
+        ComputedFields: never;
         Insert: {
           author_name?: string | null;
           body: string;
@@ -83,6 +85,7 @@ export type Database = {
           passcode_hash: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: boolean;
@@ -108,6 +111,7 @@ export type Database = {
           updated_at: string;
           user_agent: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           description: string;
@@ -146,6 +150,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           drive_folder_id?: string | null;
@@ -188,6 +193,7 @@ export type Database = {
           note: string | null;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           contributor_id: string;
           event_type?: string;
@@ -232,6 +238,7 @@ export type Database = {
           public_status: Database["public"]["Enums"]["contributor_status"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           attribution_type?: Database["public"]["Enums"]["attribution_type"];
           avatar_emoji?: string | null;
@@ -280,6 +287,7 @@ export type Database = {
           slug: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           code: string;
@@ -323,6 +331,7 @@ export type Database = {
           slug: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           created_at?: string;
@@ -363,6 +372,7 @@ export type Database = {
           story_id: string;
           summary: string;
         };
+        ComputedFields: never;
         Insert: {
           action_type: string;
           created_at?: string;
@@ -410,6 +420,7 @@ export type Database = {
           sort_order: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           created_at?: string;
@@ -442,6 +453,7 @@ export type Database = {
           id: string;
           internal_note: string;
         };
+        ComputedFields: never;
         Insert: {
           action_id: string;
           created_at?: string;
@@ -477,6 +489,7 @@ export type Database = {
           story_id: string;
           user_facing_reason: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -528,6 +541,7 @@ export type Database = {
           story_title: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -584,6 +598,7 @@ export type Database = {
           public_slug: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           avatar_emoji?: string | null;
           avatar_path?: string | null;
@@ -619,6 +634,7 @@ export type Database = {
           updated_at: string;
           window_started_at: string;
         };
+        ComputedFields: never;
         Insert: {
           attempt_count?: number;
           created_at?: string;
@@ -649,6 +665,7 @@ export type Database = {
           slug: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           country_id: string;
@@ -709,6 +726,7 @@ export type Database = {
           version: number;
           visibility: Database["public"]["Enums"]["story_visibility"];
         };
+        ComputedFields: never;
         Insert: {
           archived_at?: string | null;
           assigned_editor_id?: string | null;
@@ -810,6 +828,7 @@ export type Database = {
           story_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           drive_folder_id: string;
@@ -847,6 +866,7 @@ export type Database = {
           story_id: string;
           verified_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           desktop_checked?: boolean;
@@ -921,6 +941,7 @@ export type Database = {
           story_id: string;
           uploaded_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           approved_public_storage_path?: string | null;
           created_at?: string;
@@ -1022,6 +1043,7 @@ export type Database = {
           updated_at: string;
           width: number;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           drive_file_id: string;
@@ -1074,6 +1096,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           direction?: string;
@@ -1147,6 +1170,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           direction?: string;
@@ -1186,7 +1210,9 @@ export type Database = {
           revision_id: string;
           status: string;
           updated_at: string;
+          _public_copy_is_removable: boolean | null;
         };
+        ComputedFields: "_public_copy_is_removable";
         Insert: {
           approval_attempt_id: string;
           attempt_count?: number;
@@ -1255,6 +1281,7 @@ export type Database = {
           status: Database["public"]["Enums"]["story_publication_attempt_status"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -1291,6 +1318,7 @@ export type Database = {
           id: string;
           internal_note: string;
         };
+        ComputedFields: never;
         Insert: {
           consent_id: string;
           created_at?: string;
@@ -1334,6 +1362,7 @@ export type Database = {
           story_id: string;
           terms_version: string;
         };
+        ComputedFields: never;
         Insert: {
           attribution_type: Database["public"]["Enums"]["attribution_type"];
           attribution_value: string;
@@ -1404,6 +1433,7 @@ export type Database = {
           reason: string | null;
           story_id: string;
         };
+        ComputedFields: never;
         Insert: {
           action_type: string;
           actor_id?: string | null;
@@ -1440,6 +1470,7 @@ export type Database = {
           internal_note: string;
           report_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -1477,6 +1508,7 @@ export type Database = {
           status: string;
           story_id: string;
         };
+        ComputedFields: never;
         Insert: {
           category: string;
           created_at?: string;
@@ -1526,6 +1558,7 @@ export type Database = {
           id: string;
           revision_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -1559,6 +1592,7 @@ export type Database = {
           note: string | null;
           revision_id: string;
         };
+        ComputedFields: never;
         Insert: {
           amount_nzd_cents: number;
           category_id?: string | null;
@@ -1602,6 +1636,7 @@ export type Database = {
           revision_id: string;
           sort_order: number;
         };
+        ComputedFields: never;
         Insert: {
           custom_destination_label?: string | null;
           custom_region_label?: string | null;
@@ -1655,6 +1690,7 @@ export type Database = {
           revision_id: string;
           sort_order: number;
         };
+        ComputedFields: never;
         Insert: {
           alt_text?: string | null;
           caption?: string | null;
@@ -1699,6 +1735,7 @@ export type Database = {
           revision_id: string;
           tag_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           custom_label?: string | null;
           id?: string;
@@ -1735,6 +1772,7 @@ export type Database = {
           revision_id: string;
           work_type_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           custom_label?: string | null;
           id?: string;
@@ -1767,7 +1805,7 @@ export type Database = {
       story_revisions: {
         Row: {
           approved_at: string | null;
-          content_json: Json;
+          content_json: NonNullable<Json>;
           contributor_note: string | null;
           created_at: string;
           created_by: string | null;
@@ -1786,9 +1824,10 @@ export type Database = {
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           approved_at?: string | null;
-          content_json?: Json;
+          content_json?: NonNullable<Json>;
           contributor_note?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -1797,7 +1836,7 @@ export type Database = {
           id?: string;
           revision_number: number;
           revision_status?: Database["public"]["Enums"]["story_revision_status"];
-          search_vector?: unknown;
+          search_vector?: never;
           story_id: string;
           title: string;
           total_expense_nzd_cents?: number | null;
@@ -1809,7 +1848,7 @@ export type Database = {
         };
         Update: {
           approved_at?: string | null;
-          content_json?: Json;
+          content_json?: NonNullable<Json>;
           contributor_note?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -1818,7 +1857,7 @@ export type Database = {
           id?: string;
           revision_number?: number;
           revision_status?: Database["public"]["Enums"]["story_revision_status"];
-          search_vector?: unknown;
+          search_vector?: never;
           story_id?: string;
           title?: string;
           total_expense_nzd_cents?: number | null;
@@ -1850,6 +1889,7 @@ export type Database = {
           status: string;
           story_id: string;
         };
+        ComputedFields: never;
         Insert: {
           contributor_note?: string | null;
           decided_at?: string | null;
@@ -1892,6 +1932,7 @@ export type Database = {
           slug: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           country_id?: string;
@@ -1927,6 +1968,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           role?: Database["public"]["Enums"]["app_role"];
@@ -1948,6 +1990,7 @@ export type Database = {
           user_id: string;
           username: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           updated_at?: string;
@@ -1971,6 +2014,7 @@ export type Database = {
           slug: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           created_at?: string;
@@ -2015,9 +2059,15 @@ export type Database = {
         Returns: boolean;
       };
       _content_json_text_length: { Args: { p_content: Json }; Returns: number };
-      _default_tag_country_id: { Args: never; Returns: string };
+      _default_tag_country_id: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
       _generate_story_slug: { Args: { p_title: string }; Returns: string };
-      _has_active_drive_connection: { Args: never; Returns: boolean };
+      _has_active_drive_connection: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       _is_self_submitted_story_owner: {
         Args: { p_story_id: string };
         Returns: boolean;
@@ -2055,7 +2105,7 @@ export type Database = {
         Returns: undefined;
       };
       _my_drive_move_candidates: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           created_at: string;
           media_id: string;
@@ -2068,9 +2118,16 @@ export type Database = {
       };
       _public_copy_is_removable: {
         Args: {
-          p_copy: Database["public"]["Tables"]["story_media_public_copy_attempts"]["Row"];
+          p_copy: Omit<
+            Database["public"]["Tables"]["story_media_public_copy_attempts"]["Row"],
+            Database["public"]["Tables"]["story_media_public_copy_attempts"]["ComputedFields"]
+          >;
         };
         Returns: boolean;
+      };
+      _purge_story_revision: {
+        Args: { p_revision_id: string };
+        Returns: undefined;
       };
       _require_processed_media: {
         Args: { p_revision_id: string };
@@ -2149,7 +2206,7 @@ export type Database = {
         }[];
       };
       begin_drive_move_run: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           run_id: string;
           total: number;
@@ -2235,7 +2292,10 @@ export type Database = {
           trip_years: number[];
         }[];
       };
-      count_my_unread_notifications: { Args: never; Returns: number };
+      count_my_unread_notifications: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       create_affirmation_link: {
         Args: { p_label?: string };
         Returns: {
@@ -2300,7 +2360,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      current_terms_version: { Args: never; Returns: string };
+      current_terms_version: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
       decide_story_takedown: {
         Args: { p_approve: boolean; p_note?: string; p_request_id: string };
         Returns: undefined;
@@ -2319,6 +2382,10 @@ export type Database = {
           p_media_id: string;
           p_revision_id: string;
         };
+        Returns: undefined;
+      };
+      discard_draft_revision: {
+        Args: { p_expected_version: number; p_story_id: string };
         Returns: undefined;
       };
       finalize_drive_media_upload: {
@@ -2508,7 +2575,7 @@ export type Database = {
         }[];
       };
       get_my_drive_connection_status: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           connected: boolean;
           connected_at: string;
@@ -2516,7 +2583,7 @@ export type Database = {
         }[];
       };
       get_my_drive_move_summary: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           cleanup_pending_count: number;
           movable_count: number;
@@ -2524,7 +2591,7 @@ export type Database = {
         }[];
       };
       get_my_journey: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           country_slug: string;
           id: string;
@@ -2541,7 +2608,7 @@ export type Database = {
         }[];
       };
       get_my_story_folders: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           id: string;
           lifecycle_status: string;
@@ -2586,7 +2653,7 @@ export type Database = {
         }[];
       };
       get_operational_metrics: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           awaiting_contributor_approval_count: number;
           awaiting_moderation_count: number;
@@ -2870,7 +2937,7 @@ export type Database = {
         Returns: undefined;
       };
       list_assigned_editorial_stories: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           contributor_id: string;
           created_at: string;
@@ -2906,7 +2973,7 @@ export type Database = {
         }[];
       };
       list_my_affirmation_links: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           created_at: string;
           id: string;
@@ -2928,7 +2995,7 @@ export type Database = {
         }[];
       };
       list_my_drive_move_cleanup_due: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           job_id: string;
         }[];
@@ -2966,7 +3033,7 @@ export type Database = {
         }[];
       };
       list_my_photos: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           alt_text: string;
           caption: string;
@@ -2986,7 +3053,7 @@ export type Database = {
         }[];
       };
       list_my_reports: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           category: string;
           created_at: string;
@@ -3007,7 +3074,7 @@ export type Database = {
         };
       };
       list_my_stories: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           archived_at: string;
           country_slug: string;
@@ -3044,7 +3111,7 @@ export type Database = {
         }[];
       };
       list_my_takedown_requests: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           decided_at: string;
           decision_note: string;
@@ -3107,6 +3174,7 @@ export type Database = {
           tags: Json;
           title: string;
           total_expense_nzd_cents: number;
+          trip_start_date: string;
           trip_year: number;
           work_types: Json;
         }[];

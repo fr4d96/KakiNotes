@@ -13,10 +13,13 @@ vi.mock("@/lib/auth/get-current-user", () => ({
 }));
 
 const mockDeleteDraftStory = vi.fn();
+const mockDiscardDraftRevision = vi.fn();
 const mockRequestStoryTakedown = vi.fn();
 const mockCancelStoryTakedownRequest = vi.fn();
 vi.mock("@/lib/story/mutations", () => ({
   deleteDraftStory: (...args: unknown[]) => mockDeleteDraftStory(...args),
+  discardDraftRevision: (...args: unknown[]) =>
+    mockDiscardDraftRevision(...args),
   requestStoryTakedown: (...args: unknown[]) =>
     mockRequestStoryTakedown(...args),
   cancelStoryTakedownRequest: (...args: unknown[]) =>
@@ -33,13 +36,14 @@ vi.mock("@/lib/log", () => ({ logAppEvent: vi.fn() }));
 const user = { id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" };
 
 import { revalidatePath } from "next/cache";
-import { deleteDraftStoryAction } from "./actions";
+import { deleteDraftStoryAction, discardDraftRevisionAction } from "./actions";
 
 const mockRevalidatePath = vi.mocked(revalidatePath);
 
 beforeEach(() => {
   mockRevalidatePath.mockClear();
   mockDeleteDraftStory.mockReset();
+  mockDiscardDraftRevision.mockReset();
   mockGetCurrentUser.mockReset();
 });
 
@@ -83,6 +87,88 @@ describe("deleteDraftStoryAction", () => {
 
     expect(result.ok).toBe(false);
     expect(mockDeleteDraftStory).not.toHaveBeenCalled();
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteDraftStoryAction error messages", () => {
+  it("explains a story that went to review while the page was open", async () => {
+    mockGetCurrentUser.mockResolvedValue(user);
+    mockDeleteDraftStory.mockRejectedValue(
+      new Error("Story abc is waiting for review and cannot be deleted"),
+    );
+
+    const result = await deleteDraftStoryAction("story-1", 1);
+
+    expect(result).toEqual({
+      ok: false,
+      error:
+        "This is waiting for review now, so it can't be removed. Reopen it for editing first.",
+    });
+  });
+
+  it("never shows raw Postgres text for an unknown failure", async () => {
+    mockGetCurrentUser.mockResolvedValue(user);
+    mockDeleteDraftStory.mockRejectedValue(
+      new Error(
+        "Only a never-published draft or private story can be deleted (story abc)",
+      ),
+    );
+
+    const result = await deleteDraftStoryAction("story-1", 1);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Could not delete this story.",
+    });
+  });
+});
+
+describe("discardDraftRevisionAction", () => {
+  const storyId = "11111111-1111-4111-8111-111111111111";
+
+  it("discards the edit and revalidates My Stories", async () => {
+    mockGetCurrentUser.mockResolvedValue(user);
+    mockDiscardDraftRevision.mockResolvedValue(undefined);
+
+    const result = await discardDraftRevisionAction(storyId, 3);
+
+    expect(result.ok).toBe(true);
+    expect(mockDiscardDraftRevision).toHaveBeenCalledWith(storyId, 3);
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/my-stories");
+  });
+
+  it("rejects malformed input without touching the RPC", async () => {
+    mockGetCurrentUser.mockResolvedValue(user);
+
+    const result = await discardDraftRevisionAction("not-a-uuid", 0);
+
+    expect(result.ok).toBe(false);
+    expect(mockDiscardDraftRevision).not.toHaveBeenCalled();
+  });
+
+  it("rejects when there is no authenticated user", async () => {
+    mockGetCurrentUser.mockResolvedValue(null);
+
+    const result = await discardDraftRevisionAction(storyId, 3);
+
+    expect(result.ok).toBe(false);
+    expect(mockDiscardDraftRevision).not.toHaveBeenCalled();
+  });
+
+  it("explains a stale page instead of showing Postgres text", async () => {
+    mockGetCurrentUser.mockResolvedValue(user);
+    mockDiscardDraftRevision.mockRejectedValue(
+      new Error("Stale version for story abc (expected 3, got 4)"),
+    );
+
+    const result = await discardDraftRevisionAction(storyId, 3);
+
+    expect(result).toEqual({
+      ok: false,
+      error:
+        "This story changed while the page was open. Refresh and try again.",
+    });
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 });

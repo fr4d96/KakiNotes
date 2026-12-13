@@ -6,11 +6,13 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/get-current-user";
 import {
   deleteDraftStory,
+  discardDraftRevision,
   requestStoryTakedown,
   cancelStoryTakedownRequest,
 } from "@/lib/story/mutations";
 import { listMyStories } from "@/lib/story/contributor-queries";
 import {
+  discardDraftSchema,
   requestTakedownSchema,
   cancelTakedownSchema,
 } from "@/lib/validation/story";
@@ -22,43 +24,40 @@ export type DeleteDraftStoryResult =
   { ok: true } | { ok: false; error: string };
 
 /**
- * Maps delete_draft_story()'s own raised text to a translated, friendly
- * message — same mechanism as withdrawalErrorMessage() below, and for the
- * same reason: that RPC has no dedicated SQLSTATE, so this is matched on
- * message text, deliberately narrowly.
+ * Maps delete_draft_story() / discard_draft_revision()'s own raised text to
+ * a translated, friendly message — same mechanism as
+ * withdrawalErrorMessage() below, and for the same reason: those RPCs have
+ * no dedicated SQLSTATE, so this is matched on message text, deliberately
+ * narrowly.
  *
- * my-stories-view.tsx's `deletable` flag (storyStatusFlags) now hides
- * Delete for a story with prior review history at all — it mirrors
- * delete_draft_story()'s own "exactly one revision, ever" rule via
- * list_my_stories()'s `revision_count` column (supabase/migrations/
- * 20260926110804_list_my_stories_revision_count.sql) — so
- * "has prior reviewed revision history" should not normally be reachable
- * from the UI any more. It stays translated here anyway as defense in
- * depth: the RPC re-checks regardless (Engineering Rule 2), and a stale
- * page (list loaded before a background change) could still hit it.
+ * Since 20261213053533_delete_drafts_with_history.sql a draft with prior
+ * review history CAN be deleted, so the old "prior reviewed revision
+ * history" case is gone. What remains reachable from a stale page (list
+ * loaded before a background change) is "it went to review meanwhile" and
+ * "it changed meanwhile"; the RPC re-checks regardless (Engineering Rule 2).
  */
-function deleteDraftErrorMessage(
+function draftRemovalErrorMessage(
   error: unknown,
   tErr: Awaited<ReturnType<typeof getTranslations<"actionErrors">>>,
+  fallback: "deleteStoryFailed" | "discardDraftFailed",
 ): string {
-  // The PATTERN stays English: it matches the database function's own
+  // The PATTERNS stay English: they match the database function's own
   // raised text, which is not user-facing and never translated. Anything
   // that doesn't match a known case falls back to the generic translated
   // message — this never surfaces raw Postgres text to the contributor.
   const raw = getErrorMessage(error, "");
-  if (/prior reviewed revision history/i.test(raw)) {
-    return tErr("deleteHasReviewHistory");
-  }
-  return tErr("deleteStoryFailed");
+  if (/waiting for review/i.test(raw)) return tErr("draftInReview");
+  if (/stale version/i.test(raw)) return tErr("draftChangedMeanwhile");
+  return tErr(fallback);
 }
 
 /**
- * Backs the "Delete" action on a still-draft story in My Stories
- * (my-stories-view.tsx). delete_draft_story() (the RPC this calls through
- * lib/story/mutations.ts) is the real safety boundary — only a story that
- * has never left plain-draft status can actually be deleted; a story with
- * prior review history fails with a specific error, translated above
- * rather than shown as raw Postgres text.
+ * Backs the "Delete" action on a never-published story in My Stories
+ * (my-stories-view.tsx) — including one that was sent back or rejected by a
+ * moderator. No moderator is involved: nothing about it is public.
+ * delete_draft_story() (the RPC this calls through lib/story/mutations.ts)
+ * is the real safety boundary — it refuses anything ever published or
+ * currently waiting for review, and re-checks ownership.
  */
 export async function deleteDraftStoryAction(
   storyId: string,
@@ -78,7 +77,7 @@ export async function deleteDraftStoryAction(
   } catch (error) {
     return {
       ok: false,
-      error: deleteDraftErrorMessage(error, tErr),
+      error: draftRemovalErrorMessage(error, tErr, "deleteStoryFailed"),
     };
   }
 
@@ -90,6 +89,63 @@ export async function deleteDraftStoryAction(
   // cancelStoryTakedownAction below) already does this on success; this one
   // was missing it.
   revalidatePath("/my-stories");
+  logAppEvent({
+    event: "story.draft.deleted",
+    target: storyId,
+    outcome: "success",
+  });
+  return { ok: true };
+}
+
+/**
+ * Backs "Discard draft" on a PUBLISHED story that has an unsubmitted edit.
+ * Only the edit goes; the published version and public page stay exactly as
+ * they are, which is why — unlike "Take down" — this needs no moderator.
+ * discard_draft_revision() re-checks ownership, state and version.
+ */
+export async function discardDraftRevisionAction(
+  storyId: string,
+  expectedVersion: number,
+): Promise<DeleteDraftStoryResult> {
+  const [tErr, tv, tCommon] = await Promise.all([
+    getTranslations("actionErrors"),
+    getTranslations("validation"),
+    getTranslations("common"),
+  ]);
+  const user = await getCurrentUser();
+  if (!user) {
+    return { ok: false, error: tCommon("mustBeSignedIn") };
+  }
+
+  const parsed = discardDraftSchema.safeParse({ storyId, expectedVersion });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: firstIssueMessage(parsed.error, tv, "common.invalidInput"),
+    };
+  }
+
+  try {
+    await discardDraftRevision(
+      parsed.data.storyId,
+      parsed.data.expectedVersion,
+    );
+  } catch (error) {
+    return {
+      ok: false,
+      error: draftRemovalErrorMessage(error, tErr, "discardDraftFailed"),
+    };
+  }
+
+  // The public page did not change, so only the contributor's own list and
+  // editor need refreshing.
+  revalidatePath("/my-stories");
+  revalidatePath(`/stories/${parsed.data.storyId}/edit`);
+  logAppEvent({
+    event: "story.draft.discarded",
+    target: parsed.data.storyId,
+    outcome: "success",
+  });
   return { ok: true };
 }
 

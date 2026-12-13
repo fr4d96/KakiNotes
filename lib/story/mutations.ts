@@ -283,6 +283,25 @@ export async function deleteDraftStory(
   if (error) throw error;
 }
 
+/**
+ * Throws away the unsubmitted edit of a PUBLISHED story. The published
+ * revision is untouched, so no moderator is involved. Ownership, state and
+ * version are all re-checked inside discard_draft_revision()
+ * (20261213053533_delete_drafts_with_history.sql).
+ */
+export async function discardDraftRevision(
+  storyId: string,
+  expectedVersion: number,
+): Promise<void> {
+  await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("discard_draft_revision", {
+    p_story_id: storyId,
+    p_expected_version: expectedVersion,
+  });
+  if (error) throw error;
+}
+
 export async function requestEditorialChanges(storyId: string, note: string) {
   await requireUser();
   const supabase = await createClient();

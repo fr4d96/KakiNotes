@@ -23,6 +23,7 @@ vi.mock("@/app/(contributor)/stories/[id]/media-actions", () => ({
 // to transitively pull in a real server module.
 vi.mock("./actions", () => ({
   deleteDraftStoryAction: vi.fn(async () => ({ ok: true }) as const),
+  discardDraftRevisionAction: vi.fn(async () => ({ ok: true }) as const),
   requestStoryTakedownAction: vi.fn(async () => ({ ok: true }) as const),
   cancelStoryTakedownAction: vi.fn(async () => ({ ok: true }) as const),
 }));
@@ -70,9 +71,7 @@ function makeStory(overrides: StoryOverrides = {}) {
     coverMediaId: "33333333-3333-4333-8333-333333333333",
     coverAltText: "An orchard at dawn",
     mediaIds: ["33333333-3333-4333-8333-333333333333"],
-    // Matches delete_draft_story()'s own "exactly one revision, ever" rule
-    // (supabase/migrations/20260926110804_list_my_stories_revision_count.sql)
-    // -- 1 is the ordinary, never-submitted-before draft every existing test
+    // 1 is the ordinary, never-submitted-before draft every existing test
     // here assumes unless it says otherwise.
     revisionCount: 1,
     ...overrides,
@@ -373,20 +372,106 @@ describe("MyStoriesView", () => {
     expect(screen.getByRole("link", { name: /^Review/ })).toBeInTheDocument();
   });
 
-  // BUG: My Stories used to offer "Delete" on a draft that had already been
-  // through review once (submitted, then rejected/withdrawn/sent back, and
-  // now editable again) -- delete_draft_story() always refuses those
-  // (revision_count > 1, "has prior reviewed revision history"), so
-  // confirming Delete there just failed with no clue why. Fixed by gating
-  // `deletable` on revisionCount === 1 too (my-stories-view.tsx), matching
-  // the RPC's own rule exactly via list_my_stories()'s new revision_count
-  // column (supabase/migrations/20260926110804_list_my_stories_revision_count.sql).
-  it("hides Delete for a draft with prior review history, even though it looks like a plain draft otherwise", async () => {
+  // Since 20261213053533_delete_drafts_with_history.sql a draft that went
+  // through review once (sent back, rejected, withdrawn) can be deleted by
+  // its owner without a moderator -- it was never public. Before, the menu
+  // hid Delete for these and the RPC refused them, so they could never go.
+  it("offers Delete for a draft with prior review history", async () => {
     render(<MyStoriesView stories={[makeStory({ revisionCount: 2 })]} />);
 
     await openMenu(userEvent.setup());
     expect(
-      screen.queryByRole("menuitem", { name: /^Delete/ }),
+      screen.getByRole("menuitem", { name: "Delete" }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers Delete for a rejected story that was never published", async () => {
+    render(
+      <MyStoriesView
+        stories={[
+          makeStory({
+            lifecycle_status: "rejected",
+            current_draft_revision_id: null,
+            draftRevisionStatus: null,
+            revisionCount: 1,
+          }),
+        ]}
+      />,
+    );
+
+    await openMenu(userEvent.setup());
+    expect(
+      screen.getByRole("menuitem", { name: "Delete" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not offer Delete while a first submission is waiting for review", async () => {
+    render(
+      <MyStoriesView
+        stories={[
+          makeStory({
+            lifecycle_status: "draft",
+            draftRevisionStatus: "submitted",
+          }),
+        ]}
+      />,
+    );
+
+    await openMenu(userEvent.setup());
+    expect(
+      screen.queryByRole("menuitem", { name: "Delete" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers Discard draft for a published story's unsubmitted edit, never Delete", async () => {
+    const { discardDraftRevisionAction } = await import("./actions");
+    const user = userEvent.setup();
+    render(
+      <MyStoriesView
+        stories={[
+          makeStory({
+            lifecycle_status: "published",
+            published_revision_id: "55555555-5555-4555-8555-555555555555",
+            version: 4,
+          }),
+        ]}
+      />,
+    );
+
+    await openMenu(user);
+    expect(
+      screen.queryByRole("menuitem", { name: "Delete" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("menuitem", { name: "Discard draft" }));
+    expect(
+      screen.getByRole("heading", {
+        name: "Discard your unsubmitted changes?",
+      }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Discard changes" }));
+
+    expect(discardDraftRevisionAction).toHaveBeenCalledWith(
+      "11111111-1111-4111-8111-111111111111",
+      4,
+    );
+  });
+
+  it("does not offer Discard draft once the edit is submitted for review", async () => {
+    render(
+      <MyStoriesView
+        stories={[
+          makeStory({
+            lifecycle_status: "published",
+            published_revision_id: "55555555-5555-4555-8555-555555555555",
+            draftRevisionStatus: "submitted",
+          }),
+        ]}
+      />,
+    );
+
+    await openMenu(userEvent.setup());
+    expect(
+      screen.queryByRole("menuitem", { name: "Discard draft" }),
     ).not.toBeInTheDocument();
   });
 

@@ -981,6 +981,7 @@
       "reviewShort": "Review",
       "previewShort": "Preview",
       "deleteShort": "Delete",
+      "discardDraftShort": "Discard draft",
       "takeDownShort": "Take down",
       "cancelTakedownShort": "Cancel takedown request"
     },
@@ -989,6 +990,12 @@
       "description": "\"{title}\" will be permanently deleted. This can't be undone.",
       "confirm": "Delete story",
       "toast": "\"{title}\" deleted."
+    },
+    "discardDialog": {
+      "title": "Discard your unsubmitted changes?",
+      "description": "Your edits to \"{title}\" will be thrown away. The published story stays exactly as readers see it now. This can't be undone.",
+      "confirm": "Discard changes",
+      "toast": "Changes to \"{title}\" discarded."
     },
     "takedownDialog": {
       "title": "Ask for this story to be taken down?",
@@ -1529,7 +1536,9 @@
     "loadImageFailed": "Could not load image.",
     "previewNotAuthorized": "Not authorized to preview this image.",
     "deleteStoryFailed": "Could not delete this story.",
-    "deleteHasReviewHistory": "This story has already been through review, so it can't be deleted this way.",
+    "discardDraftFailed": "Could not discard these changes.",
+    "draftInReview": "This is waiting for review now, so it can't be removed. Reopen it for editing first.",
+    "draftChangedMeanwhile": "This story changed while the page was open. Refresh and try again.",
     "loadStoryFailed": "Could not load this story.",
     "reserveUploadFailed": "Could not reserve an upload slot.",
     "heicConvertFailed": "Could not convert this HEIC photo. Please try again.",

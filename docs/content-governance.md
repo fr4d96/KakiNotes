@@ -473,6 +473,22 @@ how a moderator should actually use this workspace.
   content may have been imported on someone else's behalf — the exact mechanics are an implementation
   decision to make explicitly, not something to leave implicit.
 
+**Self-service draft deletion (2026-12-13, owner decision).** Deleting something that was never
+public is the contributor's own call and needs no moderator:
+
+- **Delete** (`delete_draft_story()`): a story that has never been published — lifecycle `draft`,
+  `private`, `changes_requested` or `rejected`, no revision ever `approved`/`superseded`, nothing
+  currently `submitted` — is hard-deleted with every revision, image row, and the moderation,
+  consent and editorial records about it. This deliberately drops the audit trail for that
+  never-public story: the owner chose deletion over retention for content no reader ever saw.
+- **Discard draft** (`discard_draft_revision()`): on a published story, throws away only the
+  unsubmitted edit and the images only that edit used. The published revision is untouched, so the
+  public page does not change (Engineering Rule 11).
+- Anything ever published still goes through **Take down**, which asks a moderator and deletes
+  nothing. Anything waiting for review must be reopened for editing before it can be deleted.
+
+See `supabase/migrations/20261213053533_delete_drafts_with_history.sql`.
+
 **Implemented as of Prompt 3:** corrections and withdrawal are built; full deletion is not (as
 planned above). `create_next_draft_revision()` is the correcting-revision path — the previously
 published revision stays live, untouched, through the entire lifecycle of the correction attempt,

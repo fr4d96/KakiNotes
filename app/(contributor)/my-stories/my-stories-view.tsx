@@ -21,6 +21,7 @@ import { MyStoryPhotos } from "./my-story-photos";
 import { LazyMount } from "./lazy-mount";
 import {
   deleteDraftStoryAction,
+  discardDraftRevisionAction,
   requestStoryTakedownAction,
   cancelStoryTakedownAction,
 } from "./actions";
@@ -270,31 +271,33 @@ function storyStatusFlags(story: MyStoryWithCover) {
     story.draftRevisionStatus === "submitted";
   const editable =
     Boolean(story.current_draft_revision_id) && !awaitingApproval && !inReview;
-  // Client-side gate matching delete_draft_story()'s precondition EXACTLY
-  // (lifecycle_status 'draft' or 'private', never published, AND exactly
-  // one story_revisions row ever) -- the RPC itself is still the real
-  // safety boundary, but the button no longer offers an action it is
-  // always going to refuse. A story that was submitted and then rejected/
-  // withdrawn/sent back for changes and is now editable again as a plain
-  // draft satisfies the first two conditions but has TWO OR MORE revisions
-  // (a fresh one is created for the retry -- the earlier one is immutable
-  // once it leaves 'draft'), which is exactly the case that used to show
-  // Delete and then fail with "has prior reviewed revision history" —
-  // see supabase/migrations/20260926110804_list_my_stories_revision_count.sql
-  // for the `revisionCount` column this reads, and this file's
-  // deleteDraftErrorMessage() (actions.ts) for the translated message a
-  // stale page would still surface if this were somehow bypassed.
+  // Client-side gate mirroring delete_draft_story()'s precondition
+  // (20261213053533_delete_drafts_with_history.sql): the story has NEVER
+  // been published and nothing is waiting for a moderator. Review history
+  // no longer matters -- a draft that was sent back or rejected can be
+  // thrown away by its owner without anyone's approval, because nothing
+  // about it is public. The RPC is still the real safety boundary and
+  // re-checks all of this (Engineering Rule 2).
   //
-  // 'private' belongs here for the same reason 'draft' does, and leaving it
-  // out would have been a quiet regression: nothing about a private story
-  // is public or reviewed, so choosing "keep this to myself" must not also
-  // take away the ability to throw it away. delete_draft_story() was
-  // widened to match in 20260907100100_private_stories.sql.
+  // 'private' belongs here for the same reason 'draft' does: nothing about
+  // a private story is public or reviewed, so choosing "keep this to
+  // myself" must not also take away the ability to throw it away.
   const deletable =
     (story.lifecycle_status === "draft" ||
-      isPrivateStory(story.lifecycle_status)) &&
+      isPrivateStory(story.lifecycle_status) ||
+      story.lifecycle_status === "changes_requested" ||
+      story.lifecycle_status === "rejected") &&
     story.published_revision_id === null &&
-    story.revisionCount === 1;
+    !inReview;
+  // The published-story counterpart: throw away an unsubmitted edit. Only
+  // the edit goes -- the published revision, and so the public page, stay
+  // exactly as they are (Engineering Rule 11), which is why this needs no
+  // moderator either. Mirrors discard_draft_revision()'s precondition.
+  const discardable =
+    story.lifecycle_status === "published" &&
+    story.published_revision_id !== null &&
+    Boolean(story.current_draft_revision_id) &&
+    story.draftRevisionStatus === "draft";
   // Withdrawal ("Take down") is the OTHER destructive action, and the
   // opposite case to deletable above: a story that is live to the public
   // right now. revoke_publication_consent() only has anything to do on a
@@ -334,6 +337,7 @@ function storyStatusFlags(story: MyStoryWithCover) {
     awaitingApproval,
     editable,
     deletable,
+    discardable,
     withdrawable,
     canStartRevision,
     canReopen,
@@ -468,6 +472,63 @@ function DeleteDraftAction({
         confirmLabel={t("deleteDialog.confirm")}
         danger
         pending={deleting}
+        onConfirm={handleConfirm}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </>
+  );
+}
+
+/**
+ * "Discard draft" on a published story with an unsubmitted edit. Removes
+ * only the edit; the public page is unchanged, so -- unlike Take down -- it
+ * acts immediately with no moderator.
+ */
+function DiscardDraftAction({
+  story,
+  title,
+}: {
+  story: MyStoryWithCover;
+  title: string;
+}) {
+  const t = useTranslations("myStories");
+  const { isPhone } = useStoryActionsMenu();
+  const router = useRouter();
+  const { showToast } = useToast();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+
+  async function handleConfirm() {
+    setDiscarding(true);
+    const result = await discardDraftRevisionAction(story.id, story.version);
+    setDiscarding(false);
+    setConfirmOpen(false);
+    if (result.ok) {
+      showToast(t("discardDialog.toast", { title }));
+      router.refresh();
+      return;
+    }
+    showToast(result.error, "error");
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => setConfirmOpen(true)}
+        className={menuItemClass(isPhone, "danger")}
+      >
+        <TrashIcon className="h-4 w-4" aria-hidden="true" />
+        <span>{t("actions.discardDraftShort")}</span>
+      </button>
+      <ConfirmDialog
+        open={confirmOpen}
+        title={t("discardDialog.title")}
+        description={t("discardDialog.description", { title })}
+        confirmLabel={t("discardDialog.confirm")}
+        danger
+        pending={discarding}
         onConfirm={handleConfirm}
         onCancel={() => setConfirmOpen(false)}
       />
@@ -647,6 +708,7 @@ function StoryActions({
     awaitingApproval,
     editable,
     deletable,
+    discardable,
     withdrawable,
     canStartRevision,
     canReopen,
@@ -659,7 +721,8 @@ function StoryActions({
     ? t("actions.reviewShort")
     : t("actions.previewShort");
   const previewHref = `/stories/${story.id}/preview`;
-  const hasMenu = editLeads || canReopen || deletable || withdrawable;
+  const hasMenu =
+    editLeads || canReopen || deletable || discardable || withdrawable;
 
   return (
     <div className="flex items-center justify-between gap-2">
@@ -696,6 +759,7 @@ function StoryActions({
           )}
           {canReopen && <MenuItemHostReopen story={story} title={title} />}
           {deletable && <DeleteDraftAction story={story} title={title} />}
+          {discardable && <DiscardDraftAction story={story} title={title} />}
           {withdrawable && (
             <TakedownAction story={story} title={title} request={takedown} />
           )}
