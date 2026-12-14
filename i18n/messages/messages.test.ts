@@ -79,6 +79,8 @@ describe("messages", () => {
       // A plus and a number ("+3", the folded-tags pill); its spoken label,
       // story.moreTagsLabel, is translated.
       "story.moreTags",
+      // The profile's "+N" chip pill, the same bare count.
+      "contributors.moreChips",
       // Example values for fields the schema restricts to lowercase ASCII
       // (usernameSchema, publicSlugSchema) -- a Chinese example would be
       // an example of something the field rejects.
