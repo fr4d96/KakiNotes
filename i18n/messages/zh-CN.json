@@ -428,7 +428,6 @@
     "loadMore": "加载更多投稿人",
     "storyCount": "{count} 篇故事",
     "fromCountry": "来自{country}",
-    "storyCountPublished": "已发表 {count} 篇故事",
     "workedIn": "工作地区",
     "years": "年份",
     "wroteAbout": "写过的主题",
@@ -439,7 +438,16 @@
     "journeyMetaTitle": "{name} 的旅程",
     "journeyMetaDescription": "{name} 在新西兰打工度假期间写到的地点，标在地图上。点开一个地点即可阅读对应的故事。",
     "journeyIntro": "按行程顺序标出 {name} 写到的地点。点开一个地点即可阅读那篇故事。",
-    "journeyEmpty": "{name} 还没有在旅程地图上添加任何地点。"
+    "journeyEmpty": "{name} 还没有在旅程地图上添加任何地点。",
+    "glanceLabel": "概览",
+    "statStories": "{count, plural, other {篇故事}}",
+    "statPlaces": "{count, plural, other {个地区}}",
+    "statYears": "{count, plural, other {年份}}",
+    "moreChips": "+{count}",
+    "fewerChips": "收起",
+    "fewerChipsLabel": "收起部分",
+    "morePlacesLabel": "再显示 {count} 个地区",
+    "moreTopicsLabel": "再显示 {count} 个主题"
   },
   "costs": {
     "metaTitle": "打工度假到底花了多少",

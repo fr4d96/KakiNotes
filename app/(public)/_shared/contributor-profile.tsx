@@ -1,19 +1,31 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getLocale, getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
+import { getLocale } from "next-intl/server";
 import {
   getPublicContributorDeduped,
   listCardPhotoUrlsCached,
   listContributorPublishedStories,
+  type PublishedStoryCardRow,
 } from "@/lib/story/public-queries";
+import type { Locale } from "@/i18n/locales";
 import { getPublishedContributorJourney } from "@/lib/story/journey-queries";
+import type { CSSProperties } from "react";
 import { StoryCard } from "@/components/story/story-card";
-import { ContributorHeader } from "@/components/contributor/contributor-header";
+import { PersonalExperienceLabel } from "@/components/story/personal-experience-label";
 import { ContributorProfileTabs } from "@/components/contributor/contributor-profile-tabs";
+import { ProfileChips } from "@/components/contributor/profile-chips";
+import { ProfileHero } from "@/components/contributor/profile-hero";
 import { countryName } from "@/lib/countries";
 import { formatCountryName } from "@/lib/i18n/format";
-import { vocabName } from "@/lib/i18n/vocab";
-import type { Locale } from "@/i18n/locales";
+import { getCardCoverUrl } from "@/lib/story/image-url";
+import {
+  bannerCovers,
+  contributorRegions,
+  rankByFrequency,
+  regionCounts,
+  tagCounts,
+} from "@/lib/story/contributor-profile-facts";
 import {
   countryUrlPrefix,
   hasJourneyMap,
@@ -28,6 +40,12 @@ import {
  * with none there 404s. Countries with a journey map (New Zealand,
  * Malaysia) show Stories | Journey tabs, each tab reading that country's
  * pins only.
+ *
+ * Layout (2026-12-14 redesign): a hero of the contributor's own story
+ * covers with the avatar over its edge, name, bio and a glance strip; the
+ * places and topics as capped chip rows (most frequent first, "+N" for the
+ * rest) so many stories never become a wall of tags; then the stories,
+ * newest as a big pin and the rest in the compact grid.
  */
 
 // No `export const revalidate` any more (it was 60) -- and deliberately no
@@ -55,60 +73,12 @@ export async function generateContributorProfileMetadata(
 }
 
 /**
- * A row of facts derived from this contributor's published stories.
- *
- * These arrive already filtered by contributor_public_facts(), which is the
- * single place the "public + published + approved revision + consent
- * granted + not revoked" invariant is defined (Engineering Rules 10 and
- * 12). Nothing here re-queries or re-filters — a withdrawn story must not
- * be able to leave a region chip behind, and the only way to guarantee that
- * is to never compute this set anywhere else.
+ * How many place and topic chips show before the "+N" pill. A contributor
+ * with many stories easily reaches dozens of distinct tags; past these caps
+ * the rest fold away (components/contributor/profile-chips.tsx).
  */
-/**
- * contributor.regions is jsonb since 20260914092352: an array of
- * `{name, name_zh_cn}` objects (Json), not the bare string[] it used to be.
- * Narrowed defensively -- a malformed entry renders nothing rather than
- * "[object Object]" or "undefined".
- */
-function contributorRegionNames(regions: unknown, locale: Locale): string[] {
-  if (!Array.isArray(regions)) return [];
-  return regions
-    .map((entry) => {
-      if (!entry || typeof entry !== "object") return null;
-      const row = entry as { name?: unknown; name_zh_cn?: unknown };
-      if (typeof row.name !== "string" || row.name.length === 0) return null;
-      return vocabName(
-        {
-          name: row.name,
-          name_zh_cn:
-            typeof row.name_zh_cn === "string" ? row.name_zh_cn : null,
-        },
-        locale,
-      );
-    })
-    .filter((v): v is string => v !== null);
-}
-
-function FactRow({ label, values }: { label: string; values: string[] }) {
-  if (values.length === 0) return null;
-  return (
-    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-      <dt className="text-xs uppercase tracking-wide text-foreground/50">
-        {label}
-      </dt>
-      <dd className="flex flex-wrap gap-1.5">
-        {values.map((value) => (
-          <span
-            key={value}
-            className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-foreground/75"
-          >
-            {value}
-          </span>
-        ))}
-      </dd>
-    </div>
-  );
-}
+const PLACES_SHOWN = 4;
+const TOPICS_SHOWN = 6;
 
 export async function ContributorProfile({
   country,
@@ -117,9 +87,8 @@ export async function ContributorProfile({
   country: CountrySlug;
   slug: string;
 }) {
-  const [contributor, t, locale] = await Promise.all([
+  const [contributor, locale] = await Promise.all([
     getPublicContributorDeduped(slug, country),
-    getTranslations("contributors"),
     getLocale(),
   ]);
   if (!contributor) notFound();
@@ -149,71 +118,165 @@ export async function ContributorProfile({
     locale,
     countryName(contributor.home_country_code),
   );
-  const storyCount = contributor.published_story_count;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
-      <ContributorHeader
-        contributor={contributor}
-        storyCount={storyCount}
-        from={from}
-      />
+    <ContributorProfileView
+      country={country}
+      slug={contributor.public_slug ?? slug}
+      locale={locale}
+      contributor={contributor}
+      from={from}
+      stories={stories}
+      cardPhotos={cardPhotos}
+      covers={bannerCovers(stories.map((story) => getCardCoverUrl(story)))}
+      showJourney={journey.length > 0}
+    />
+  );
+}
 
-      <ContributorProfileTabs
-        slug={contributor.public_slug ?? slug}
-        active="stories"
-        showJourney={journey.length > 0}
-        prefix={countryUrlPrefix(country)}
-      />
+/** The public fields of get_public_contributor() this page renders. */
+export type ProfileContributor = {
+  display_name: string;
+  avatar_emoji: string | null;
+  bio: string | null;
+  published_story_count: number;
+  regions: unknown;
+  trip_years: number[] | null;
+  tags: string[] | null;
+};
 
-      {contributor.bio ? (
-        // Plain text from the contributor, rendered as a React text node
-        // (never HTML, Engineering Rules 6-7). whitespace-pre-line keeps the
-        // line breaks they typed and collapses stray runs of spaces;
-        // break-words stops a long unbroken URL widening the phone layout.
-        <p
-          data-testid="contributor-bio"
-          className="mt-6 max-w-2xl whitespace-pre-line break-words text-foreground/70"
-        >
-          {contributor.bio}
-        </p>
-      ) : null}
+/**
+ * The profile itself, from data already read and already public. Split
+ * from the loader above so it renders without a database (the loader's
+ * tests, and dev-only layout checks with fictional fixtures).
+ */
+export function ContributorProfileView({
+  country,
+  slug,
+  locale,
+  contributor,
+  from,
+  stories,
+  cardPhotos,
+  covers,
+  showJourney,
+}: {
+  country: CountrySlug;
+  /** The contributor's public slug, for the Stories | Journey tabs. */
+  slug: string;
+  locale: Locale;
+  contributor: ProfileContributor;
+  from: string | null | undefined;
+  stories: readonly PublishedStoryCardRow[];
+  /** Per story, in the same order: its published photo URLs. */
+  cardPhotos: readonly (string[] | undefined)[];
+  /** Up to three public cover URLs for the banner (bannerCovers()). */
+  covers: readonly string[];
+  showJourney: boolean;
+}) {
+  const t = useTranslations("contributors");
+  const storyCount = contributor.published_story_count;
 
-      <dl className="mt-6 max-w-2xl space-y-2">
-        {/* Region names arrive from contributor_public_facts() as
-            {name, name_zh_cn} objects and are localized by
-            contributorRegionNames() above (see lib/i18n/vocab.ts); tags stay
-            as the database returned them -- they are the contributor's own
-            words. */}
-        <FactRow
-          label={t("workedIn")}
-          values={contributorRegionNames(contributor.regions, locale)}
+  // The facts row (contributor_public_facts(), Rules 10/12) stays the only
+  // source of WHICH places and topics show; the published cards only decide
+  // their order -- most frequent first -- so the cap below keeps the ones
+  // that describe this contributor best. Region names are localized
+  // (lib/i18n/vocab.ts); tags stay as stored, they are the contributor's
+  // own words.
+  const places = rankByFrequency(
+    contributorRegions(contributor.regions, locale),
+    (region) => region.key,
+    regionCounts(stories),
+  ).map((region) => region.label);
+  const topics = rankByFrequency(
+    contributor.tags ?? [],
+    (tag) => tag,
+    tagCounts(stories),
+  );
+  const basePath = `${countryUrlPrefix(country)}/stories`;
+  const [featured, ...rest] = stories;
+  const restPhotos = cardPhotos.slice(1);
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 pt-4 pb-12 sm:px-6 sm:pt-8 sm:pb-16">
+      <div className="mx-auto max-w-3xl">
+        <ProfileHero
+          displayName={contributor.display_name}
+          avatarEmoji={contributor.avatar_emoji}
+          from={from}
+          bio={contributor.bio}
+          covers={covers}
+          storyCount={storyCount}
+          placeCount={places.length}
+          tripYears={contributor.trip_years}
         />
-        <FactRow
-          label={t("years")}
-          values={(contributor.trip_years ?? []).map(String)}
-        />
-        <FactRow label={t("wroteAbout")} values={contributor.tags ?? []} />
-      </dl>
 
-      <div className="mt-10">
-        <h2 className="text-xl font-semibold tracking-tight">
-          {t("publishedStories")}
-        </h2>
-        {/* Small cards, two per row on a phone: the same compact grid as
-            the home page's and the Stories tab's small size. */}
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-          {stories.map((story, index) => (
-            <StoryCard
-              key={story.story_id}
-              story={story}
-              photos={cardPhotos[index]}
-              basePath={`${countryUrlPrefix(country)}/stories`}
-              size="small"
+        {places.length > 0 || topics.length > 0 ? (
+          <dl
+            style={{ "--i": 5 } as CSSProperties}
+            className="profile-rise mt-6 flex flex-col gap-4 px-1 sm:px-2"
+          >
+            <ProfileChips
+              label={t("workedIn")}
+              values={places}
+              shown={PLACES_SHOWN}
+              tone="place"
+              moreLabel={(count) => t("morePlacesLabel", { count })}
             />
+            <ProfileChips
+              label={t("wroteAbout")}
+              values={topics}
+              shown={TOPICS_SHOWN}
+              moreLabel={(count) => t("moreTopicsLabel", { count })}
+            />
+          </dl>
+        ) : null}
+      </div>
+
+      <section aria-labelledby="profile-stories" className="mt-10 sm:mt-14">
+        <ContributorProfileTabs
+          slug={slug}
+          active="stories"
+          showJourney={showJourney}
+          prefix={countryUrlPrefix(country)}
+        />
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <h2
+            id="profile-stories"
+            className="text-2xl leading-tight font-extrabold tracking-tight sm:text-3xl"
+          >
+            {t("publishedStories")}
+          </h2>
+          {/* Rule 17: these are one person's accounts, not advice. */}
+          <PersonalExperienceLabel countrySlug={country} />
+        </div>
+
+        {/* The newest story leads as a big pin across the row (photo-first);
+            the rest follow in the compact two-per-row grid the home page and
+            the Stories tab use. Each pin rises in as it scrolls into view
+            (profile-reveal; off under reduced motion). */}
+        <div className="mt-5 grid grid-flow-row-dense grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+          {featured ? (
+            <div className="profile-reveal col-span-2 sm:row-span-2">
+              <StoryCard
+                story={featured}
+                photos={cardPhotos[0]}
+                basePath={basePath}
+              />
+            </div>
+          ) : null}
+          {rest.map((story, index) => (
+            <div key={story.story_id} className="profile-reveal">
+              <StoryCard
+                story={story}
+                photos={restPhotos[index]}
+                basePath={basePath}
+                size="small"
+              />
+            </div>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

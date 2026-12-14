@@ -428,7 +428,6 @@
     "loadMore": "Load more contributors",
     "storyCount": "{count, plural, one {# story} other {# stories}}",
     "fromCountry": "from {country}",
-    "storyCountPublished": "{count, plural, one {# story} other {# stories}} published",
     "workedIn": "Worked in",
     "years": "Years",
     "wroteAbout": "Wrote about",
@@ -439,7 +438,16 @@
     "journeyMetaTitle": "{name}’s journey",
     "journeyMetaDescription": "The places {name} wrote about on their New Zealand working holiday, mapped. Open a place to read the story.",
     "journeyIntro": "The places {name} wrote about, in the order they travelled. Open a place to read that story.",
-    "journeyEmpty": "{name} hasn't added any places to a journey map yet."
+    "journeyEmpty": "{name} hasn't added any places to a journey map yet.",
+    "glanceLabel": "At a glance",
+    "statStories": "{count, plural, one {Story} other {Stories}}",
+    "statPlaces": "{count, plural, one {Place} other {Places}}",
+    "statYears": "{count, plural, one {Year} other {Years}}",
+    "moreChips": "+{count}",
+    "fewerChips": "Less",
+    "fewerChipsLabel": "Show fewer",
+    "morePlacesLabel": "{count, plural, one {Show # more place} other {Show # more places}}",
+    "moreTopicsLabel": "{count, plural, one {Show # more topic} other {Show # more topics}}"
   },
   "costs": {
     "metaTitle": "What a working holiday cost",

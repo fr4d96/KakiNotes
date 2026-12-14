@@ -90,19 +90,91 @@ describe("Contributor profile page", () => {
     }
   });
 
-  // Small cards, as on the home page and the Stories tab: two per row on a
-  // phone, the photo in the small card's 4:5 frame.
-  it("shows the published stories as small cards", async () => {
+  // The newest story leads as a big 4:3 pin across the row; the rest are
+  // the compact small cards (4:5), two per row on a phone.
+  it("leads with the newest story big and lists the rest as small cards", async () => {
     const { container } = render(
       await ContributorProfile({ country: "new-zealand", slug: "aiman-r" }),
     );
 
     const cards = [...container.querySelectorAll("article")];
     expect(cards).toHaveLength(2);
-    expect(cards[0].parentElement).toHaveClass("grid-cols-2");
-    for (const card of cards) {
-      expect(card.querySelector(".aspect-\\[4\\/5\\]")).not.toBeNull();
-    }
+    const grid = cards[0].parentElement!.parentElement!;
+    expect(grid).toHaveClass("grid-cols-2");
+    expect(cards[0].parentElement).toHaveClass("col-span-2");
+    expect(cards[0].querySelector(".aspect-\\[4\\/3\\]")).not.toBeNull();
+    expect(cards[1].querySelector(".aspect-\\[4\\/5\\]")).not.toBeNull();
+  });
+
+  // Rule 17: the stories here are personal accounts, labelled as such.
+  it("labels the stories as personal experience, not advice", async () => {
+    render(
+      await ContributorProfile({ country: "new-zealand", slug: "aiman-r" }),
+    );
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Published stories" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/not .*advice/i)).toBeInTheDocument();
+  });
+
+  it("shows name, a decorative cover banner and the glance strip", async () => {
+    const base = await getPublicContributorDeduped("aiman-r", "new-zealand");
+    vi.mocked(getPublicContributorDeduped).mockResolvedValueOnce({
+      ...base!,
+      trip_years: [2024, 2022],
+      regions: [{ name: "Otago", name_zh_cn: "奥塔哥" }],
+    });
+    render(
+      await ContributorProfile({ country: "new-zealand", slug: "aiman-r" }),
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Aiman R." }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("profile-banner")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    const glance = document.querySelector('dl[aria-label="At a glance"]')!;
+    expect(glance).not.toBeNull();
+    expect(glance).toHaveTextContent("Stories");
+    expect(glance).toHaveTextContent("Place1");
+    expect(glance).toHaveTextContent("Years2022–24");
+  });
+
+  // The fix this redesign exists for: a contributor with many stories used
+  // to get every distinct tag as a chip. Now six show, most used first, and
+  // the rest wait behind a "+N" pill (a native <details>).
+  it("caps the topic chips, most frequent first, with a +N pill", async () => {
+    const base = await getPublicContributorDeduped("aiman-r", "new-zealand");
+    const tags = Array.from(
+      { length: 20 },
+      (_, i) => `Topic ${String(i).padStart(2, "0")}`,
+    );
+    vi.mocked(getPublicContributorDeduped).mockResolvedValueOnce({
+      ...base!,
+      tags,
+    });
+    const stories = await listContributorPublishedStories("c-1");
+    vi.mocked(listContributorPublishedStories).mockResolvedValueOnce(
+      stories.map((story) => ({ ...story, tags: ["Topic 19"] })),
+    );
+    render(
+      await ContributorProfile({ country: "new-zealand", slug: "aiman-r" }),
+    );
+
+    const row = screen.getByText("Wrote about").closest("div")!;
+    const chips = [...row.querySelectorAll("ul > li")].filter(
+      (li) => !li.querySelector("details"),
+    );
+    expect(chips).toHaveLength(20);
+    // Topic 19 is on both stories, so it leads; the rest keep A-Z order.
+    expect(chips[0]).toHaveTextContent("Topic 19");
+    expect(chips[1]).toHaveTextContent("Topic 00");
+    const visible = chips.filter((li) => !li.classList.contains("hidden"));
+    expect(visible).toHaveLength(6);
+    const pill = row.querySelector("details > summary")!;
+    expect(pill).toHaveTextContent("+14");
+    expect(pill).toHaveTextContent("Show 14 more topics");
   });
 
   // Each country is its own catalogue (Rule 10/12): a China profile asks

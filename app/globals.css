@@ -2070,3 +2070,70 @@ html:root dialog[data-sheet] {
     box-shadow: var(--elevation-5);
   }
 }
+
+/* ------------------------------------------------------------------------
+ * Contributor profile (app/(public)/_shared/contributor-profile.tsx,
+ * components/contributor/profile-hero.tsx and profile-chips.tsx).
+ *
+ * One authored entrance: the banner's cover tiles settle in out of a soft
+ * blur, the avatar springs up on the sheets' curve, then the words rise on
+ * one short stagger (--i set inline). Story pins further down rise in as
+ * they scroll into view, on a scroll-driven timeline where the browser has
+ * one (Safari 26, Chrome 115+); elsewhere they are simply there. Folded
+ * chips fade in when their "+N" pill opens.
+ *
+ * Every rule is gated on prefers-reduced-motion: no-preference, so under
+ * reduced motion nothing here exists and every element renders in place.
+ * The default state is always visible: `both` only holds the first
+ * keyframe while an animation is actually running. Transform, opacity and
+ * filter only.
+ * ---------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .profile-banner-tile {
+    animation: profile-settle 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 90ms);
+  }
+  .profile-pop {
+    animation: profile-pop 0.62s cubic-bezier(0.34, 1.56, 0.64, 1) 0.16s both;
+  }
+  .profile-rise {
+    animation: profile-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(0.2s + var(--i, 0) * 60ms);
+  }
+  .profile-chip-in {
+    animation: profile-rise 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 25ms);
+  }
+  @supports (animation-timeline: view()) {
+    .profile-reveal {
+      animation: profile-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+  }
+}
+@keyframes profile-settle {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+    filter: blur(8px);
+  }
+}
+@keyframes profile-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.6);
+  }
+}
+@keyframes profile-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes profile-reveal {
+  from {
+    opacity: 0.35;
+    transform: translateY(28px) scale(0.97);
+  }
+}
