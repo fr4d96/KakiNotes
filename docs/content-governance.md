@@ -251,7 +251,6 @@ This supersedes the "approve before publish" model described in the rest of this
 - Known limitation: a taken-down story's Supabase-backed photos keep their public-bucket object
   (same as `archive_story` today). The pages and the Drive proxy stop serving them.
 
-
 - A moderator's decision is binary at the revision level: approve or reject with a reason. Moderators
   do not silently edit contributor content to make it publishable; if changes are needed, the revision
   is rejected with a reason and returned to the contributor/editor.

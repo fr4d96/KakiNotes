@@ -3,6 +3,28 @@
 ## [4.18.4](https://github.com/fr4d96/KakiNotes/compare/v4.18.3...v4.18.4) (2026-12-14)
 
 
+### Stories go live as soon as you publish them
+
+#### For contributors
+
+- **No more waiting for approval.** When you choose "Everyone" and press Publish, your story is live straight away. The button now says "Publish" instead of "Submit for review".
+- **Edits go live straight away too.** Publishing a change to a story that's already up replaces the public version right away.
+- **Stories prepared by an editor** go live as soon as you approve them, or as soon as the editor records your permission.
+- **If a moderator takes your story down,** you get a notification with their reason. The story goes back to My Stories, where you can fix it and publish it again.
+- The same checks still apply before anything goes live: your permission to publish, some written text, and photos with their location and camera details removed.
+
+#### For moderators
+
+- **You review after publishing, not before.** Every new story or edit sends you a "New story published — review it" notification and appears in the new **Published** section.
+- **Two choices for each one:** "Looks fine — keep it", or "Take down…" with a reason the contributor will see.
+- The old review list is now called **Queue**. It only fills up in the rare case that a story couldn't publish automatically, and you can still publish those by hand.
+
+#### Wording
+
+- The About page, Terms, Community Guidelines and the publishing screens now describe the new process, in English and Chinese.
+
+
+
 ### Features
 
 * **moderation:** publish stories on submit, review afterwards ([0a3c75e](https://github.com/fr4d96/KakiNotes/commit/0a3c75e8b5d278f7cd129b3e7ac4109f05fa708b))
