@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.18.4](https://github.com/fr4d96/KakiNotes/compare/v4.18.3...v4.18.4) (2026-12-14)
+
+
+### Features
+
+* **moderation:** publish stories on submit, review afterwards ([0a3c75e](https://github.com/fr4d96/KakiNotes/commit/0a3c75e8b5d278f7cd129b3e7ac4109f05fa708b))
+
+
+### Miscellaneous Chores
+
+* release 4.18.4 ([da81b9e](https://github.com/fr4d96/KakiNotes/commit/da81b9e76ced5453dad7d7888062fe0ed65554f0))
+
 ## [4.18.3](https://github.com/fr4d96/KakiNotes/compare/v4.18.2...v4.18.3) (2026-12-14)
 
 
