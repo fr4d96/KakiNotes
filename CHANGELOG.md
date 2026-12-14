@@ -1,5 +1,41 @@
 # Changelog
 
+## [4.18.2](https://github.com/fr4d96/KakiNotes/compare/v4.18.1...v4.18.2) (2026-12-14)
+
+
+### Trips as a timeline, and a fresh profile page
+
+#### Trips
+
+- **Trips is now a timeline.** Each trip shows its stories in the order they happened, with their dates, places and a small photo, and the whole trip's dates and length at the top.
+- **A long list of trips stays short.** Only one trip is open at a time (the newest to start with); the others are compact rows you tap to open. Year buttons (All, 2026, 2025, …) let you show one year at a time, and search still looks through every year.
+- **Trip photos load much faster.** Covers are now fetched together in one go and downloaded at a small, card-sized version instead of the full photo. Story covers in My Stories load faster too.
+- **The journey map is gone.** Trips no longer has a map for pinning stories; old journey links now open Trips instead.
+
+#### Contributor profiles
+
+- **A fresh profile page.** A photo banner from your own stories, your avatar, name and bio, and a short row of stats (stories, places, years). Your newest story leads as a big card, with the rest below.
+- **No more wall of tags.** A profile shows its 6 most-used topics and 4 most-used places; the rest sit behind a "+N" button.
+- **Gentle animations** as the page opens and as you scroll. They switch off if your phone's Reduce Motion setting is on.
+- The Journey tab on a profile uses the same new header.
+
+#### Look and feel
+
+- The page title in the top bar (for example "Trips") and the Kakinotes wordmark now use the app's rounded Fredoka font, like the rest of the headings.
+
+
+### Features
+
+* **profile:** give the Journey tab the same hero as the profile ([bde56bd](https://github.com/fr4d96/KakiNotes/commit/bde56bda93e467c5c741962e1c0721c52482c37b))
+* **profile:** redesign the contributor profile and cap its tags ([8b3bb8b](https://github.com/fr4d96/KakiNotes/commit/8b3bb8b347aecf23386dc6eecd0615b305f64011))
+* **trips:** show trips as a timeline, load their photos fast, drop the journey map ([193bc83](https://github.com/fr4d96/KakiNotes/commit/193bc83b4b32efd75e5a6a670c76431091ef0eed))
+
+
+### Bug Fixes
+
+* **header:** render the phone bar page title in Fredoka ([2b47d61](https://github.com/fr4d96/KakiNotes/commit/2b47d61a1ffc0bc0c21e74cc2361fa5326d0e04c))
+* **header:** set the Kakinotes wordmark in Fredoka ([cc2cdce](https://github.com/fr4d96/KakiNotes/commit/cc2cdce6c62ee81baed0938a714a37d281d9e8b3))
+
 ## [4.18.1](https://github.com/fr4d96/KakiNotes/compare/v4.18.0...v4.18.1) (2026-12-13)
 
 
