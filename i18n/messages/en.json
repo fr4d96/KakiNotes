@@ -1243,7 +1243,8 @@
         "over": "Moved to position {position} of {total}.",
         "dropped": "Dropped in position {position}.",
         "cancelled": "Move cancelled. The photo is back where it was."
-      }
+      },
+      "dropzoneLimitsUnlimited": "{mb} MB each"
     },
     "toolbar": {
       "formattingLabel": "Text formatting",
@@ -1491,7 +1492,8 @@
     "pageLabelSelected": "Page {page}, selected",
     "pageLabelDisabled": "Page {page}, limit of {max} pages reached",
     "pageNumber": "Page {page}",
-    "altTextLabel": "Alt text for page {page} (required)"
+    "altTextLabel": "Alt text for page {page} (required)",
+    "selectedCount": "{selected} selected"
   },
   "editStory": {
     "notEditableTitle": "Not editable right now",
@@ -1565,7 +1567,10 @@
     "journeyStoryNotFound": "That story wasn't found, or it isn't yours.",
     "journeyNotPublished": "Only published stories can be pinned on your journey map.",
     "journeyNotNewZealand": "This story's country doesn't have a journey map yet.",
-    "journeyBadPlace": "Give this place a name and choose a spot inside the story's country."
+    "journeyBadPlace": "Give this place a name and choose a spot inside the story's country.",
+    "storyLimitReached": "You've reached the free limit of {limit} stories. Pro accounts can add more. Pro isn't available to buy yet.",
+    "imageLimitReached": "You've reached the free limit of {limit} images for this story. Pro accounts can add more. Pro isn't available to buy yet.",
+    "proRequired": "That's a Pro feature. Pro isn't available to buy yet."
   },
   "takedown": {
     "alreadyDown": "This story has already been taken down.",
@@ -1980,6 +1985,35 @@
       "rateLimited": "Too many wrong passwords. Try again in about {minutes, plural, one {# minute} other {# minutes}}.",
       "notConfigured": "Bug Lists isn't set up yet.",
       "loadFailed": "We couldn't load the bug list. Please try again."
+    }
+  },
+  "plans": {
+    "free": "Free",
+    "pro": "Pro",
+    "proBadge": "Pro",
+    "proBadgeLabel": "Pro contributor",
+    "storiesCounter": "{owned} of {limit} stories",
+    "storyLimitNear": "Pro accounts can add more. Pro isn't available to buy yet.",
+    "storyLimitReachedTitle": "You've reached the free limit of {limit} stories",
+    "storyLimitReachedBody": "Pro accounts can add more. Pro isn't available to buy yet.",
+    "imageCount": "{count, plural, one {# image} other {# images}}",
+    "stats": {
+      "totalViews": "Views across all your stories",
+      "totalViewsValue": "{count, plural, one {# view} other {# views}}",
+      "proNote": "Views for each story are a Pro feature. Pro isn't available to buy yet.",
+      "storyViews": "{total, plural, one {# view} other {# views}} · {recent} in the last {days} days",
+      "sparklineLabel": "Views per day over the last {days} days: {total} in total"
+    },
+    "settings": {
+      "title": "Your plan",
+      "freeLabel": "Free",
+      "proLabel": "Pro",
+      "proUntil": "Pro until {date}",
+      "freeLimits": "The free plan includes up to {stories} stories, up to {images} images per story, and the total number of views across your stories.",
+      "proIncludes": "Pro includes unlimited stories and images, and views for each story.",
+      "staff": "Your staff role has no story or image limits.",
+      "usage": "You have {owned} of {limit} stories.",
+      "notForSale": "Pro isn't available to buy yet."
     }
   }
 }

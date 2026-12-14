@@ -3,6 +3,7 @@ import type {
   PdfPageRenderError,
 } from "@/lib/story/pdf-import";
 import type { PdfPageAttachError } from "@/lib/story/pdf-page-attachment";
+import { MAX_IMAGES_PER_REVISION } from "@/lib/story/image-validation";
 
 /**
  * Shared error -> editor-facing copy mapping for both Phase A
@@ -41,10 +42,16 @@ export function pdfImportErrorMessage(
 
 /** Phase B's own attach-step errors (lib/story/pdf-page-attachment.ts),
  * layered on top of the render errors above. */
-export function pdfPageAttachErrorMessage(error: PdfPageAttachError): string {
+export function pdfPageAttachErrorMessage(
+  error: PdfPageAttachError,
+  /** The caller's image limit; null = unlimited. Defaults to the free cap. */
+  imageLimit: number | null = MAX_IMAGES_PER_REVISION,
+): string {
   switch (error) {
     case "too_many_pages_selected":
-      return "Select at most 12 pages to attach.";
+      return imageLimit === null
+        ? "Select at least one page to attach."
+        : `Select at most ${imageLimit} pages to attach.`;
     case "capacity_exceeded":
       return "This draft already has too many images attached to add these pages.";
     case "unauthorized":

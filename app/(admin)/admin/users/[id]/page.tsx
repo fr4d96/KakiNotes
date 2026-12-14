@@ -2,14 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-current-user";
-import { countAdmins, getUserAccountDetail } from "@/lib/admin/user-accounts";
+import {
+  countAdmins,
+  getUserAccountDetail,
+  getUserPlanRow,
+  type UserPlanRow,
+} from "@/lib/admin/user-accounts";
 import {
   buildRoleOptions,
   formatSignIn,
   parseActivity,
   ROLE_LABELS,
 } from "@/lib/admin/role-changes";
+import { proHasEnded } from "@/lib/plans/limits";
 import { RoleForm } from "./role-form";
+import { PlanForm } from "./plan-form";
 
 export const metadata: Metadata = {
   title: "Account detail",
@@ -63,6 +70,24 @@ export default async function AdminUserDetailPage({
   // The acting admin's own id, re-derived server-side from the session --
   // never taken from the page/props -- so the self-demotion mirror cannot
   // be steered by a crafted request (Engineering Rule 2).
+  // The stored plan row; a failure (e.g. migration not applied yet) just
+  // shows "unknown" rather than breaking the whole account page.
+  let planRow: UserPlanRow | null = null;
+  let planKnown = true;
+  try {
+    planRow = await getUserPlanRow(detail.user_id);
+  } catch {
+    planKnown = false;
+  }
+  const proEnded = planRow?.plan === "pro" && proHasEnded(planRow.pro_until);
+  const planLabel = !planKnown
+    ? "Unknown"
+    : planRow?.plan === "pro" && !proEnded
+      ? `Pro${planRow.pro_until ? `, until ${new Date(planRow.pro_until).toLocaleDateString("en-NZ")}` : ", no end date"}`
+      : proEnded
+        ? "Free (Pro ended)"
+        : "Free";
+
   const viewerUserId = (await getCurrentUser())?.id ?? "";
 
   const roleOptions = buildRoleOptions({
@@ -96,6 +121,7 @@ export default async function AdminUserDetailPage({
             label="Role"
             value={detail.role ? ROLE_LABELS[detail.role] : "No role"}
           />
+          <Field label="Plan" value={planLabel} />
           <Field
             label="Signed up"
             value={new Date(detail.created_at).toLocaleString("en-NZ")}
@@ -131,6 +157,33 @@ export default async function AdminUserDetailPage({
           server-side and refuses any change that would leave no admins.
         </p>
         <RoleForm userId={detail.user_id} options={roleOptions} />
+      </section>
+
+      <section className="mt-6 rounded-md border border-border-subtle p-4 sm:p-6">
+        <h2 className="text-lg font-medium">Plan</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Free allows 20 stories and 12 images per story; Pro has no limits and
+          shows per-story views. Changes go through{" "}
+          <code>admin_set_user_plan()</code>, which re-checks your admin status
+          server-side. Switching to Free deletes nothing: existing stories and
+          images stay, only new ones are refused.
+        </p>
+        {planKnown ? (
+          <PlanForm
+            userId={detail.user_id}
+            currentPlan={planRow?.plan === "pro" && !proEnded ? "pro" : "free"}
+            currentUntilDate={
+              planRow?.plan === "pro" && planRow.pro_until && !proEnded
+                ? planRow.pro_until.slice(0, 10)
+                : ""
+            }
+          />
+        ) : (
+          <p className="mt-4 text-sm text-muted-foreground">
+            The plan could not be read. It may not be set up in this database
+            yet.
+          </p>
+        )}
       </section>
 
       <section className="mt-6 rounded-md border border-border-subtle p-4 sm:p-6">

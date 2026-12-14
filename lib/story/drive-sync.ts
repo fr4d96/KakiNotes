@@ -114,8 +114,13 @@ export async function reserveDriveMediaSlot(
     p_revision_id: revisionId,
     p_source_mime_type: sourceMimeType,
   });
-  if (error || !data || data.length === 0) {
-    throw new Error(error?.message ?? "Failed to reserve a Drive upload slot");
+  if (error) {
+    // Keep the SQLSTATE (e.g. WHV21, the plan image limit) on the thrown
+    // error so callers can map it (lib/plans/errors.ts) without parsing text.
+    throw Object.assign(new Error(error.message), { code: error.code });
+  }
+  if (!data || data.length === 0) {
+    throw new Error("Failed to reserve a Drive upload slot");
   }
   return data[0].media_id;
 }

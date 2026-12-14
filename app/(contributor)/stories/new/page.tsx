@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import { COUNTRY_COOKIE, newStoryCountry } from "@/lib/story/countries";
+import { getMyPlan } from "@/lib/plans/get-my-plan";
+import { storyLimitState } from "@/lib/plans/limits";
 import { StartNewStory } from "./start-new-story";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,5 +31,12 @@ export default async function NewStoryPage({
     country,
     (await cookies()).get(COUNTRY_COOKIE)?.value,
   );
-  return <StartNewStory defaultCountrySlug={defaultCountrySlug} />;
+  // Messaging only: the database refuses a 21st story whatever this says.
+  const limitState = storyLimitState(await getMyPlan());
+  return (
+    <StartNewStory
+      defaultCountrySlug={defaultCountrySlug}
+      limitState={limitState}
+    />
+  );
 }

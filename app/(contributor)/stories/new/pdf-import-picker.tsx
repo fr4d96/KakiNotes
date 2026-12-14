@@ -29,6 +29,7 @@ const MAX_MB = Math.round(MAX_PDF_IMPORT_INPUT_BYTES / (1024 * 1024));
  */
 export function PdfImportPicker({
   countrySlug,
+  imageLimit = MAX_IMAGES_PER_REVISION,
 }: {
   /**
    * The country this draft will be created in -- resolved by the parent
@@ -38,6 +39,12 @@ export function PdfImportPicker({
    * regardless (Engineering Rule 2).
    */
   countrySlug: string;
+  /**
+   * How many pages the viewer's plan lets them attach (get_my_plan()'s
+   * images_per_story_limit); null = unlimited. Omitted = the free cap.
+   * Messaging only -- the server re-checks, and the database enforces.
+   */
+  imageLimit?: number | null;
 }) {
   const t = useTranslations("pdfImport");
   const router = useRouter();
@@ -52,7 +59,8 @@ export function PdfImportPicker({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const limitReached = selectedPages.length >= MAX_IMAGES_PER_REVISION;
+  const limitReached =
+    imageLimit !== null && selectedPages.length >= imageLimit;
   const allAltTextFilled = selectedPages.every(
     (p) => (altText[p] ?? "").trim().length > 0,
   );
@@ -130,7 +138,7 @@ export function PdfImportPicker({
       if (prev.includes(pageNumber)) {
         return prev.filter((p) => p !== pageNumber);
       }
-      if (prev.length >= MAX_IMAGES_PER_REVISION) return prev;
+      if (imageLimit !== null && prev.length >= imageLimit) return prev;
       return [...prev, pageNumber];
     });
   }
@@ -251,10 +259,12 @@ export function PdfImportPicker({
               aria-live="polite"
               className={`text-sm ${limitReached ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}
             >
-              {t("selectedOf", {
-                selected: selectedPages.length,
-                max: MAX_IMAGES_PER_REVISION,
-              })}
+              {imageLimit === null
+                ? t("selectedCount", { selected: selectedPages.length })
+                : t("selectedOf", {
+                    selected: selectedPages.length,
+                    max: imageLimit,
+                  })}
               {limitReached ? t("limitReached") : ""}
             </p>
           </div>
@@ -274,7 +284,7 @@ export function PdfImportPicker({
                       disabled
                         ? t("pageLabelDisabled", {
                             page: page.pageNumber,
-                            max: MAX_IMAGES_PER_REVISION,
+                            max: imageLimit ?? 0,
                           })
                         : selected
                           ? t("pageLabelSelected", { page: page.pageNumber })
@@ -282,7 +292,7 @@ export function PdfImportPicker({
                     }
                     title={
                       disabled
-                        ? `Limit of ${MAX_IMAGES_PER_REVISION} pages reached`
+                        ? `Limit of ${imageLimit} pages reached`
                         : undefined
                     }
                     className={`relative aspect-[3/4] w-full overflow-hidden rounded-md border-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 ${

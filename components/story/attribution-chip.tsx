@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ContributorAvatar } from "@/components/contributor/contributor-avatar";
+import { ProBadge } from "@/components/plans/pro-badge";
 import { MapPinIcon, TripYearIcon } from "@/components/icons";
 
 /**
@@ -19,6 +20,7 @@ export function AttributionChip({
   avatarEmoji = null,
   tripYear,
   destination,
+  isPro = false,
 }: {
   name: string;
   contributorSlug?: string | null;
@@ -27,6 +29,8 @@ export function AttributionChip({
   avatarEmoji?: string | null;
   tripYear?: number | null;
   destination?: string | null;
+  /** Pro badge beside the name; only ever passed for a named, public contributor. */
+  isPro?: boolean;
 }) {
   const nameNode = contributorSlug ? (
     <Link
@@ -67,6 +71,7 @@ export function AttributionChip({
       )}
       <span>
         {nameNode}
+        {isPro ? <ProBadge className="ml-1.5" /> : null}
         {destination || tripYear ? (
           <span className="flex items-center gap-2.5 text-xs text-foreground/60">
             {destination ? (

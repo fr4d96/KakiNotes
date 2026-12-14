@@ -104,6 +104,11 @@ export type StoryEditFormProps = {
   /** The revision's saved per-category expense breakdown, if any. */
   initialExpenses: RevisionExpenseSelection[];
   initialMedia: RevisionMediaItem[];
+  /**
+   * The viewer's plan image limit for this story (null = unlimited);
+   * omitted = the free cap. Passed to the upload panel for messaging only.
+   */
+  imageLimit?: number | null;
   /** Every active region, across every country -- filtered to the selected country client-side (see `countries` below). */
   regions: ActiveRegion[];
   /** Every active destination, across every country -- filtered alongside `regions`. */
@@ -371,6 +376,7 @@ export function StoryEditForm({
   initialTags,
   initialExpenses,
   initialMedia,
+  imageLimit,
   regions,
   destinations,
   countryName,
@@ -1499,6 +1505,7 @@ export function StoryEditForm({
                   onVersionBumped={bumpVersion}
                   inlineMediaIds={inlineMediaIds}
                   onMediaDetached={handleMediaDetached}
+                  imageLimit={imageLimit}
                 />
               </div>
             </div>

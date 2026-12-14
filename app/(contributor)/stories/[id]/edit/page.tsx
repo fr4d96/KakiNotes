@@ -20,6 +20,7 @@ import { revisionCurrency } from "@/lib/story/currency";
 import { DEFAULT_COUNTRY_SLUG } from "@/lib/story/countries";
 import { ReopenForEditingButton } from "@/components/story/reopen-for-editing-button";
 import { normalizeStoryContentJson } from "@/lib/story/legacy-content";
+import { getMyPlan } from "@/lib/plans/get-my-plan";
 import { STORY_STEPS, type StoryStepId } from "@/lib/story/steps";
 
 export async function generateMetadata({
@@ -141,6 +142,7 @@ export default async function EditStoryPage({
     expenseCategories,
     countries,
     countrySlug,
+    plan,
   ] = await Promise.all([
     getRevisionSelections(draft.revision_id),
     getStoryPreview(id),
@@ -151,6 +153,7 @@ export default async function EditStoryPage({
     listActiveExpenseCategories(),
     listActiveCountries(),
     countrySlugPromise,
+    getMyPlan(),
   ]);
 
   const parsedContent = normalizeStoryContentJson(draft.content_json);
@@ -172,6 +175,7 @@ export default async function EditStoryPage({
       initialTags={selections.tags}
       initialExpenses={selections.expenses}
       initialMedia={preview?.media ?? []}
+      imageLimit={plan.imagesPerStoryLimit}
       regions={regions}
       destinations={destinations}
       countries={countries}

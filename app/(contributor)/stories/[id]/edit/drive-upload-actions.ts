@@ -13,6 +13,7 @@ import {
 import { DriveConnectionError } from "@/lib/drive/drive-client";
 import { storyVersionForMedia } from "@/lib/story/mutations";
 import { getErrorMessage } from "@/lib/errors";
+import { planErrorMessage } from "@/lib/plans/errors";
 
 /**
  * Drive-mode siblings of app/(contributor)/stories/[id]/edit/upload-
@@ -80,6 +81,10 @@ export async function beginDriveMediaUploadAction(
     if (error instanceof DriveConnectionError) {
       return { error: tErr("driveDisconnected"), code: "drive_disconnected" };
     }
+    const planMessage = planErrorMessage(error, (key, values) =>
+      tErr(key, values),
+    );
+    if (planMessage) return { error: planMessage };
     return { error: getErrorMessage(error, tErr("reserveUploadFailed")) };
   }
 }

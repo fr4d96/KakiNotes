@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { isLocale } from "@/i18n/locales";
+import { getCurrentUser } from "@/lib/auth/get-current-user";
+import { getMyPlan } from "@/lib/plans/get-my-plan";
 import { SettingsView } from "./settings-view";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,5 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function SettingsPage() {
   const locale = await getLocale();
-  return <SettingsView locale={isLocale(locale) ? locale : "en"} />;
+  // Signed-out readers have no plan to show; the section is simply absent.
+  const plan = (await getCurrentUser()) ? await getMyPlan() : null;
+  return <SettingsView locale={isLocale(locale) ? locale : "en"} plan={plan} />;
 }

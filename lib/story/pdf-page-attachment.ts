@@ -121,12 +121,24 @@ export async function attachPdfPagesToRevision(params: {
   /** Follow get_story_media_upload_mode() (contributor self-service only).
    * Defaults to false: Supabase, whatever the caller's Drive state. */
   allowDrive?: boolean;
+  /**
+   * The caller's plan image limit (get_my_plan().images_per_story_limit):
+   * a number, or null for unlimited (Pro, staff). Omitted = the free cap
+   * (MAX_IMAGES_PER_REVISION), the safe default. UI/early-exit only:
+   * begin_story_media_upload / begin_drive_media_upload enforce the real
+   * limit (WHV21).
+   */
+  imageLimit?: number | null;
 }): Promise<PdfPageAttachResult> {
   const { bytes, pageNumbers, storyId, revisionId } = params;
+  const imageLimit =
+    params.imageLimit === undefined
+      ? MAX_IMAGES_PER_REVISION
+      : params.imageLimit;
 
   if (
     pageNumbers.length === 0 ||
-    pageNumbers.length > MAX_IMAGES_PER_REVISION
+    (imageLimit !== null && pageNumbers.length > imageLimit)
   ) {
     return { ok: false, error: "too_many_pages_selected" };
   }
@@ -148,7 +160,10 @@ export async function attachPdfPagesToRevision(params: {
   if (!existing) {
     return { ok: false, error: "unauthorized" };
   }
-  if (existing.media.length + pageNumbers.length > MAX_IMAGES_PER_REVISION) {
+  if (
+    imageLimit !== null &&
+    existing.media.length + pageNumbers.length > imageLimit
+  ) {
     return { ok: false, error: "capacity_exceeded" };
   }
 

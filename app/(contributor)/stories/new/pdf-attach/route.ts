@@ -4,7 +4,7 @@ import { createDraftSchema, countrySlugSchema } from "@/lib/validation/story";
 import { DEFAULT_COUNTRY_SLUG } from "@/lib/story/countries";
 import {
   pdfImportFileSchema,
-  pdfImportPageNumbersSchema,
+  pdfImportPageNumbersSchemaFor,
   pdfImportAltTextSchema,
 } from "@/lib/validation/pdf-import";
 import { attachPdfPagesToRevision } from "@/lib/story/pdf-page-attachment";
@@ -17,6 +17,9 @@ import {
 } from "@/lib/story/mutations";
 import { getStoryPreview } from "@/lib/story/contributor-queries";
 import { getErrorMessage } from "@/lib/errors";
+import { getMyPlan } from "@/lib/plans/get-my-plan";
+import { isStoryLimitError } from "@/lib/plans/errors";
+import { FREE_STORY_LIMIT } from "@/lib/plans/constants";
 import { logAppEvent } from "@/lib/log";
 
 // Node runtime (not Edge): same reasoning as pdf-preview/route.ts and
@@ -104,8 +107,13 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
   }
-  const pageNumbersParsed =
-    pdfImportPageNumbersSchema.safeParse(pageNumbersRaw);
+  // The viewer's own plan decides how many pages may be attached (null =
+  // unlimited). Messaging/early exit only: the database refuses the
+  // over-limit upload itself.
+  const plan = await getMyPlan();
+  const pageNumbersParsed = pdfImportPageNumbersSchemaFor(
+    plan.imagesPerStoryLimit,
+  ).safeParse(pageNumbersRaw);
   if (!pageNumbersParsed.success) {
     return NextResponse.json(
       {
@@ -164,6 +172,14 @@ export async function POST(request: NextRequest) {
     storyId = created.story_id;
     revisionId = created.revision_id;
   } catch (error) {
+    if (isStoryLimitError(error)) {
+      return NextResponse.json(
+        {
+          error: `You've reached the free limit of ${FREE_STORY_LIMIT} stories. Pro accounts can add more. Pro isn't available to buy yet.`,
+        },
+        { status: 400 },
+      );
+    }
     return NextResponse.json(
       { error: getErrorMessage(error, "Could not create your story.") },
       { status: 400 },
@@ -182,10 +198,17 @@ export async function POST(request: NextRequest) {
     // never Supabase storage (docs/google-drive-integration.md, "Mandatory
     // Drive connection"). The server decides; see attachPdfPagesToRevision.
     allowDrive: true,
+    imageLimit: plan.imagesPerStoryLimit,
   });
   if (!attachResult.ok) {
     return NextResponse.json(
-      { error: pdfPageAttachErrorMessage(attachResult.error), storyId },
+      {
+        error: pdfPageAttachErrorMessage(
+          attachResult.error,
+          plan.imagesPerStoryLimit,
+        ),
+        storyId,
+      },
       { status: 400 },
     );
   }

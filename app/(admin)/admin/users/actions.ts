@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentUserRole, resolveStaffAccess } from "@/lib/auth/roles";
 import { getCurrentUser } from "@/lib/auth/get-current-user";
-import { setUserRoleSchema } from "@/lib/validation/admin";
-import { setUserRole } from "@/lib/admin/user-accounts";
+import { setUserPlanSchema, setUserRoleSchema } from "@/lib/validation/admin";
+import { setUserPlan, setUserRole } from "@/lib/admin/user-accounts";
 import { isLastAdminError, ROLE_LABELS } from "@/lib/admin/role-changes";
 import { logStaffAction } from "@/lib/log";
 import { getErrorMessage } from "@/lib/errors";
@@ -73,4 +73,62 @@ export async function setUserRoleAction(
   revalidatePath("/admin/users");
   revalidatePath(`/admin/users/${parsed.data.userId}`);
   return { success: `Role changed to ${ROLE_LABELS[parsed.data.role]}.` };
+}
+
+export type SetUserPlanActionState = { error?: string; success?: string };
+
+/**
+ * Sets an account's plan (Free / Pro, optional end date). Same shape as
+ * setUserRoleAction: re-checks admin here, validates with Zod, then calls
+ * admin_set_user_plan(), which re-checks admin in the database and is the
+ * actual authority. Nothing from the form is trusted as a limit or a role.
+ */
+export async function setUserPlanAction(
+  _prevState: SetUserPlanActionState,
+  formData: FormData,
+): Promise<SetUserPlanActionState> {
+  const role = await getCurrentUserRole();
+  if (!resolveStaffAccess(role, ["admin"]).ok) {
+    return { error: "Only an admin can change user plans." };
+  }
+
+  const parsed = setUserPlanSchema.safeParse({
+    userId: formData.get("userId"),
+    plan: formData.get("plan"),
+    proUntil: formData.get("proUntil"),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
+  }
+
+  const actorId = (await getCurrentUser())?.id ?? null;
+
+  try {
+    await setUserPlan(parsed.data);
+  } catch (error) {
+    logStaffAction({
+      actor: actorId,
+      action: "admin.set_user_plan",
+      target: parsed.data.userId,
+      outcome: "error",
+    });
+    return { error: getErrorMessage(error, "Could not change this plan.") };
+  }
+
+  logStaffAction({
+    actor: actorId,
+    action: "admin.set_user_plan",
+    target: parsed.data.userId,
+    outcome: "success",
+    detail: parsed.data.plan,
+  });
+
+  revalidatePath("/admin/users");
+  revalidatePath(`/admin/users/${parsed.data.userId}`);
+  return {
+    success:
+      parsed.data.plan === "pro"
+        ? "Plan set to Pro."
+        : "Plan set to Free. Nothing the account owns was deleted.",
+  };
 }

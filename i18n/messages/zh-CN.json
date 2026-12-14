@@ -1243,7 +1243,8 @@
         "over": "移到第 {position} 个位置，共 {total} 个。",
         "dropped": "已放到第 {position} 个位置。",
         "cancelled": "已取消移动，照片回到原来的位置。"
-      }
+      },
+      "dropzoneLimitsUnlimited": "每张 {mb} MB"
     },
     "toolbar": {
       "formattingLabel": "文字格式",
@@ -1491,7 +1492,8 @@
     "pageLabelSelected": "第 {page} 页，已选择",
     "pageLabelDisabled": "第 {page} 页，已达 {max} 页上限",
     "pageNumber": "第 {page} 页",
-    "altTextLabel": "第 {page} 页的替代文字（必填）"
+    "altTextLabel": "第 {page} 页的替代文字（必填）",
+    "selectedCount": "已选择 {selected}"
   },
   "editStory": {
     "notEditableTitle": "目前无法编辑",
@@ -1565,7 +1567,10 @@
     "journeyStoryNotFound": "找不到这个故事，或它不属于你。",
     "journeyNotPublished": "只有已发布的故事才能固定到旅程地图上。",
     "journeyNotNewZealand": "这篇故事所在的国家还没有旅程地图。",
-    "journeyBadPlace": "请为这个地点填写名称，并在故事所在国家境内选择位置。"
+    "journeyBadPlace": "请为这个地点填写名称，并在故事所在国家境内选择位置。",
+    "storyLimitReached": "你已达到免费版 {limit} 个故事的上限。Pro 账户可以添加更多故事。Pro 暂时还不能购买。",
+    "imageLimitReached": "这个故事已达到免费版 {limit} 张图片的上限。Pro 账户可以添加更多图片。Pro 暂时还不能购买。",
+    "proRequired": "这是 Pro 功能。Pro 暂时还不能购买。"
   },
   "takedown": {
     "alreadyDown": "这篇故事已经被撤下了。",
@@ -1980,6 +1985,35 @@
       "rateLimited": "密码错误次数过多。请在约 {minutes, plural, other {# 分钟}} 后再试。",
       "notConfigured": "问题列表尚未设置。",
       "loadFailed": "无法加载问题列表，请重试。"
+    }
+  },
+  "plans": {
+    "free": "免费版",
+    "pro": "Pro",
+    "proBadge": "Pro",
+    "proBadgeLabel": "Pro 贡献者",
+    "storiesCounter": "{owned} / {limit} 个故事",
+    "storyLimitNear": "Pro 账户可以添加更多故事。Pro 暂时还不能购买。",
+    "storyLimitReachedTitle": "你已达到免费版 {limit} 个故事的上限",
+    "storyLimitReachedBody": "Pro 账户可以添加更多故事。Pro 暂时还不能购买。",
+    "imageCount": "{count, plural, other {# 张图片}}",
+    "stats": {
+      "totalViews": "所有故事的总浏览量",
+      "totalViewsValue": "{count, plural, other {# 次浏览}}",
+      "proNote": "每个故事的浏览量是 Pro 功能。Pro 暂时还不能购买。",
+      "storyViews": "{total, plural, other {# 次浏览}} · 最近 {days} 天 {recent} 次",
+      "sparklineLabel": "最近 {days} 天每天的浏览量，共 {total} 次"
+    },
+    "settings": {
+      "title": "你的套餐",
+      "freeLabel": "免费版",
+      "proLabel": "Pro",
+      "proUntil": "Pro 有效期至 {date}",
+      "freeLimits": "免费版最多可有 {stories} 个故事，每个故事最多 {images} 张图片，并显示所有故事的总浏览量。",
+      "proIncludes": "Pro 包含不限数量的故事和图片，以及每个故事的浏览量。",
+      "staff": "你的工作人员角色没有故事或图片数量限制。",
+      "usage": "你已有 {owned} / {limit} 个故事。",
+      "notForSale": "Pro 暂时还不能购买。"
     }
   }
 }

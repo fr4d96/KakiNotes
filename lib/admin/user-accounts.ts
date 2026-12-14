@@ -1,6 +1,8 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { callUntypedRpc } from "@/lib/supabase/call-untyped-rpc";
 import { createClient } from "@/lib/supabase/server";
-import type { AppRoleValue } from "@/lib/validation/admin";
+import type { AppRoleValue, SetUserPlanInput } from "@/lib/validation/admin";
 
 /**
  * Thin wrappers over the three admin-gated RPCs behind /admin/users. Each
@@ -114,4 +116,42 @@ export async function setUserRole(params: {
     p_role: params.role,
   });
   if (error) throw error;
+}
+
+export type UserPlanRow = {
+  plan: "free" | "pro";
+  pro_until: string | null;
+};
+
+/**
+ * The stored plan row for one account (an admin can SELECT public.user_plans
+ * through RLS), or null for "no row" = free. Note this is the STORED value:
+ * a Pro row whose pro_until has passed is free in effect, which the page
+ * says. Goes through the ordinary server client, never the service role.
+ * user_plans is not in types/database.ts yet, hence the untyped client.
+ */
+export async function getUserPlanRow(
+  userId: string,
+): Promise<UserPlanRow | null> {
+  const supabase = (await createClient()) as unknown as SupabaseClient;
+  const { data, error } = await supabase
+    .from("user_plans")
+    .select("plan, pro_until")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as UserPlanRow | null) ?? null;
+}
+
+/**
+ * admin_set_user_plan() (20261214100000_free_pro_plans.sql): admin only,
+ * re-checked inside the function. Free clears pro_until.
+ */
+export async function setUserPlan(params: SetUserPlanInput): Promise<void> {
+  const supabase = await createClient();
+  await callUntypedRpc<null>(supabase, "admin_set_user_plan", {
+    p_target_user_id: params.userId,
+    p_plan: params.plan,
+    p_pro_until: params.proUntil,
+  });
 }

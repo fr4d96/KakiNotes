@@ -24,6 +24,20 @@ vi.mock("@/lib/story/contributor-queries", () => ({
 vi.mock("@/lib/story/mutations", () => ({
   listMyTakedownRequests: vi.fn(async () => []),
 }));
+vi.mock("@/lib/plans/get-my-plan", () => ({
+  getMyPlan: vi.fn(async () => ({
+    plan: "free",
+    proUntil: null,
+    isStaff: false,
+    storiesOwned: 3,
+    storyLimit: 20,
+    imagesPerStoryLimit: 12,
+  })),
+}));
+vi.mock("@/lib/plans/stats", () => ({
+  getMyStoryViewTotal: vi.fn(async () => 7),
+  getMyStoryStats: vi.fn(async () => new Map()),
+}));
 vi.mock("./my-stories-view", () => ({ MyStoriesView: () => null }));
 vi.mock("./submission-toast", () => ({ SubmissionToast: () => null }));
 

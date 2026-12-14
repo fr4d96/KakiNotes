@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { playPublishedSound, primeUiSounds } from "@/lib/sound/ui-sounds";
 import { useToast } from "@/components/ui/toast";
 import { AlertCircleIcon, ChevronIcon, CloseIcon } from "@/components/icons";
 import {
@@ -70,6 +71,9 @@ export function QueueList({
   const { showToast } = useToast();
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
+  // Unlock audio on the next tap so the "published" sound can play when a
+  // bulk run finishes (see lib/sound/ui-sounds.ts).
+  useEffect(() => primeUiSounds(), []);
   const [confirming, setConfirming] = useState(false);
   const [progress, setProgress] = useState<{
     done: number;
@@ -173,6 +177,7 @@ export function QueueList({
     setPicked(new Set());
     setSelecting(false);
     if (failed.length === 0) {
+      if (succeeded > 0) playPublishedSound();
       showToast(
         succeeded === 1
           ? "1 story published."
