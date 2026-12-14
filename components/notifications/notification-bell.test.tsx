@@ -125,7 +125,7 @@ describe("NotificationBell", () => {
     );
 
     const review = await screen.findByRole("menuitem", {
-      name: /New story to review/,
+      name: /Story waiting to be published/,
     });
     expect(review).toHaveAttribute("href", "/moderation/stories/r1");
     expect(review).toHaveTextContent("Vineyard season in Marlborough");
@@ -156,7 +156,9 @@ describe("NotificationBell", () => {
       await screen.findByRole("button", { name: /Notifications/ }),
     );
     fireEvent.click(
-      await screen.findByRole("menuitem", { name: /New story to review/ }),
+      await screen.findByRole("menuitem", {
+        name: /Story waiting to be published/,
+      }),
     );
 
     await waitFor(() =>
@@ -191,7 +193,7 @@ describe("NotificationBell", () => {
       screen.queryByRole("button", { name: "Mark all read" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: /New story to review/ }),
+      screen.getByRole("menuitem", { name: /Story waiting to be published/ }),
     ).not.toHaveTextContent("(unread)");
   });
 

@@ -735,14 +735,14 @@ describe("a moderator's bar", () => {
       render(<BottomTabBar />);
       expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual([
         "Overview",
-        "Stories",
+        "Published",
         "Reports",
         "Takedowns",
         "Profile",
       ]);
-      expect(screen.getByRole("link", { name: "Stories" })).toHaveAttribute(
+      expect(screen.getByRole("link", { name: "Published" })).toHaveAttribute(
         "href",
-        "/moderation/stories",
+        "/moderation/published",
       );
     },
   );
