@@ -59,7 +59,9 @@ export function HeaderBrand({
         <BrandLogo className="border border-current" priority={priority} />
         {/* Beside a back arrow (a story's pages) the word fits again since
             the flag moved to Settings on phones: [←] [logo] Kakinotes. */}
-        <span className={title ? "max-md:sr-only" : undefined}>Kakinotes</span>
+        <span className={`nf-display ${title ? "max-md:sr-only" : ""}`}>
+          Kakinotes
+        </span>
       </Link>
       {scrolledTitle && (
         // The page's h1 is still the heading; this is a visual echo only.

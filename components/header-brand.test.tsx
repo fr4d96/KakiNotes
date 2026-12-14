@@ -20,6 +20,8 @@ describe("HeaderBrand", () => {
     expect(within(home).getByText("Kakinotes")).not.toHaveClass(
       "max-md:sr-only",
     );
+    // The wordmark opts into the Fredoka display rule in globals.css.
+    expect(within(home).getByText("Kakinotes")).toHaveClass("nf-display");
   });
 
   it("names a label page in the bar on phones, keeping the logo link", () => {

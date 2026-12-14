@@ -76,7 +76,7 @@ export function SiteFooter() {
           <div>
             <Link
               href={prefix || "/"}
-              className="hidden min-h-11 items-center gap-2.5 text-xl font-black md:flex"
+              className="nf-display hidden min-h-11 items-center gap-2.5 text-xl font-black md:flex"
             >
               <BrandLogo className="border border-border-subtle" />
               Kakinotes

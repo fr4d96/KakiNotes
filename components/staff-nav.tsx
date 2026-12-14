@@ -55,12 +55,12 @@ export function StaffNav({
           {/* alt="" on the logo is deliberate: the wordmark is beside it. */}
           <Link
             href="/"
-            className="flex min-h-11 shrink-0 items-center gap-2.5 text-xl font-black tracking-tight max-md:hidden"
+            className="nf-display flex min-h-11 shrink-0 items-center gap-2.5 text-xl font-black tracking-tight max-md:hidden"
           >
             <BrandLogo className="border border-border-subtle" />
             Kakinotes
           </Link>
-          <span className="min-w-0 flex-1 truncate text-xl font-black tracking-tight md:flex-none md:text-base md:font-bold md:text-muted-foreground">
+          <span className="nf-display min-w-0 flex-1 truncate text-xl font-black tracking-tight md:flex-none md:text-base md:font-bold md:text-muted-foreground">
             {label}
           </span>
           <div className="ml-auto">
