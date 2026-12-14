@@ -1,5 +1,20 @@
 # Changelog
 
+## [4.18.2](https://github.com/fr4d96/KakiNotes/compare/v4.18.1...v4.18.2) (2026-12-14)
+
+
+### Features
+
+* **profile:** give the Journey tab the same hero as the profile ([bde56bd](https://github.com/fr4d96/KakiNotes/commit/bde56bda93e467c5c741962e1c0721c52482c37b))
+* **profile:** redesign the contributor profile and cap its tags ([8b3bb8b](https://github.com/fr4d96/KakiNotes/commit/8b3bb8b347aecf23386dc6eecd0615b305f64011))
+* **trips:** show trips as a timeline, load their photos fast, drop the journey map ([193bc83](https://github.com/fr4d96/KakiNotes/commit/193bc83b4b32efd75e5a6a670c76431091ef0eed))
+
+
+### Bug Fixes
+
+* **header:** render the phone bar page title in Fredoka ([2b47d61](https://github.com/fr4d96/KakiNotes/commit/2b47d61a1ffc0bc0c21e74cc2361fa5326d0e04c))
+* **header:** set the Kakinotes wordmark in Fredoka ([cc2cdce](https://github.com/fr4d96/KakiNotes/commit/cc2cdce6c62ee81baed0938a714a37d281d9e8b3))
+
 ## [4.18.1](https://github.com/fr4d96/KakiNotes/compare/v4.18.0...v4.18.1) (2026-12-13)
 
 
