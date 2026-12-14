@@ -107,6 +107,14 @@ export function getPreviewUrl(mediaId: string): Promise<PreviewUrlResult> {
   return promise;
 }
 
+/**
+ * Drops one id's cached URL, so the next getPreviewUrl() mints afresh. For
+ * an <img> whose URL the storage service refused (expired a little early).
+ */
+export function forgetPreviewUrl(mediaId: string) {
+  resolved.delete(mediaId);
+}
+
 /** Test-only: forget everything cached or queued. */
 export function resetPreviewUrlCacheForTests() {
   resolved.clear();

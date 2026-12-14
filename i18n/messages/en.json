@@ -1594,7 +1594,7 @@
   "storyFolders": {
     "metaTitle": "Trips",
     "title": "Trips",
-    "intro": "Group a main story with the stories that belong to it. Every trip gets its own journey map.",
+    "intro": "Group a main story with the stories that belong to it, and see the whole trip as a timeline.",
     "stats": {
       "trips": "{count, plural, one {# trip} other {# trips}}",
       "filed": "{count, plural, one {# story inside} other {# stories inside}}",
@@ -1602,6 +1602,12 @@
     },
     "newTrip": "New trip",
     "yourTrips": "Your trips",
+    "undatedGroup": "No dates",
+    "years": {
+      "label": "Trips by year",
+      "all": "All",
+      "chip": "{label}, {count, plural, one {# trip} other {# trips}}"
+    },
     "noTrips": "No trips yet. Tap “New trip”, pick a main story, then add the stories that belong to it.",
     "draftsNote": "{count, plural, one {# draft isn’t shown} other {# drafts aren’t shown}} here. Publish a story to add it to a trip.",
     "empty": "Publish at least one story to start a trip.",
@@ -1615,23 +1621,18 @@
       "start": "Start a trip with “{title}”"
     },
     "trip": {
-      "subStoryCount": "{count, plural, one {# sub story} other {# sub stories}}",
-      "mainStory": "Main story",
       "openMainStory": "Open the main story, “{title}”",
-      "showStories": "{count, plural, one {Show # story} other {Show # stories}}",
-      "hideStories": "Hide stories",
-      "storiesOf": "Sub stories of “{title}”",
       "unpublished": "Not published",
-      "journey": "Journey",
-      "openJourney": "See the journey of “{title}”",
-      "addStories": "Add stories",
-      "addStoriesTo": "Add stories to “{title}”",
-      "remove": "Remove “{title}” from this trip",
-      "removeDialog": {
-        "title": "Remove from trip?",
-        "description": "“{child}” will no longer show under “{parent}”. The story itself isn’t changed.",
-        "confirm": "Remove"
-      }
+      "noDates": "No dates yet",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "stops": "{count, plural, one {# stop} other {# stops}}",
+      "timelineOf": "Timeline of “{title}”",
+      "showMore": "{count, plural, one {Show # more stop} other {Show # more stops}}",
+      "showFewer": "Show fewer",
+      "editStories": "Edit stories",
+      "editStoriesOf": "Add or remove stories in “{title}”",
+      "close": "Close",
+      "closeTrip": "Close “{title}”"
     },
     "picker": {
       "step": "Step {step} of 2",
@@ -1649,8 +1650,7 @@
       "cancel": "Cancel"
     },
     "toasts": {
-      "saved": "{count, plural, =0 {“{parent}” has no sub stories now.} one {Saved “{parent}” with # sub story.} other {Saved “{parent}” with # sub stories.}}",
-      "removed": "Removed “{child}” from its trip."
+      "saved": "{count, plural, =0 {“{parent}” has no sub stories now.} one {Saved “{parent}” with # sub story.} other {Saved “{parent}” with # sub stories.}}"
     }
   },
   "myJourney": {

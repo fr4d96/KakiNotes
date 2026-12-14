@@ -1594,7 +1594,7 @@
   "storyFolders": {
     "metaTitle": "行程",
     "title": "行程",
-    "intro": "把一篇主故事和属于它的故事归在一起。每个行程都有自己的旅程地图。",
+    "intro": "把一篇主故事和属于它的故事归在一起，按时间线查看整个行程。",
     "stats": {
       "trips": "{count, plural, other {# 个行程}}",
       "filed": "{count, plural, other {收录 # 篇故事}}",
@@ -1602,6 +1602,12 @@
     },
     "newTrip": "新建行程",
     "yourTrips": "你的行程",
+    "undatedGroup": "没有日期",
+    "years": {
+      "label": "按年份查看行程",
+      "all": "全部",
+      "chip": "{label}，{count, plural, other {# 个行程}}"
+    },
     "noTrips": "还没有行程。点“新建行程”，选一篇主故事，再加入属于它的故事。",
     "draftsNote": "{count, plural, other {这里不显示 # 篇草稿}}。发布故事后才能加入行程。",
     "empty": "先发布至少一篇故事，才能开始建立行程。",
@@ -1615,23 +1621,18 @@
       "start": "用“{title}”开始一个行程"
     },
     "trip": {
-      "subStoryCount": "{count, plural, other {# 篇子故事}}",
-      "mainStory": "主故事",
       "openMainStory": "打开主故事“{title}”",
-      "showStories": "{count, plural, other {显示 # 篇故事}}",
-      "hideStories": "收起故事",
-      "storiesOf": "“{title}”的子故事",
       "unpublished": "未发布",
-      "journey": "旅程",
-      "openJourney": "查看“{title}”的旅程",
-      "addStories": "添加故事",
-      "addStoriesTo": "向“{title}”添加故事",
-      "remove": "将“{title}”移出这个行程",
-      "removeDialog": {
-        "title": "要移出行程吗？",
-        "description": "“{child}”将不再显示在“{parent}”之下。故事本身不会改变。",
-        "confirm": "移除"
-      }
+      "noDates": "还没有日期",
+      "days": "{count, plural, other {# 天}}",
+      "stops": "{count, plural, other {# 站}}",
+      "timelineOf": "“{title}”的时间线",
+      "showMore": "{count, plural, other {再显示 # 站}}",
+      "showFewer": "收起",
+      "editStories": "编辑故事",
+      "editStoriesOf": "在“{title}”中添加或移除故事",
+      "close": "收起",
+      "closeTrip": "收起“{title}”"
     },
     "picker": {
       "step": "第 {step} 步，共 2 步",
@@ -1649,8 +1650,7 @@
       "cancel": "取消"
     },
     "toasts": {
-      "saved": "{count, plural, =0 {“{parent}”现在没有子故事。} other {已保存“{parent}”，共 # 篇子故事。}}",
-      "removed": "已将“{child}”移出它的行程。"
+      "saved": "{count, plural, =0 {“{parent}”现在没有子故事。} other {已保存“{parent}”，共 # 篇子故事。}}"
     }
   },
   "myJourney": {

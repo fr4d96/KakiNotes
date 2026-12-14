@@ -3,15 +3,15 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MyStoriesView } from "./my-stories-view";
 import { ToastProvider } from "@/components/ui/toast";
-import { mintPreviewUrlAction } from "@/app/(contributor)/stories/[id]/media-actions";
+import { mintPreviewUrlsAction } from "@/app/(contributor)/stories/[id]/media-actions";
 import type { MyStoryWithCover } from "@/lib/story/contributor-queries";
 
 // The thumbnail mints a short-lived signed preview URL through a Server
 // Action; in a jsdom unit test there is no server, so the action is stubbed
 // and only the component's own rendering is under test here.
 vi.mock("@/app/(contributor)/stories/[id]/media-actions", () => ({
-  mintPreviewUrlAction: vi.fn(async () => ({ url: "blob:signed-preview" })),
-  // The batched minting MyStoryPhotos uses (via lib/story/preview-url-client).
+  // The batched minting every thumbnail and photo strip uses (via
+  // lib/story/preview-url-client).
   mintPreviewUrlsAction: vi.fn(async (ids: string[]) =>
     Object.fromEntries(ids.map((id) => [id, { url: `blob:signed-${id}` }])),
   ),
@@ -264,7 +264,7 @@ describe("MyStoriesView", () => {
     // call count -- the module-level preview URL cache in
     // story-cover-thumbnail.tsx is process-wide, so both must be isolated
     // from whatever earlier tests already minted/cached.
-    vi.mocked(mintPreviewUrlAction).mockClear();
+    vi.mocked(mintPreviewUrlsAction).mockClear();
     const user = userEvent.setup();
     render(
       <MyStoriesView
@@ -279,25 +279,27 @@ describe("MyStoriesView", () => {
     // match on the mocked resolved URL instead of alt text or role.
     const findThumbnail = () =>
       waitFor(() => {
-        const img = document.querySelector('img[src="blob:signed-preview"]');
+        const img = document.querySelector(
+          'img[src="blob:signed-99999999-9999-4999-8999-999999999999"]',
+        );
         expect(img).toBeTruthy();
         return img as HTMLImageElement;
       });
 
     // Initial (list) render mints the URL once.
     await findThumbnail();
-    expect(mintPreviewUrlAction).toHaveBeenCalledTimes(1);
+    expect(mintPreviewUrlsAction).toHaveBeenCalledTimes(1);
 
     // Switching to grid remounts the thumbnail in a new <ul> subtree; it
     // should pick up the still-fresh cached URL rather than re-minting.
     await user.click(screen.getByRole("button", { name: "Grid view" }));
     await findThumbnail();
-    expect(mintPreviewUrlAction).toHaveBeenCalledTimes(1);
+    expect(mintPreviewUrlsAction).toHaveBeenCalledTimes(1);
 
     // And back to list -- still no additional mint.
     await user.click(screen.getByRole("button", { name: "List view" }));
     await findThumbnail();
-    expect(mintPreviewUrlAction).toHaveBeenCalledTimes(1);
+    expect(mintPreviewUrlsAction).toHaveBeenCalledTimes(1);
   });
 
   it("shows a cover thumbnail beside each title in list view", () => {
@@ -1496,7 +1498,7 @@ describe("MyStoriesView", () => {
         unobserve() {}
       }
       vi.stubGlobal("IntersectionObserver", IdleObserver);
-      vi.mocked(mintPreviewUrlAction).mockClear();
+      vi.mocked(mintPreviewUrlsAction).mockClear();
       try {
         render(
           <MyStoriesView
@@ -1509,7 +1511,7 @@ describe("MyStoriesView", () => {
         expect(
           observed.filter((el) => el.classList.contains("nf-skeleton")),
         ).toHaveLength(3);
-        expect(mintPreviewUrlAction).not.toHaveBeenCalled();
+        expect(mintPreviewUrlsAction).not.toHaveBeenCalled();
       } finally {
         vi.unstubAllGlobals();
       }

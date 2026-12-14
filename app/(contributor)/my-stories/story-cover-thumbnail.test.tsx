@@ -2,12 +2,17 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const { mintMock } = vi.hoisted(() => ({
-  mintMock: vi.fn(async (mediaId: string) => ({
-    url: `https://example.test/signed/${mediaId}.jpg`,
-  })),
+  mintMock: vi.fn(async (mediaIds: string[]) =>
+    Object.fromEntries(
+      mediaIds.map((id) => [
+        id,
+        { url: `https://example.test/signed/${id}.jpg` },
+      ]),
+    ),
+  ),
 }));
 vi.mock("@/app/(contributor)/stories/[id]/media-actions", () => ({
-  mintPreviewUrlAction: mintMock,
+  mintPreviewUrlsAction: mintMock,
 }));
 
 import { StoryCoverThumbnail } from "./story-cover-thumbnail";
@@ -45,8 +50,43 @@ describe("StoryCoverThumbnail", () => {
   });
 
   it("shows the story cover fallback when there is no cover at all", () => {
+    mintMock.mockClear();
     render(<StoryCoverThumbnail mediaId={null} altText={null} />);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    expect(mintMock).not.toHaveBeenCalledWith(null);
+    expect(mintMock).not.toHaveBeenCalled();
+  });
+
+  it("asks the photo proxy for the small card copy of a Drive photo", async () => {
+    mintMock.mockImplementationOnce(async (ids: string[]) =>
+      Object.fromEntries(ids.map((id) => [id, { url: `/media/${id}` }])),
+    );
+    render(
+      <StoryCoverThumbnail
+        mediaId="drive-b"
+        altText="A hut"
+        fallbackSizes="80px"
+      />,
+    );
+    const img = await screen.findByRole("img", { name: "A hut" });
+    expect(img).toHaveAttribute("src", "/media/drive-b?w=640");
+    expect(img).toHaveAttribute(
+      "srcset",
+      "/media/drive-b?w=640 640w, /media/drive-b?w=1080 1080w",
+    );
+    expect(img).toHaveAttribute("sizes", "80px");
+  });
+
+  it("asks for every thumbnail on screen in one batched call", async () => {
+    mintMock.mockClear();
+    render(
+      <>
+        <StoryCoverThumbnail mediaId="batch-1" altText="One" />
+        <StoryCoverThumbnail mediaId="batch-2" altText="Two" />
+        <StoryCoverThumbnail mediaId="batch-3" altText="Three" />
+      </>,
+    );
+    await screen.findByRole("img", { name: "Three" });
+    expect(mintMock).toHaveBeenCalledTimes(1);
+    expect(mintMock).toHaveBeenCalledWith(["batch-1", "batch-2", "batch-3"]);
   });
 });

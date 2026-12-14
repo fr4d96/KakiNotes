@@ -44,9 +44,9 @@ export default async function StoryFoldersPage() {
   ]);
   // id -> this country's own row from list_my_stories(): the filter, plus
   // what the view needs that get_my_story_folders() doesn't return -- the
-  // "last updated first" order of the sub story picker and each story's
-  // cover thumbnail (same owner-scoped read, so no extra round trip and no
-  // migration).
+  // "last updated first" order of the sub story picker, each story's cover
+  // thumbnail, and its trip dates and places for the timeline (same
+  // owner-scoped read, so no extra round trip and no migration).
   const mineById = new Map(
     mine
       .filter((s) => (s.country_slug ?? DEFAULT_COUNTRY_SLUG) === country)
@@ -63,6 +63,9 @@ export default async function StoryFoldersPage() {
             updatedAt: row.updated_at ?? null,
             coverMediaId: row.cover_media_id ?? null,
             coverAltText: row.cover_alt_text ?? null,
+            tripStartDate: row.trip_start_date ?? null,
+            tripEndDate: row.trip_end_date ?? null,
+            regions: row.regions ?? null,
           },
         ];
       })}

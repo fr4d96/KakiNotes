@@ -2,60 +2,54 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { mintPreviewUrlAction } from "@/app/(contributor)/stories/[id]/media-actions";
 import { StoryCoverFallback } from "@/components/story/story-cover-fallback";
 import { ResolvingImage } from "@/components/ui/resolving-image";
+import { cardPhotoSrc, cardPhotoSrcSet } from "@/lib/story/card-photo-size";
+import {
+  forgetPreviewUrl,
+  getPreviewUrl,
+} from "@/lib/story/preview-url-client";
 
-// mintMediaPreviewSignedUrl (lib/story/image-pipeline.ts) mints URLs that
-// last 120s server-side. Cache resolved URLs for less than that so a
-// remounted thumbnail (e.g. switching MyStoriesView between grid and list,
-// which swaps in a whole new <ul> subtree) can reuse the still-valid URL
-// instead of re-running the authorize+mint round trip and re-showing the
-// loading shimmer for an image the contributor already saw. In-flight
-// mints are also deduped so two thumbnails for the same mediaId mounted at
-// once never issue duplicate requests.
+// URLs come from lib/story/preview-url-client.ts, which keeps its own short
+// cache (below the signed URL's 120 s life), de-duplicates ids already on the
+// wire, and folds every id asked for in one tick into ONE
+// mintPreviewUrlsAction() call. This used to call mintPreviewUrlAction() per
+// thumbnail: Next runs a page's Server Actions one at a time, so a screen of
+// N covers (Trips draws a trip cover, its stops and the loose strip at once)
+// waited on N round trips in a row before the last photo could start.
+
+// Mirrors what this component has already resolved, so a remount (My
+// Stories switching grid/list) paints the photo on its first render instead
+// of flashing the shimmer for a tick. Same 90 s life as preview-url-client's
+// own cache, safely under the signed URL's 120 s; dropped on an image error.
 const PREVIEW_URL_TTL_MS = 90_000;
-const resolvedPreviewUrls = new Map<
-  string,
-  { url: string; mintedAt: number }
->();
-const pendingPreviewUrls = new Map<string, Promise<string | null>>();
+const cachedUrls = new Map<string, { url: string; at: number }>();
 
+/** A still-fresh URL already resolved here, or null: never starts a request. */
 function getCachedPreviewUrl(mediaId: string): string | null {
-  const entry = resolvedPreviewUrls.get(mediaId);
-  if (!entry) return null;
-  if (Date.now() - entry.mintedAt > PREVIEW_URL_TTL_MS) {
-    resolvedPreviewUrls.delete(mediaId);
+  const hit = cachedUrls.get(mediaId);
+  if (!hit) return null;
+  if (Date.now() - hit.at > PREVIEW_URL_TTL_MS) {
+    cachedUrls.delete(mediaId);
     return null;
   }
-  return entry.url;
+  return hit.url;
 }
 
 function fetchPreviewUrl(mediaId: string): Promise<string | null> {
-  const pending = pendingPreviewUrls.get(mediaId);
-  if (pending) return pending;
-  const promise = mintPreviewUrlAction(mediaId)
-    .then((result) => {
-      if ("url" in result) {
-        resolvedPreviewUrls.set(mediaId, {
-          url: result.url,
-          mintedAt: Date.now(),
-        });
-        return result.url;
-      }
-      return null;
-    })
-    .finally(() => {
-      pendingPreviewUrls.delete(mediaId);
-    });
-  pendingPreviewUrls.set(mediaId, promise);
-  return promise;
+  return getPreviewUrl(mediaId).then((result) => {
+    if ("url" in result) {
+      cachedUrls.set(mediaId, { url: result.url, at: Date.now() });
+      return result.url;
+    }
+    return null;
+  });
 }
 
 /**
  * Lazily mints a short-lived signed preview URL for a story's cover image,
  * same two-step authorize-then-mint pattern as ImageUploadManager's
- * thumbnails (see mintPreviewUrlAction's own comment) -- the private
+ * thumbnails (see mintPreviewUrlsAction's own comment) -- the private
  * storage path is never sent to the browser directly.
  */
 export function StoryCoverThumbnail({
@@ -65,7 +59,10 @@ export function StoryCoverThumbnail({
 }: {
   mediaId: string | null;
   altText: string | null;
-  /** `sizes` for the no-cover illustration; small tiles pass their own. */
+  /**
+   * How wide the cover is drawn: picks the card copy for a photo and sizes
+   * the no-cover illustration. Small tiles pass their own.
+   */
   fallbackSizes?: string;
 }) {
   const t = useTranslations("editor.images");
@@ -120,7 +117,12 @@ export function StoryCoverThumbnail({
   return (
     <ResolvingImage
       key={url}
-      src={url}
+      // A Drive photo asks the proxy for its small card copy (640 or 1080
+      // wide, a few dozen KB) instead of the full 1500x2000 derivative; a
+      // Supabase signed URL passes through unchanged.
+      src={cardPhotoSrc(url, 640)}
+      srcSet={cardPhotoSrcSet(url)}
+      sizes={fallbackSizes}
       alt={altText ?? ""}
       loadingLabel={t("loading")}
       loading="lazy"
@@ -132,8 +134,8 @@ export function StoryCoverThumbnail({
         // -- retry once with a freshly minted URL before giving up.
         if (!mediaId || hasRetried) return;
         setHasRetried(true);
-        resolvedPreviewUrls.delete(mediaId);
-        pendingPreviewUrls.delete(mediaId);
+        cachedUrls.delete(mediaId);
+        forgetPreviewUrl(mediaId);
         setUrl(null);
         fetchPreviewUrl(mediaId).then((resolvedUrl) => {
           if (resolvedUrl) setUrl(resolvedUrl);
