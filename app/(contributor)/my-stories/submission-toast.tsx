@@ -9,8 +9,13 @@ import { useToast } from "@/components/ui/toast";
 // says no review is coming, because the contributor has just been through a
 // step whose every other outcome sends the story to a moderator -- leaving
 // that unsaid invites them to wait for something that will never arrive.
-const TOAST_KEYS: Record<string, "submitted" | "keptPrivate"> = {
+const TOAST_KEYS: Record<
+  string,
+  "submitted" | "published" | "publishQueued" | "keptPrivate"
+> = {
   submitted: "submitted",
+  published: "published",
+  "publish-queued": "publishQueued",
   "kept-private": "keptPrivate",
 };
 

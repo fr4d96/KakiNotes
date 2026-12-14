@@ -103,7 +103,7 @@ describe("deleteDraftStoryAction error messages", () => {
     expect(result).toEqual({
       ok: false,
       error:
-        "This is waiting for review now, so it can't be removed. Reopen it for editing first.",
+        "This is waiting to be published, so it can't be removed. Reopen it for editing first.",
     });
   });
 

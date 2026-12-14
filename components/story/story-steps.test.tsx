@@ -36,7 +36,7 @@ describe("StoryStepProgress", () => {
       screen.getByRole("button", { name: /Step 5 of 6: Places & tags/ }),
     ).toHaveTextContent("Places");
     expect(
-      screen.getByRole("button", { name: /Step 6 of 6: Review & submit/ }),
+      screen.getByRole("button", { name: /Step 6 of 6: Review & publish/ }),
     ).toHaveTextContent("Review");
     expect(
       screen.getByRole("button", { name: /Step 2 of 6: Your story/ }),
@@ -95,13 +95,13 @@ describe("StoryStepProgress", () => {
       />,
     );
     expect(
-      screen.queryByRole("button", { name: /Review & submit/ }),
+      screen.queryByRole("button", { name: /Review & publish/ }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: /Review & submit/ }),
+      screen.queryByRole("link", { name: /Review & publish/ }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByLabelText(/Review & submit/));
+    await user.click(screen.getByLabelText(/Review & publish/));
     expect(onSelect).not.toHaveBeenCalled();
   });
 
@@ -113,7 +113,7 @@ describe("StoryStepProgress", () => {
         lockedSteps={["review"]}
       />,
     );
-    expect(screen.getByLabelText(/Review & submit/)).toHaveAccessibleName(
+    expect(screen.getByLabelText(/Review & publish/)).toHaveAccessibleName(
       /not available yet/,
     );
   });
@@ -132,7 +132,7 @@ describe("StoryStepProgress", () => {
     // A step with no href stays a button -- the caller decides per step,
     // so the review step itself is not a link back to its own page.
     expect(
-      screen.getByRole("button", { name: /Review & submit/ }),
+      screen.getByRole("button", { name: /Review & publish/ }),
     ).toBeInTheDocument();
   });
 });

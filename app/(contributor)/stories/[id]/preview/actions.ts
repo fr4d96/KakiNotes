@@ -21,6 +21,7 @@ import {
   reopenSubmissionForEditing,
 } from "@/lib/story/mutations";
 import { getErrorMessage } from "@/lib/errors";
+import { publishSubmission } from "@/lib/story/publish-submission";
 import { firstIssueMessage } from "@/lib/validation/issue-messages";
 
 export type ConsentActionState = { error?: string; success?: string };
@@ -85,17 +86,25 @@ export async function submitOwnConsentAction(
     };
   }
 
+  // Publish-on-submit (owner decision 2026-12-14): the story goes live now,
+  // and moderators review it afterwards. publishSubmission() never throws;
+  // if it fails the revision stays submitted and a moderator publishes it
+  // from the queue, so the consent recorded above is never lost.
+  const published = await publishSubmission(
+    parsed.data.revisionId,
+    "story.publish_on_submit",
+  );
+
   revalidatePath(`/stories/${formData.get("storyId")}/preview`);
   revalidatePath("/my-stories");
-  // A submitted (or contributor-approved) story is no longer something to
-  // keep looking at on this page -- it's back in the queue. Land the
-  // contributor where they can see it move: My Stories, which already shows
-  // a status badge for `pending_review`/`awaiting_contributor_approval`
-  // (components/story/status-badge.tsx). redirect() throws internally, so
-  // this never returns a state the form could render -- the `toast` query
-  // param carries the confirmation across the redirect instead
-  // (app/(contributor)/my-stories/submission-toast.tsx picks it up).
-  redirect("/my-stories?toast=submitted");
+  // Land the contributor on My Stories, where the story's new badge shows.
+  // redirect() throws internally, so the confirmation travels as a `toast`
+  // query param (app/(contributor)/my-stories/submission-toast.tsx).
+  redirect(
+    published.ok
+      ? "/my-stories?toast=published"
+      : "/my-stories?toast=publish-queued",
+  );
 }
 
 /**

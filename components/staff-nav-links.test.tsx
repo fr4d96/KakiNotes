@@ -101,13 +101,13 @@ describe("StaffTabBar", () => {
 
 describe("the moderation bar", () => {
   it("is the four sections plus Profile; Readiness stays in the header", () => {
-    mockPathname.mockReturnValue("/moderation/stories");
+    mockPathname.mockReturnValue("/moderation/published");
     render(
       <StaffTabBar label="Moderation" links={MODERATION_LINKS} profileTab />,
     );
     expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual([
       "Overview",
-      "Stories",
+      "Published",
       "Reports",
       "Takedowns",
       "Profile",
@@ -138,7 +138,7 @@ describe("the moderation bar", () => {
     mockPathname.mockReturnValue("/moderation/stories/abc");
     rerender(<StaffBackLink links={MODERATION_LINKS} profileTab />);
     expect(
-      screen.getByRole("link", { name: "Back to Stories" }),
+      screen.getByRole("link", { name: "Back to Queue" }),
     ).toBeInTheDocument();
   });
 });

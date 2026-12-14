@@ -447,7 +447,7 @@ describe("MyStoriesView", () => {
     await user.click(screen.getByRole("menuitem", { name: "Discard draft" }));
     expect(
       screen.getByRole("heading", {
-        name: "Discard your unsubmitted changes?",
+        name: "Discard your unpublished changes?",
       }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Discard changes" }));
@@ -1122,7 +1122,7 @@ describe("MyStoriesView", () => {
     expect(
       screen.getByRole("heading", { name: "Make changes to this story?" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/stays up, unchanged/i)).toBeInTheDocument();
+    expect(screen.getByText(/go live straight away/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Yes, edit it" }));
 

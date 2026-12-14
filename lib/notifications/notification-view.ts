@@ -46,7 +46,11 @@ export type NotificationView = {
  * a data migration.
  *
  *   story_submitted -> the moderator's review page, keyed by revision id
- *                      (the same key /moderation/stories lists).
+ *                      (the same key /moderation/stories lists). Since
+ *                      publish-on-submit this only survives when an
+ *                      automatic publish failed.
+ *   story_needs_review -> /moderation/published, the post-publication
+ *                      review queue.
  *   story_published -> the public story page, by slug -- the thing the
  *                      contributor actually wants to see is their story,
  *                      live.
@@ -80,6 +84,8 @@ export function describeNotification(row: NotificationRow): NotificationView {
         headingKey: row.kind,
         href: `/stories/${row.story_slug}`,
       };
+    case "story_needs_review":
+      return { ...base, headingKey: row.kind, href: "/moderation/published" };
     case "story_rejected":
     case "story_changes_requested":
       return { ...base, headingKey: row.kind, href: "/my-stories" };

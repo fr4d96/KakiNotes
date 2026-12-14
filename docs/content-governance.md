@@ -223,6 +223,35 @@ every other editorial-preparation action.
 
 ## Moderation boundaries
 
+### Publish on submit, review afterwards (owner decision, 2026-12-14)
+
+This supersedes the "approve before publish" model described in the rest of this section.
+
+- When a contributor publishes (the "Everyone" choice), their consent is recorded and the story goes
+  live in the same step. An edit to a published story goes live the same way and replaces the
+  public version. An editor recording offline consent for an editorial import publishes it the same
+  way, and so does a contributor approving an editor-prepared story.
+- Publication still runs through the single publication path (begin attempt, then copy each
+  Supabase photo's metadata-stripped derivative, then finalize). So a story still can't go live
+  without valid consent, readable text and fully processed photos. The only change is who may drive
+  that path: a moderator or admin, as before, or the person who recorded this revision's consent
+  (`_is_revision_submitter`, decided in the database).
+- Every auto-published story or edit notifies all moderators and admins (`story_needs_review`) and
+  appears in **Moderation → Published** (`/moderation/published`). A moderator either:
+  - **keeps it** (`mark_published_revision_reviewed`), which clears it from the queue and the bell, or
+  - **takes it down** (`take_down_published_story`) with a required reason. The story leaves public
+    view at once, the contributor gets a "changes requested" notification carrying the reason, and
+    they can edit it and publish again. A revision they had already submitted on top is withdrawn;
+    an unsubmitted draft is kept. Its photos stay promoted, so republishing reuses them.
+- If an automatic publish fails part-way, the revision stays `submitted` and lands in the old
+  queue (now **Moderation → Queue**) with a `story_submitted` notification, and a moderator can
+  publish it by hand. A moderator's own approval counts as reviewed.
+- Unchanged: keep-private stories, reports, contributor takedown requests, archive, and consent
+  withdrawal.
+- Known limitation: a taken-down story's Supabase-backed photos keep their public-bucket object
+  (same as `archive_story` today). The pages and the Drive proxy stop serving them.
+
+
 - A moderator's decision is binary at the revision level: approve or reject with a reason. Moderators
   do not silently edit contributor content to make it publishable; if changes are needed, the revision
   is rejected with a reason and returned to the contributor/editor.

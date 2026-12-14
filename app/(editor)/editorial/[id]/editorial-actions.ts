@@ -1,5 +1,6 @@
 "use server";
 
+import { publishSubmission } from "@/lib/story/publish-submission";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUserRole, resolveStaffAccess } from "@/lib/auth/roles";
@@ -156,10 +157,23 @@ export async function submitWithOfflineConfirmationAction(
     });
   } catch (error) {
     return {
-      error: getErrorMessage(error, "Could not submit for moderation."),
+      error: getErrorMessage(error, "Could not publish this story."),
     };
   }
 
+  // Publish-on-submit: the editor who recorded the consent publishes it now;
+  // moderators review it afterwards. On failure it waits in the moderation
+  // queue instead.
+  const published = await publishSubmission(
+    revisionId.data,
+    "editorial.publish_on_submit",
+  );
+
   revalidatePath("/editorial");
-  return { success: "Submitted for moderation." };
+  return published.ok
+    ? { success: "Published." }
+    : {
+        success:
+          "Consent recorded, but publishing didn't finish. A moderator will publish it from the queue.",
+      };
 }

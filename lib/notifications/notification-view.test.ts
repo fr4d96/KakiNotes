@@ -61,6 +61,12 @@ describe("describeNotification", () => {
     expect(view.reason).toBe("Add a bit about the visa timeline.");
   });
 
+  it("sends a moderator to the post-publication review queue", () => {
+    const view = describeNotification({ ...base, kind: "story_needs_review" });
+    expect(view.href).toBe("/moderation/published");
+    expect(view.headingKey).toBe("story_needs_review");
+  });
+
   it("leaves reason null for kinds that have none", () => {
     expect(describeNotification(base).reason).toBeNull();
   });

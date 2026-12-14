@@ -480,6 +480,7 @@ export type Database = {
       };
       moderation_actions: {
         Row: {
+          auto_published: boolean;
           created_at: string;
           id: string;
           moderator_id: string | null;
@@ -491,6 +492,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          auto_published?: boolean;
           created_at?: string;
           id?: string;
           moderator_id?: string | null;
@@ -501,6 +503,7 @@ export type Database = {
           user_facing_reason?: string | null;
         };
         Update: {
+          auto_published?: boolean;
           created_at?: string;
           id?: string;
           moderator_id?: string | null;
@@ -1805,6 +1808,7 @@ export type Database = {
       story_revisions: {
         Row: {
           approved_at: string | null;
+          auto_published: boolean;
           content_json: NonNullable<Json>;
           contributor_note: string | null;
           created_at: string;
@@ -1812,6 +1816,8 @@ export type Database = {
           currency: string;
           excerpt: string | null;
           id: string;
+          post_publication_reviewed_at: string | null;
+          post_publication_reviewed_by: string | null;
           revision_number: number;
           revision_status: Database["public"]["Enums"]["story_revision_status"];
           search_vector: unknown;
@@ -1827,6 +1833,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           approved_at?: string | null;
+          auto_published?: boolean;
           content_json?: NonNullable<Json>;
           contributor_note?: string | null;
           created_at?: string;
@@ -1834,6 +1841,8 @@ export type Database = {
           currency: string;
           excerpt?: string | null;
           id?: string;
+          post_publication_reviewed_at?: string | null;
+          post_publication_reviewed_by?: string | null;
           revision_number: number;
           revision_status?: Database["public"]["Enums"]["story_revision_status"];
           search_vector?: never;
@@ -1848,6 +1857,7 @@ export type Database = {
         };
         Update: {
           approved_at?: string | null;
+          auto_published?: boolean;
           content_json?: NonNullable<Json>;
           contributor_note?: string | null;
           created_at?: string;
@@ -1855,6 +1865,8 @@ export type Database = {
           currency?: string;
           excerpt?: string | null;
           id?: string;
+          post_publication_reviewed_at?: string | null;
+          post_publication_reviewed_by?: string | null;
           revision_number?: number;
           revision_status?: Database["public"]["Enums"]["story_revision_status"];
           search_vector?: never;
@@ -1922,6 +1934,33 @@ export type Database = {
           },
         ];
       };
+      story_view_days: {
+        Row: {
+          story_id: string;
+          view_date: string;
+          views: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          story_id: string;
+          view_date: string;
+          views?: number;
+        };
+        Update: {
+          story_id?: string;
+          view_date?: string;
+          views?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "story_view_days_story_id_fkey";
+            columns: ["story_id"];
+            isOneToOne: false;
+            referencedRelation: "stories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       tags: {
         Row: {
           active: boolean;
@@ -1960,6 +1999,34 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      user_plans: {
+        Row: {
+          created_at: string;
+          granted_by: string | null;
+          plan: Database["public"]["Enums"]["user_plan"];
+          pro_until: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          granted_by?: string | null;
+          plan?: Database["public"]["Enums"]["user_plan"];
+          pro_until?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          granted_by?: string | null;
+          plan?: Database["public"]["Enums"]["user_plan"];
+          pro_until?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
       };
       user_roles: {
         Row: {
@@ -2063,15 +2130,26 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: string;
       };
+      _free_images_per_revision: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      _free_story_limit: { Args: Record<PropertyKey, never>; Returns: number };
       _generate_story_slug: { Args: { p_title: string }; Returns: string };
       _has_active_drive_connection: {
         Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      _image_limit_for_story: { Args: { p_story_id: string }; Returns: number };
+      _is_revision_submitter: {
+        Args: { p_revision_id: string };
         Returns: boolean;
       };
       _is_self_submitted_story_owner: {
         Args: { p_story_id: string };
         Returns: boolean;
       };
+      _is_staff: { Args: { p_user_id: string }; Returns: boolean };
       _is_story_owner: { Args: { p_story_id: string }; Returns: boolean };
       _latest_valid_consent_for_revision: {
         Args: { p_revision_id: string; p_story_id: string };
@@ -2162,6 +2240,14 @@ export type Database = {
       };
       _touch_my_drive_move_run: {
         Args: { p_run_id: string };
+        Returns: undefined;
+      };
+      admin_set_user_plan: {
+        Args: {
+          p_plan: Database["public"]["Enums"]["user_plan"];
+          p_pro_until?: string;
+          p_target_user_id: string;
+        };
         Returns: undefined;
       };
       admin_set_user_role: {
@@ -2388,6 +2474,10 @@ export type Database = {
         Args: { p_expected_version: number; p_story_id: string };
         Returns: undefined;
       };
+      effective_plan: {
+        Args: { p_user_id: string };
+        Returns: Database["public"]["Enums"]["user_plan"];
+      };
       finalize_drive_media_upload: {
         Args: {
           p_drive_folder_id: string;
@@ -2607,6 +2697,17 @@ export type Database = {
           trip_start_date: string;
         }[];
       };
+      get_my_plan: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          images_per_story_limit: number;
+          is_staff: boolean;
+          plan: Database["public"]["Enums"]["user_plan"];
+          pro_until: string;
+          stories_owned: number;
+          story_limit: number;
+        }[];
+      };
       get_my_story_folders: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2617,6 +2718,19 @@ export type Database = {
           slug: string;
           title: string;
         }[];
+      };
+      get_my_story_stats: {
+        Args: { p_days?: number };
+        Returns: {
+          daily: Json;
+          recent_views: number;
+          story_id: string;
+          total_views: number;
+        }[];
+      };
+      get_my_story_view_total: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
       };
       get_my_story_with_draft: {
         Args: { p_story_id: string };
@@ -2662,6 +2776,12 @@ export type Database = {
           missing_consent_count: number;
           open_reports_count: number;
           published_count: number;
+        }[];
+      };
+      get_pro_contributor_ids: {
+        Args: { p_contributor_ids: string[] };
+        Returns: {
+          contributor_id: string;
         }[];
       };
       get_public_contributor: {
@@ -2766,6 +2886,10 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      get_revision_publication_context: {
+        Args: { p_revision_id: string };
+        Returns: Json;
       };
       get_revision_selections: {
         Args: { p_revision_id: string };
@@ -3141,6 +3265,19 @@ export type Database = {
           trip_years: number[];
         }[];
       };
+      list_published_awaiting_review: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          contributor_name: string;
+          is_update: boolean;
+          published_at: string;
+          revision_id: string;
+          slug: string;
+          story_id: string;
+          story_version: number;
+          title: string;
+        }[];
+      };
       list_published_stories: {
         Args: {
           p_contributor_id?: string;
@@ -3307,6 +3444,10 @@ export type Database = {
         Args: { p_ids?: string[] };
         Returns: number;
       };
+      mark_published_revision_reviewed: {
+        Args: { p_revision_id: string };
+        Returns: undefined;
+      };
       mark_story_media_original_deleted: {
         Args: { p_media_id: string };
         Returns: undefined;
@@ -3425,6 +3566,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      record_story_view: { Args: { p_story_id: string }; Returns: undefined };
       reopen_submission_for_editing: {
         Args: { p_story_id: string };
         Returns: string;
@@ -3564,6 +3706,14 @@ export type Database = {
           had_public_copy: boolean;
         }[];
       };
+      take_down_published_story: {
+        Args: {
+          p_expected_version: number;
+          p_reason: string;
+          p_story_id: string;
+        };
+        Returns: undefined;
+      };
       unlink_contributor_from_user: {
         Args: { p_contributor_id: string; p_note?: string };
         Returns: undefined;
@@ -3603,7 +3753,8 @@ export type Database = {
         | "story_submitted"
         | "story_published"
         | "story_rejected"
-        | "story_changes_requested";
+        | "story_changes_requested"
+        | "story_needs_review";
       story_lifecycle_status:
         | "draft"
         | "private"
@@ -3632,6 +3783,7 @@ export type Database = {
         | "superseded";
       story_source_kind: "self_submitted" | "editorial_import";
       story_visibility: "private" | "public";
+      user_plan: "free" | "pro";
     };
     CompositeTypes: {
       consent_state: {
@@ -3781,6 +3933,7 @@ export const Constants = {
         "story_published",
         "story_rejected",
         "story_changes_requested",
+        "story_needs_review",
       ],
       story_lifecycle_status: [
         "draft",
@@ -3813,6 +3966,7 @@ export const Constants = {
       ],
       story_source_kind: ["self_submitted", "editorial_import"],
       story_visibility: ["private", "public"],
+      user_plan: ["free", "pro"],
     },
   },
 } as const;
