@@ -1,32 +1,40 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { BackLink } from "@/components/back-link";
 import { setStoryParentAction } from "./actions";
 import { useToast } from "@/components/ui/toast";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { useIsPhone } from "@/components/ui/use-is-phone";
 import { StoryCoverThumbnail } from "../story-cover-thumbnail";
-import {
-  ChevronIcon,
-  CloseIcon,
-  PlusIcon,
-  RouteIcon,
-  StorySearchIcon,
-} from "@/components/icons";
+import { LazyMount } from "../lazy-mount";
+import { ChevronIcon, PlusIcon, StorySearchIcon } from "@/components/icons";
 import type { StoryFolderEntry } from "@/lib/story/story-folders";
 import { sortByLastUpdated } from "@/lib/story/folder-sort";
+import { isLocale, type Locale } from "@/i18n/locales";
+import { destinationNames } from "@/lib/story/card-fields";
+import { tripDays } from "@/lib/story/story-glance";
+import {
+  formatTripMonths,
+  formatTripSpan,
+  groupTripsByYear,
+  sortStopsByDate,
+  sortTripsNewestFirst,
+  stopDateLabel,
+  tripSpan,
+} from "@/lib/story/trip-timeline";
 
 /** Past this many candidates the picker grows a search box. */
 const SEARCH_THRESHOLD = 6;
 /** Past this many trips the page grows a "find a trip" box. */
 const TRIP_SEARCH_THRESHOLD = 4;
-/** How many sub story covers a collapsed trip card previews. */
-const PREVIEW_THUMBS = 4;
+/** A trip with more stops than this shows the first few, then "Show more". */
+const FOLD_AFTER = 4;
+/** How many stops a folded trip shows. */
+const FOLDED_STOPS = 3;
 
 /**
  * Trips (story folders, supabase/migrations/20261021085920_story_folders.sql).
@@ -35,15 +43,32 @@ const PREVIEW_THUMBS = 4;
  * (/my-stories/map) and the i18n namespace (storyFolders) keep the old name so
  * links and bookmarks keep working.
  *
- * Redesigned 2026-12-02 (long titles were cut to one line everywhere):
- * - Every title wraps in full -- nothing on this page truncates a title.
- * - Each trip is a card led by its main story's cover, with a strip of its
- *   sub stories' covers, and three actions: Journey, Add stories, and a
- *   Show/Hide toggle that opens the sub stories as a numbered route.
- * - Published stories in no trip are shown in their own strip, each one tap
- *   away from starting a trip with it as the main story (step two of the
- *   picker directly).
- * - Many trips grow a "find a trip" box that matches main and sub titles.
+ * Redesigned 2026-12-14 as a timeline, without the journey map:
+ * - Trips run newest first, ONE YEAR AT A TIME: a row of year chips
+ *   ("All · 13", "2026 · 4", "2025 · 7", "No dates · 2") filters the list
+ *   to the year each trip ended. The page opens on All (owner decision
+ *   2026-12-14); a year chip shortens a long history to a short list. A
+ *   search looks through every year.
+ * - ONE trip is open at a time, the newest to begin with: its main story's
+ *   cover, title and the whole trip's dates ("2–28 Nov 2026 · 27 days ·
+ *   4 stops"), then its sub stories down a vertical line in the order they
+ *   happened (each story's own trip dates; undated last), each stop with
+ *   its dates, a small cover, its full title and where it was. Long trips
+ *   fold after a few stops.
+ * - Every other trip is a compact row (small cover, title, "Jul 2026 ·
+ *   3 days · 4 stops"); tapping it opens that trip and closes the open one,
+ *   so a year stays a short list. A search opens every trip it matches.
+ * - One action per trip, "Edit stories", opening the picker at step two,
+ *   where ticking adds and unticking removes.
+ * - The per-trip journey map (and pinning stories on it) is gone; the old
+ *   /my-stories/journey/<id> address forwards here.
+ * - Every title still wraps in full; nothing here truncates a title.
+ *
+ * Photos: every cover is a short-lived signed URL. StoryCoverThumbnail now
+ * asks for them through the batched preview-url-client (one Server Action
+ * for a whole screen, not one per photo in a row) and loads the small card
+ * copy, and covers below the fold mount only as they near the view
+ * (LazyMount).
  *
  * The picker is unchanged in what it may offer: tap the main story, then
  * tick its sub stories. On a phone it is a BottomSheet; from md up it sits
@@ -64,12 +89,20 @@ export function StoryFoldersView({
   const isPhone = useIsPhone();
   const locale = useLocale();
   const [stories, setStories] = useState(initialStories);
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
+  // The one open trip: undefined = not chosen yet (the newest is open),
+  // null = the contributor closed it, so every trip is a row.
+  const [openTripId, setOpenTripId] = useState<string | null | undefined>(
+    undefined,
+  );
+  // After a tap swaps a row for its card (or back), focus follows to the
+  // new element so keyboard and VoiceOver users aren't dropped to <body>.
+  const [focusRequest, setFocusRequest] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [tripQuery, setTripQuery] = useState("");
-  const [removeTarget, setRemoveTarget] = useState<StoryFolderEntry | null>(
-    null,
-  );
+  // Which year's trips are listed: "all" (the default), a year ("2026"),
+  // or "undated".
+  const [yearFilter, setYearFilter] = useState("all");
   // null = picker closed; mainId null = step one (pick the main story).
   const [picker, setPicker] = useState<{ mainId: string | null } | null>(null);
 
@@ -82,11 +115,15 @@ export function StoryFoldersView({
       list.push(s);
       map.set(s.parentStoryId, list);
     }
+    for (const [id, list] of map) map.set(id, sortStopsByDate(list));
     return map;
   }, [stories]);
   const subCount = (id: string) => childrenOf.get(id)?.length ?? 0;
 
-  const trips = stories.filter((s) => subCount(s.id) > 0);
+  const trips = sortTripsNewestFirst(
+    stories.filter((s) => subCount(s.id) > 0),
+    (trip) => tripSpan([trip, ...(childrenOf.get(trip.id) ?? [])]),
+  );
   const filedCount = stories.filter(
     (s) => s.parentStoryId && byId.has(s.parentStoryId),
   ).length;
@@ -111,8 +148,40 @@ export function StoryFoldersView({
       )
     : trips;
 
-  function toggleExpanded(id: string) {
-    setExpanded((prev) => {
+  const spanOf = (trip: StoryFolderEntry) =>
+    tripSpan([trip, ...(childrenOf.get(trip.id) ?? [])]);
+  const yearKey = (trip: StoryFolderEntry) =>
+    spanOf(trip)?.end.slice(0, 4) ?? "undated";
+  const years = groupTripsByYear(trips, spanOf).map((g) => ({
+    key: g.year ?? "undated",
+    label: g.year ?? t("undatedGroup"),
+    count: g.trips.length,
+  }));
+  // Chips only when there is more than one year to choose between; a
+  // search always looks through every year.
+  const showYears = years.length > 1;
+  const activeYear = needle || !showYears ? "all" : yearFilter;
+  const listedTrips =
+    activeYear === "all"
+      ? shownTrips
+      : shownTrips.filter((trip) => yearKey(trip) === activeYear);
+  const openId =
+    openTripId === undefined ? (listedTrips[0]?.id ?? null) : openTripId;
+
+  function pickYear(key: string) {
+    setYearFilter(key);
+    setTripQuery("");
+    // The newest trip of the year just picked opens.
+    setOpenTripId(undefined);
+  }
+
+  function toggleTrip(id: string) {
+    setOpenTripId(openId === id ? null : id);
+    setFocusRequest(id);
+  }
+
+  function unfold(id: string) {
+    setUnfolded((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -150,7 +219,11 @@ export function StoryFoldersView({
       ),
     );
     setPicker(null);
-    setExpanded((prev) => new Set(prev).add(mainId));
+    // The trip just saved is the one the contributor wants to see, whatever
+    // year it now falls in.
+    setOpenTripId(mainId);
+    setYearFilter("all");
+    setFocusRequest(mainId);
 
     const failed: string[] = [];
     let firstError: string | null = null;
@@ -188,27 +261,6 @@ export function StoryFoldersView({
     }
   }
 
-  async function removeStory(story: StoryFolderEntry) {
-    const previousParentId = story.parentStoryId;
-    setPending(true);
-    setStories((prev) =>
-      prev.map((s) => (s.id === story.id ? { ...s, parentStoryId: null } : s)),
-    );
-    const result = await setStoryParentAction(story.id, null, previousParentId);
-    setPending(false);
-    if (!result.ok) {
-      setStories((prev) =>
-        prev.map((s) =>
-          s.id === story.id ? { ...s, parentStoryId: previousParentId } : s,
-        ),
-      );
-      showToast(result.error, "error");
-      return;
-    }
-    showToast(t("toasts.removed", { child: story.title ?? "" }));
-    router.refresh();
-  }
-
   if (stories.length === 0) {
     return (
       <div className="mx-auto w-full max-w-3xl min-w-0 px-4 pt-4 pb-12 sm:px-6 sm:py-16">
@@ -244,7 +296,7 @@ export function StoryFoldersView({
     <div className="mx-auto w-full max-w-3xl min-w-0 px-4 pt-4 pb-12 sm:px-6 sm:py-16">
       <StoryFoldersHeader />
       {/* The explainer only while there is nothing to explain by example;
-          once trips exist, the cards say it better. */}
+          once trips exist, the timelines say it better. */}
       {trips.length === 0 ? (
         <p className="mt-2 text-sm text-pretty text-muted-foreground">
           {t("intro")}
@@ -293,11 +345,9 @@ export function StoryFoldersView({
       ) : null}
 
       <section className="mt-6" aria-labelledby="your-trips-heading">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="your-trips-heading" className="text-xl font-bold">
-            {t("yourTrips")}
-          </h2>
-        </div>
+        <h2 id="your-trips-heading" className="text-xl font-bold">
+          {t("yourTrips")}
+        </h2>
 
         {trips.length > TRIP_SEARCH_THRESHOLD ? (
           <label className="relative mt-3 block">
@@ -313,6 +363,47 @@ export function StoryFoldersView({
           </label>
         ) : null}
 
+        {showYears ? (
+          // One line however many years: it scrolls sideways on a phone.
+          <div
+            role="group"
+            aria-label={t("years.label")}
+            className="nf-scroll-x -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6"
+          >
+            {[
+              { key: "all", label: t("years.all"), count: trips.length },
+              ...years,
+            ].map((year) => {
+              const active = activeYear === year.key;
+              return (
+                <button
+                  key={year.key}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={t("years.chip", {
+                    label: year.label,
+                    count: year.count,
+                  })}
+                  onClick={() => pickYear(year.key)}
+                  className={`press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors ${
+                    active
+                      ? "bg-foreground text-background"
+                      : "border border-border-subtle bg-surface text-foreground/80 hover:border-accent/50"
+                  }`}
+                >
+                  {year.label}
+                  <span
+                    aria-hidden="true"
+                    className={`text-xs tabular-nums ${active ? "opacity-70" : "text-muted-foreground"}`}
+                  >
+                    {year.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
         {trips.length === 0 ? (
           <div className="mt-3 rounded-2xl border border-dashed border-border-subtle p-6 text-center">
             <EmptyIllustration small />
@@ -325,17 +416,23 @@ export function StoryFoldersView({
             {t("search.noMatches", { query: tripQuery.trim() })}
           </p>
         ) : (
-          <ul className="mt-4 grid gap-4 md:grid-cols-2 md:items-start">
-            {shownTrips.map((trip) => (
-              <TripCard
+          <ul className="mt-3 flex flex-col gap-3">
+            {listedTrips.map((trip) => (
+              <TripItem
                 key={trip.id}
                 trip={trip}
-                subStories={childrenOf.get(trip.id) ?? []}
-                expanded={expanded.has(trip.id) || needle !== ""}
-                onToggle={() => toggleExpanded(trip.id)}
-                onAdd={() => setPicker({ mainId: trip.id })}
+                stops={childrenOf.get(trip.id) ?? []}
+                locale={isLocale(locale) ? locale : "en"}
+                open={needle !== "" || trip.id === openId}
+                canClose={needle === ""}
+                onToggle={() => toggleTrip(trip.id)}
+                focusRequested={focusRequest === trip.id}
+                onFocused={() => setFocusRequest(null)}
+                unfolded={unfolded.has(trip.id) || needle !== ""}
+                onUnfold={() => unfold(trip.id)}
+                onEdit={() => setPicker({ mainId: trip.id })}
                 pending={pending}
-                onRequestRemove={setRemoveTarget}
+                eager={trip.id === listedTrips[0]?.id}
               />
             ))}
           </ul>
@@ -365,11 +462,13 @@ export function StoryFoldersView({
                     aria-hidden="true"
                     className="relative block aspect-[4/3] w-full bg-surface-muted"
                   >
-                    <StoryCoverThumbnail
-                      mediaId={story.coverMediaId ?? null}
-                      altText={null}
-                      fallbackSizes="160px"
-                    />
+                    <LazyMount>
+                      <StoryCoverThumbnail
+                        mediaId={story.coverMediaId ?? null}
+                        altText={null}
+                        fallbackSizes="160px"
+                      />
+                    </LazyMount>
                     <span className="absolute right-2 bottom-2 flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-md transition-transform group-hover:scale-110">
                       <PlusIcon className="h-4 w-4" />
                     </span>
@@ -389,26 +488,6 @@ export function StoryFoldersView({
           {t("draftsNote", { count: draftCount })}
         </p>
       ) : null}
-
-      <ConfirmDialog
-        open={removeTarget !== null}
-        title={t("trip.removeDialog.title")}
-        description={
-          removeTarget
-            ? t("trip.removeDialog.description", {
-                child: removeTarget.title ?? "",
-                parent: byId.get(removeTarget.parentStoryId ?? "")?.title ?? "",
-              })
-            : undefined
-        }
-        confirmLabel={t("trip.removeDialog.confirm")}
-        pending={pending}
-        onConfirm={() => {
-          if (removeTarget) removeStory(removeTarget);
-          setRemoveTarget(null);
-        }}
-        onCancel={() => setRemoveTarget(null)}
-      />
     </div>
   );
 }
@@ -425,7 +504,7 @@ function StoryFoldersHeader() {
   );
 }
 
-/** A little dotted route between three pins: the page's empty state. */
+/** A little dotted route between three stops: the page's empty state. */
 function EmptyIllustration({ small = false }: { small?: boolean }) {
   return (
     <svg
@@ -462,196 +541,328 @@ function EmptyIllustration({ small = false }: { small?: boolean }) {
 }
 
 /**
- * One trip: the main story's cover and full title (a link to the story),
- * a strip of its sub stories' covers, the three actions, and -- when open --
- * the sub stories as a numbered route, each with its full title and a
- * remove button.
+ * One trip: open, the main story's cover, full title and the whole trip's
+ * dates (a link to the main story), its sub stories down a vertical line in
+ * the order they happened, then "Close" and "Edit stories"; closed, a
+ * compact row that opens it.
  */
-function TripCard({
+function TripItem({
   trip,
-  subStories,
-  expanded,
+  stops,
+  locale,
+  open,
+  canClose,
   onToggle,
-  onAdd,
+  focusRequested,
+  onFocused,
+  unfolded,
+  onUnfold,
+  onEdit,
   pending,
-  onRequestRemove,
+  eager,
 }: {
   trip: StoryFolderEntry;
-  subStories: StoryFolderEntry[];
-  expanded: boolean;
+  stops: StoryFolderEntry[];
+  locale: Locale;
+  open: boolean;
+  /** False while a search holds every match open. */
+  canClose: boolean;
   onToggle: () => void;
-  onAdd: () => void;
+  /** This trip was just opened or closed: take focus, scroll into view. */
+  focusRequested: boolean;
+  onFocused: () => void;
+  unfolded: boolean;
+  onUnfold: () => void;
+  onEdit: () => void;
   pending: boolean;
-  onRequestRemove: (story: StoryFolderEntry) => void;
+  /** The newest trip: its cover loads straight away. */
+  eager: boolean;
 }) {
   const t = useTranslations("storyFolders");
   const listId = useId();
+  const itemRef = useRef<HTMLLIElement>(null);
+  const focusRef = useRef<HTMLAnchorElement & HTMLButtonElement>(null);
   const title = trip.title ?? "";
-  const extra = subStories.length - PREVIEW_THUMBS;
+  const span = tripSpan([trip, ...stops]);
+  const spanDates = span ? formatTripSpan(span.start, span.end, locale) : null;
+  const spanDays = span ? tripDays(span.start, span.end) : null;
+  const folds = stops.length > FOLD_AFTER;
+  const shown = folds && !unfolded ? stops.slice(0, FOLDED_STOPS) : stops;
+  const hidden = stops.length - shown.length;
+
+  // Opening one trip closes another above it, so the page shifts: bring
+  // this one's top into view, and move focus to it (the row or card that
+  // was tapped no longer exists).
+  useEffect(() => {
+    if (!focusRequested) return;
+    const reduce = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    itemRef.current?.scrollIntoView?.({
+      block: "nearest",
+      behavior: reduce ? "auto" : "smooth",
+    });
+    focusRef.current?.focus({ preventScroll: true });
+    onFocused();
+  }, [focusRequested, onFocused]);
+
+  const meta = (
+    <>
+      {spanDays && spanDays > 1 ? (
+        <>
+          <span aria-hidden="true">·</span>
+          <span>{t("trip.days", { count: spanDays })}</span>
+        </>
+      ) : null}
+      <span aria-hidden="true">·</span>
+      <span>{t("trip.stops", { count: stops.length })}</span>
+      {trip.lifecycleStatus !== "published" ? (
+        <>
+          <span aria-hidden="true">·</span>
+          <span className="font-medium text-destructive">
+            {t("trip.unpublished")}
+          </span>
+        </>
+      ) : null}
+    </>
+  );
+
+  if (!open) {
+    return (
+      <li
+        ref={itemRef}
+        className="scroll-mt-[calc(76px+env(safe-area-inset-top)+0.75rem)]"
+      >
+        <button
+          ref={focusRef}
+          type="button"
+          aria-expanded={false}
+          onClick={onToggle}
+          className="press flex min-h-[4.5rem] w-full items-center gap-3 rounded-2xl border border-border-subtle bg-surface p-2 text-left shadow-sm transition-colors hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <span
+            aria-hidden="true"
+            className="relative block aspect-[4/3] w-16 shrink-0 overflow-hidden rounded-xl bg-surface-muted"
+          >
+            <LazyMount>
+              <StoryCoverThumbnail
+                mediaId={trip.coverMediaId ?? null}
+                altText={null}
+                fallbackSizes="64px"
+              />
+            </LazyMount>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[0.9375rem] leading-snug font-bold break-words text-pretty">
+              {title}
+            </span>
+            <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+              <span className="font-semibold text-foreground/75">
+                {span
+                  ? formatTripMonths(span.start, span.end, locale)
+                  : t("trip.noDates")}
+              </span>
+              {meta}
+            </span>
+          </span>
+          <ChevronIcon
+            aria-hidden="true"
+            className="mr-1 h-4 w-4 shrink-0 rotate-90 text-muted-foreground"
+          />
+        </button>
+      </li>
+    );
+  }
+
+  const cover = (
+    <StoryCoverThumbnail
+      mediaId={trip.coverMediaId ?? null}
+      altText={null}
+      fallbackSizes="(min-width: 768px) 720px, 100vw"
+    />
+  );
 
   return (
-    <li className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-sm">
+    <li
+      ref={itemRef}
+      className="scroll-mt-[calc(76px+env(safe-area-inset-top)+0.75rem)] overflow-hidden rounded-3xl border border-border-subtle bg-surface shadow-sm motion-safe:animate-[vt-in-rise_220ms_ease-out]"
+    >
       <Link
+        ref={focusRef}
         href={storyHref(trip)}
         aria-label={t("trip.openMainStory", { title })}
         className="group block focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       >
         <span
           aria-hidden="true"
-          className="relative block aspect-[16/9] w-full overflow-hidden bg-surface-muted"
+          className="relative block aspect-[3/1] w-full overflow-hidden bg-surface-muted"
         >
           <span className="absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none">
-            <StoryCoverThumbnail
-              mediaId={trip.coverMediaId ?? null}
-              altText={null}
-              fallbackSizes="(min-width: 768px) 360px, 100vw"
-            />
-          </span>
-          <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/55 to-transparent" />
-          <span className="absolute top-3 left-3 rounded-full bg-black/55 px-2.5 py-1 text-xs font-bold tracking-wide text-white uppercase backdrop-blur-sm">
-            {t("trip.mainStory")}
-          </span>
-          {/* Sub story covers, overlapping like a deck of photos. */}
-          <span className="absolute right-3 bottom-3 flex items-center">
-            {subStories.slice(0, PREVIEW_THUMBS).map((child, i) => (
-              <span
-                key={child.id}
-                className="relative -ml-2.5 block h-9 w-9 overflow-hidden rounded-full border-2 border-white bg-surface-muted shadow first:ml-0"
-                style={{ zIndex: PREVIEW_THUMBS - i }}
-              >
-                <StoryCoverThumbnail
-                  mediaId={child.coverMediaId ?? null}
-                  altText={null}
-                  fallbackSizes="36px"
-                />
-              </span>
-            ))}
-            {extra > 0 ? (
-              <span className="relative -ml-2.5 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-black/70 text-xs font-bold text-white">
-                +{extra}
-              </span>
-            ) : null}
+            {eager ? cover : <LazyMount>{cover}</LazyMount>}
           </span>
         </span>
         <span className="block px-4 pt-3">
           <span className="block text-lg leading-snug font-bold break-words text-balance">
             {title}
           </span>
-          <span className="mt-1 block text-xs font-medium text-muted-foreground">
-            {t("trip.subStoryCount", { count: subStories.length })}
-            {trip.lifecycleStatus !== "published"
-              ? ` · ${t("trip.unpublished")}`
-              : ""}
+          <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+            {spanDates ? (
+              <span className="font-semibold text-foreground/80">
+                {spanDates}
+              </span>
+            ) : (
+              <span>{t("trip.noDates")}</span>
+            )}
+            {meta}
           </span>
         </span>
       </Link>
 
-      <div className="flex flex-wrap items-center gap-2 px-3 pt-3 pb-3">
-        {/* The trip's journey: this trip's main story and its sub stories
-            on a map (/my-stories/journey/<main story id>). Only a published
-            main story has one -- that page lists published stories only. */}
-        {trip.lifecycleStatus === "published" ? (
-          <Link
-            href={`/my-stories/journey/${trip.id}`}
-            aria-label={t("trip.openJourney", { title })}
-            className="press inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent/12 px-4 text-sm font-bold text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      {/* The timeline. The line runs through every dot; each stop's dates
+          sit above its title, the way a travel diary is read. */}
+      <ol
+        id={listId}
+        aria-label={t("trip.timelineOf", { title })}
+        className="relative mt-3 px-4"
+      >
+        {shown.map((stop, i) => (
+          <TimelineStop
+            key={stop.id}
+            stop={stop}
+            locale={locale}
+            last={i === shown.length - 1}
+          />
+        ))}
+      </ol>
+
+      <div className="flex flex-wrap items-center gap-2 px-3 pt-2 pb-3">
+        {canClose ? (
+          <button
+            type="button"
+            aria-expanded={true}
+            aria-controls={listId}
+            aria-label={t("trip.closeTrip", { title })}
+            onClick={onToggle}
+            className="press inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold text-foreground/80 hover:bg-surface-muted"
           >
-            <RouteIcon className="h-4 w-4" />
-            {t("trip.journey")}
-          </Link>
+            <ChevronIcon className="h-4 w-4 -rotate-90" />
+            {t("trip.close")}
+          </button>
+        ) : null}
+        {folds ? (
+          <button
+            type="button"
+            aria-expanded={unfolded}
+            aria-controls={listId}
+            onClick={onUnfold}
+            className="press inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold text-accent hover:bg-accent/10"
+          >
+            {unfolded
+              ? t("trip.showFewer")
+              : t("trip.showMore", { count: hidden })}
+            <ChevronIcon
+              className={`h-4 w-4 transition-transform duration-200 ${unfolded ? "-rotate-90" : "rotate-90"}`}
+            />
+          </button>
         ) : null}
         {trip.linkable ? (
           <button
             type="button"
-            onClick={onAdd}
+            onClick={onEdit}
             disabled={pending}
-            aria-label={t("trip.addStoriesTo", { title })}
-            className="press inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border-subtle px-4 text-sm font-semibold disabled:opacity-50"
+            aria-label={t("trip.editStoriesOf", { title })}
+            className="press ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border-subtle px-4 text-sm font-semibold disabled:opacity-50"
           >
             <PlusIcon className="h-4 w-4" />
-            {t("trip.addStories")}
+            {t("trip.editStories")}
           </button>
         ) : null}
-        <button
-          type="button"
-          aria-expanded={expanded}
-          aria-controls={listId}
-          onClick={onToggle}
-          className="press ml-auto inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-semibold text-foreground/80 hover:bg-surface-muted"
-        >
-          {expanded
-            ? t("trip.hideStories")
-            : t("trip.showStories", { count: subStories.length })}
-          <ChevronIcon
-            className={`h-4 w-4 transition-transform duration-200 ${expanded ? "-rotate-90" : "rotate-90"}`}
-          />
-        </button>
       </div>
+    </li>
+  );
+}
 
-      {expanded ? (
-        // A numbered route: the dotted line ties the stops together, like
-        // the journey map the trip opens.
-        <ol
-          id={listId}
-          aria-label={t("trip.storiesOf", { title })}
-          className="relative border-t border-border-subtle px-3 py-3 motion-safe:animate-[vt-in-rise_220ms_ease-out]"
-        >
-          <span
-            aria-hidden="true"
-            className="absolute top-8 bottom-8 left-[1.6rem] border-l-2 border-dotted border-accent/40"
-          />
-          {subStories.map((child, i) => (
-            <li
-              key={child.id}
-              className="relative flex items-start gap-3 py-1.5"
-            >
-              <span
-                aria-hidden="true"
-                className="relative z-10 mt-3.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-black text-accent-foreground ring-4 ring-surface"
-              >
-                {i + 1}
-              </span>
-              <Link
-                href={storyHref(child)}
-                className="press flex min-h-14 min-w-0 flex-1 items-start gap-3 rounded-xl p-1.5 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                <span
-                  aria-hidden="true"
-                  className="relative block h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-surface-muted"
-                >
-                  <StoryCoverThumbnail
-                    mediaId={child.coverMediaId ?? null}
-                    altText={null}
-                    fallbackSizes="48px"
-                  />
-                </span>
-                <span className="min-w-0 flex-1 self-center">
-                  <span className="block text-sm leading-snug font-semibold break-words text-pretty">
-                    {child.title}
+/** One stop on a trip's timeline: dot, dates, cover, title, places. */
+function TimelineStop({
+  stop,
+  locale,
+  last,
+}: {
+  stop: StoryFolderEntry;
+  locale: Locale;
+  /** The last stop shown: no line runs on past its dot. */
+  last: boolean;
+}) {
+  const t = useTranslations("storyFolders");
+  const when = stopDateLabel(stop, locale);
+  const places = destinationNames(stop.regions, locale).join(", ");
+
+  return (
+    <li className="relative flex items-start gap-3 py-2">
+      {/* The line to the next stop: from this dot's centre (py-2 + mt-1.5
+          + half the 0.875rem dot = 1.3125rem down) to the same point in
+          the next row, so it only ever joins two dots. */}
+      {last ? null : (
+        <span
+          aria-hidden="true"
+          className="absolute top-[1.3125rem] -bottom-[1.3125rem] left-[0.8125rem] w-0.5 rounded-full bg-accent/30"
+        />
+      )}
+      <span
+        aria-hidden="true"
+        className="relative z-10 mt-1.5 ml-[0.4375rem] block h-3.5 w-3.5 shrink-0 rounded-full border-[3px] border-accent bg-surface"
+      />
+      <Link
+        href={storyHref(stop)}
+        className="press -mt-1 flex min-h-16 min-w-0 flex-1 items-start gap-3 rounded-2xl p-1.5 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-bold tracking-wide text-accent uppercase">
+            {when ? (
+              <>
+                {when.dates}
+                {when.days > 1 ? (
+                  <span className="font-semibold text-muted-foreground normal-case">
+                    {" · "}
+                    {t("trip.days", { count: when.days })}
                   </span>
-                  {/* Filing requires published, so only an exception (a
-                      story unpublished after filing) is worth a note. */}
-                  {child.lifecycleStatus !== "published" ? (
-                    <span className="mt-0.5 block text-xs font-medium text-destructive">
-                      {t("trip.unpublished")}
-                    </span>
-                  ) : null}
-                </span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => onRequestRemove(child)}
-                disabled={pending}
-                aria-label={t("trip.remove", { title: child.title ?? "" })}
-                title={t("trip.remove", { title: child.title ?? "" })}
-                className="press mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground/50 hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
-              >
-                <CloseIcon className="h-4 w-4" />
-              </button>
-            </li>
-          ))}
-        </ol>
-      ) : null}
+                ) : null}
+              </>
+            ) : (
+              <span className="text-muted-foreground normal-case">
+                {t("trip.noDates")}
+              </span>
+            )}
+          </span>
+          <span className="mt-0.5 block text-[0.9375rem] leading-snug font-semibold break-words text-pretty">
+            {stop.title}
+          </span>
+          {places ? (
+            <span className="mt-0.5 block text-xs break-words text-muted-foreground">
+              {places}
+            </span>
+          ) : null}
+          {/* Filing requires published, so only an exception (a story
+              unpublished after filing) is worth a note. */}
+          {stop.lifecycleStatus !== "published" ? (
+            <span className="mt-0.5 block text-xs font-medium text-destructive">
+              {t("trip.unpublished")}
+            </span>
+          ) : null}
+        </span>
+        <span
+          aria-hidden="true"
+          className="relative block aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-xl bg-surface-muted"
+        >
+          <LazyMount>
+            <StoryCoverThumbnail
+              mediaId={stop.coverMediaId ?? null}
+              altText={null}
+              fallbackSizes="80px"
+            />
+          </LazyMount>
+        </span>
+      </Link>
     </li>
   );
 }

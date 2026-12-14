@@ -11,13 +11,16 @@ vi.mock("./actions", () => ({
     mockSetStoryParentAction(...args),
 }));
 
-// Each story shows its cover as a mini thumbnail, which mints a signed URL
-// through a Server Action; there is no server in jsdom, so it is stubbed.
-const mockMintPreviewUrl = vi.fn(async (mediaId: string) => ({
-  url: `https://example.test/${mediaId}.jpg`,
-}));
+// Each story shows its cover as a thumbnail, whose signed URL comes from the
+// batched Server Action (via lib/story/preview-url-client); there is no
+// server in jsdom, so it is stubbed.
+const mockMintPreviewUrls = vi.fn(async (mediaIds: string[]) =>
+  Object.fromEntries(
+    mediaIds.map((id) => [id, { url: `https://example.test/${id}.jpg` }]),
+  ),
+);
 vi.mock("@/app/(contributor)/stories/[id]/media-actions", () => ({
-  mintPreviewUrlAction: (mediaId: string) => mockMintPreviewUrl(mediaId),
+  mintPreviewUrlsAction: (mediaIds: string[]) => mockMintPreviewUrls(mediaIds),
 }));
 
 const refresh = vi.fn();
@@ -38,6 +41,8 @@ function published(
   id: string,
   title: string,
   parentStoryId: string | null = null,
+  tripStartDate: string | null = null,
+  tripEndDate: string | null = null,
 ): StoryFolderEntry {
   return {
     id,
@@ -46,6 +51,8 @@ function published(
     lifecycleStatus: "published",
     linkable: true,
     parentStoryId,
+    tripStartDate,
+    tripEndDate,
   };
 }
 
@@ -72,13 +79,13 @@ const draftStory: StoryFolderEntry = {
 
 beforeEach(() => {
   mockSetStoryParentAction.mockReset();
-  mockMintPreviewUrl.mockClear();
+  mockMintPreviewUrls.mockClear();
   refresh.mockReset();
 });
 
-/** A trip card's Show/Hide toggle (one trip per test unless named). */
-function toggleButton() {
-  return screen.getByRole("button", { name: /^(show \d+ stor|hide stories)/i });
+/** A trip's timeline, by its main story's title. */
+function timelineOf(title: string) {
+  return screen.getByRole("list", { name: `Timeline of “${title}”` });
 }
 
 /** The "Your trips" section, so a title in the loose strip doesn't count. */
@@ -95,25 +102,24 @@ describe("StoryFoldersView", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("gives each trip a journey button that opens that trip's journey", () => {
+  // The journey map is gone (2026-12-14): no trip links to one any more.
+  it("has no journey map link", () => {
     renderView([kakiman, opotiki]);
     expect(
-      screen.getByRole("link", { name: "See the journey of “Kakiman”" }),
-    ).toHaveAttribute("href", `/my-stories/journey/${kakiman.id}`);
+      screen.queryByRole("link", { name: /journey/i }),
+    ).not.toBeInTheDocument();
+    expect(document.querySelector('a[href^="/my-stories/journey"]')).toBeNull();
   });
 
-  // A main story unpublished after filing has no journey page (that page
-  // lists published stories only), so it gets no button that would 404,
-  // and its title opens the editor instead of a public page.
-  it("leaves out the journey button for a trip whose main story is not published", () => {
+  // A main story unpublished after filing has no public page, so its title
+  // opens the editor instead, and the trip says it isn't published.
+  it("opens an unpublished main story in the editor", () => {
     const unpublishedMain = { ...kakiman, lifecycleStatus: "unpublished" };
     renderView([unpublishedMain, opotiki]);
     expect(
-      screen.queryByRole("link", { name: /See the journey/ }),
-    ).not.toBeInTheDocument();
-    expect(
       screen.getByRole("link", { name: /open the main story/i }),
     ).toHaveAttribute("href", `/stories/${kakiman.id}/edit`);
+    expect(screen.getByText("Not published")).toBeInTheDocument();
   });
 
   it("renders an empty state when the contributor has no stories", () => {
@@ -167,30 +173,212 @@ describe("StoryFoldersView", () => {
     ).not.toBeChecked();
   });
 
-  it("expands a trip to reveal its sub stories, and collapses again", async () => {
-    const user = userEvent.setup();
-    renderView([kakiman, opotiki]);
+  it("shows each trip as an open timeline, its stops in the order they happened", () => {
+    const first = published(
+      "a1111111-1111-4111-8111-111111111111",
+      "Arrival week",
+      kakiman.id,
+      "2026-11-02",
+      "2026-11-05",
+    );
+    const later = published(
+      "a2222222-2222-4222-8222-222222222222",
+      "Kiwifruit season",
+      kakiman.id,
+      "2026-12-01",
+    );
+    const undated = published(
+      "a3333333-3333-4333-8333-333333333333",
+      "Things I packed",
+      kakiman.id,
+    );
+    // Given out of order: the timeline sorts by date, undated last.
+    renderView([kakiman, undated, later, first]);
 
-    const toggle = toggleButton();
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveTextContent("Show 1 story");
-    expect(screen.queryByText("Opotiki Trip")).not.toBeInTheDocument();
-
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    const list = screen.getByRole("list", {
-      name: "Sub stories of “Kakiman”",
-    });
-    expect(
-      within(list).getByRole("link", { name: /opotiki trip/i }),
-    ).toHaveAttribute("href", "/stories/opotiki-trip");
-    // The main story is the card's own link.
+    const list = timelineOf("Kakiman");
+    const links = within(list).getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "/stories/arrival-week",
+      "/stories/kiwifruit-season",
+      "/stories/things-i-packed",
+    ]);
+    // Each stop carries its dates; a multi-day one says how long it was.
+    expect(links[0]).toHaveTextContent(/2.+5 Nov 2026/);
+    expect(links[0]).toHaveTextContent("4 days");
+    expect(links[1]).toHaveTextContent("1 Dec 2026");
+    expect(links[2]).toHaveTextContent("No dates yet");
+    // The trip's header spans the whole trip.
     expect(
       screen.getByRole("link", { name: "Open the main story, “Kakiman”" }),
-    ).toHaveAttribute("href", "/stories/kakiman");
+    ).toHaveTextContent(/2 Nov.+1 Dec 2026/);
+    expect(screen.getByText("30 days")).toBeInTheDocument();
+    expect(screen.getByText("3 stops")).toBeInTheDocument();
+  });
 
-    await user.click(toggle);
-    expect(screen.queryByText("Opotiki Trip")).not.toBeInTheDocument();
+  it("folds a long trip after a few stops, and unfolds it", async () => {
+    const user = userEvent.setup();
+    const subs = Array.from({ length: 6 }, (_, i) =>
+      published(
+        `c000000${i}-0000-4000-8000-000000000000`,
+        `Day ${i + 1}`,
+        kakiman.id,
+        `2026-11-0${i + 1}`,
+      ),
+    );
+    renderView([kakiman, ...subs]);
+
+    expect(within(timelineOf("Kakiman")).getAllByRole("link")).toHaveLength(3);
+    const more = screen.getByRole("button", { name: "Show 3 more stops" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(more);
+    expect(within(timelineOf("Kakiman")).getAllByRole("link")).toHaveLength(6);
+    await user.click(screen.getByRole("button", { name: "Show fewer" }));
+    expect(within(timelineOf("Kakiman")).getAllByRole("link")).toHaveLength(3);
+  });
+
+  describe("many trips", () => {
+    const oldMain = published(
+      "d1111111-1111-4111-8111-111111111111",
+      "2025 trip",
+    );
+    const newMain = published(
+      "d2222222-2222-4222-8222-222222222222",
+      "2026 trip",
+    );
+    const undatedMain = published(
+      "d5555555-5555-4555-8555-555555555555",
+      "Someday trip",
+    );
+    const stories = [
+      oldMain,
+      undatedMain,
+      newMain,
+      published(
+        "d3333333-3333-4333-8333-333333333333",
+        "Old stop",
+        oldMain.id,
+        "2025-03-01",
+        "2025-03-04",
+      ),
+      published(
+        "d4444444-4444-4444-8444-444444444444",
+        "New stop",
+        newMain.id,
+        "2026-07-28",
+        "2026-08-02",
+      ),
+      published(
+        "d6666666-6666-4666-8666-666666666666",
+        "Undated stop",
+        undatedMain.id,
+      ),
+    ];
+    const row = (name: RegExp) =>
+      screen.getByRole("button", { name, expanded: false });
+
+    const chip = (name: RegExp) => screen.getByRole("button", { name });
+
+    it("lists every trip at first, under All, with a chip per year", () => {
+      renderView(stories);
+      const chips = within(
+        screen.getByRole("group", { name: "Trips by year" }),
+      ).getAllByRole("button");
+      expect(chips.map((c) => c.getAttribute("aria-label"))).toEqual([
+        "All, 3 trips",
+        "2026, 1 trip",
+        "2025, 1 trip",
+        "No dates, 1 trip",
+      ]);
+      expect(chips[0]).toHaveAttribute("aria-pressed", "true");
+      // The newest trip open, the rest as rows.
+      expect(timelineOf("2026 trip")).toBeInTheDocument();
+      expect(row(/^2025 trip/)).toBeInTheDocument();
+    });
+
+    it("switches year, opening that year's newest trip", async () => {
+      const user = userEvent.setup();
+      renderView(stories);
+      await user.click(chip(/^2025,/));
+      expect(chip(/^2025,/)).toHaveAttribute("aria-pressed", "true");
+      expect(timelineOf("2025 trip")).toBeInTheDocument();
+      expect(
+        within(tripsSection()).queryByText("2026 trip"),
+      ).not.toBeInTheDocument();
+
+      await user.click(chip(/^No dates,/));
+      expect(timelineOf("Someday trip")).toBeInTheDocument();
+
+      // Back to All: everything again, the newest trip open.
+      await user.click(chip(/^All,/));
+      expect(timelineOf("2026 trip")).toBeInTheDocument();
+      expect(row(/^Someday trip/)).toBeInTheDocument();
+    });
+
+    it("shows every trip under All, one open and the rest as rows", () => {
+      renderView(stories);
+      expect(timelineOf("2026 trip")).toBeInTheDocument();
+      // A closed row still says when and how big the trip was.
+      expect(row(/^2025 trip/)).toHaveTextContent(/Mar 2025.*4 days.*1 stop/);
+      expect(row(/^Someday trip/)).toHaveTextContent("No dates");
+    });
+
+    it("opens a tapped trip and closes the one that was open", async () => {
+      const user = userEvent.setup();
+      renderView(stories);
+      await user.click(row(/^2025 trip/));
+
+      expect(timelineOf("2025 trip")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("list", { name: "Timeline of “2026 trip”" }),
+      ).not.toBeInTheDocument();
+      // Focus follows to the card that replaced the tapped row.
+      expect(
+        screen.getByRole("link", { name: "Open the main story, “2025 trip”" }),
+      ).toHaveFocus();
+
+      // Close leaves every trip a row, focus on the row it became.
+      await user.click(
+        screen.getByRole("button", { name: "Close “2025 trip”" }),
+      );
+      expect(
+        screen.queryByRole("list", { name: /^Timeline of/ }),
+      ).not.toBeInTheDocument();
+      expect(row(/^2025 trip/)).toHaveFocus();
+    });
+
+    it("has no year chips with only one year of trips", () => {
+      renderView([kakiman, opotiki]);
+      expect(
+        screen.queryByRole("group", { name: "Trips by year" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("opens every trip a search matches", async () => {
+      const user = userEvent.setup();
+      const more = Array.from({ length: 3 }, (_, i) =>
+        published(`e000000${i}-0000-4000-8000-000000000000`, `Extra ${i}`),
+      );
+      const moreSubs = more.map((m, i) =>
+        published(
+          `f000000${i}-0000-4000-8000-000000000000`,
+          `Extra stop ${i}`,
+          m.id,
+        ),
+      );
+      renderView([...stories, ...more, ...moreSubs]);
+      await user.type(
+        screen.getByRole("searchbox", { name: "Find a trip" }),
+        "stop",
+      );
+      expect(
+        screen.getAllByRole("list", { name: /^Timeline of/ }),
+      ).toHaveLength(6);
+      // Nothing to close while the search holds them open.
+      expect(
+        screen.queryByRole("button", { name: /^Close/ }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("finds a trip by a sub story's title once there are many trips", async () => {
@@ -244,8 +432,10 @@ describe("StoryFoldersView", () => {
     expect(
       await screen.findByText(/saved “tauranga week” with 2 sub stories/i),
     ).toBeInTheDocument();
-    // The new trip shows, already open.
-    expect(toggleButton()).toHaveAttribute("aria-expanded", "true");
+    // The new trip shows straight away, as a timeline.
+    expect(
+      within(timelineOf("Tauranga Week")).getAllByRole("link"),
+    ).toHaveLength(2);
   });
 
   it("keeps Save disabled until something changes", async () => {
@@ -263,7 +453,9 @@ describe("StoryFoldersView", () => {
     mockSetStoryParentAction.mockResolvedValue({ ok: true });
     renderView([kakiman, opotiki, napier]);
     await user.click(
-      screen.getByRole("button", { name: "Add stories to “Kakiman”" }),
+      screen.getByRole("button", {
+        name: "Add or remove stories in “Kakiman”",
+      }),
     );
 
     const opotikiBox = screen.getByRole("checkbox", { name: /opotiki trip/i });
@@ -289,11 +481,14 @@ describe("StoryFoldersView", () => {
       { ...kakiman, coverMediaId: "cover-kakiman" },
       { ...opotiki, coverMediaId: "cover-opotiki" },
     ]);
+    // Every cover on screen is asked for in ONE batched call, not one
+    // Server Action per photo in a row.
     await waitFor(() =>
-      expect(mockMintPreviewUrl).toHaveBeenCalledWith("cover-kakiman"),
+      expect(mockMintPreviewUrls).toHaveBeenCalledWith(
+        expect.arrayContaining(["cover-kakiman", "cover-opotiki"]),
+      ),
     );
-    // The collapsed card previews its sub stories' covers too.
-    expect(mockMintPreviewUrl).toHaveBeenCalledWith("cover-opotiki");
+    expect(mockMintPreviewUrls).toHaveBeenCalledTimes(1);
     // Decorative: links are named by titles, not photos.
     await waitFor(() =>
       expect(
@@ -320,7 +515,9 @@ describe("StoryFoldersView", () => {
       stamp(hamilton, "2026-11-10T00:00:00Z"),
     ]);
     await user.click(
-      screen.getByRole("button", { name: "Add stories to “Kakiman”" }),
+      screen.getByRole("button", {
+        name: "Add or remove stories in “Kakiman”",
+      }),
     );
 
     // Its current sub story stays first (ticked), then newest-updated.
@@ -335,7 +532,9 @@ describe("StoryFoldersView", () => {
     const user = userEvent.setup();
     renderView([kakiman, opotiki, napier, draftStory]);
     await user.click(
-      screen.getByRole("button", { name: "Add stories to “Kakiman”" }),
+      screen.getByRole("button", {
+        name: "Add or remove stories in “Kakiman”",
+      }),
     );
 
     expect(
@@ -369,28 +568,6 @@ describe("StoryFoldersView", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/no trips yet/i)).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
-  });
-
-  it("removes a sub story after confirming", async () => {
-    const user = userEvent.setup();
-    mockSetStoryParentAction.mockResolvedValue({ ok: true });
-    renderView([kakiman, opotiki]);
-
-    await user.click(toggleButton());
-    await user.click(
-      screen.getByRole("button", {
-        name: "Remove “Opotiki Trip” from this trip",
-      }),
-    );
-    await user.click(screen.getByRole("button", { name: /^remove$/i }));
-
-    await waitFor(() =>
-      expect(mockSetStoryParentAction).toHaveBeenCalledWith(
-        opotiki.id,
-        null,
-        kakiman.id,
-      ),
-    );
   });
 
   it("sums drafts up in one line instead of listing them", () => {

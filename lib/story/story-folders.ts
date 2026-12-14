@@ -107,6 +107,14 @@ export type StoryFolderEntry = {
    */
   coverMediaId?: string | null;
   coverAltText?: string | null;
+  /**
+   * The story's own trip dates (calendar dates, Engineering Rule 9) and
+   * location tags, also from list_my_stories(): they put each story in
+   * its place on a trip's timeline.
+   */
+  tripStartDate?: string | null;
+  tripEndDate?: string | null;
+  regions?: unknown;
 };
 
 const folderEntrySchema = z.object({
