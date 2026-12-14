@@ -524,6 +524,63 @@ describe("MyStoriesView", () => {
     );
   });
 
+  it("removes a deleted story from the list at once, without waiting for the server", async () => {
+    const { deleteDraftStoryAction } = await import("./actions");
+    let finish!: (value: { ok: true }) => void;
+    vi.mocked(deleteDraftStoryAction).mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve)),
+    );
+    const user = userEvent.setup();
+    render(
+      <ToastProvider>
+        <MyStoriesView stories={[makeStory()]} />
+      </ToastProvider>,
+    );
+
+    await openMenu(user);
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Delete story" }));
+
+    // The server hasn't answered yet, and the story and dialog are already gone.
+    expect(
+      screen.queryAllByText("Picking apples in Hawke's Bay", {
+        selector: "a, a *",
+      }),
+    ).toHaveLength(0);
+    expect(
+      screen.queryByRole("heading", { name: "Delete this story?" }),
+    ).not.toBeInTheDocument();
+
+    await act(async () => finish({ ok: true }));
+  });
+
+  it("puts a story back and says why when its delete is refused", async () => {
+    const { deleteDraftStoryAction } = await import("./actions");
+    vi.mocked(deleteDraftStoryAction).mockResolvedValueOnce({
+      ok: false,
+      error: "This draft changed meanwhile.",
+    });
+    const user = userEvent.setup();
+    render(
+      <ToastProvider>
+        <MyStoriesView stories={[makeStory()]} />
+      </ToastProvider>,
+    );
+
+    await openMenu(user);
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Delete story" }));
+
+    expect(
+      await screen.findByText("This draft changed meanwhile."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryAllByText("Picking apples in Hawke's Bay", {
+        selector: "a, a *",
+      }).length,
+    ).toBeGreaterThan(0);
+  });
+
   describe("per-story actions menu", () => {
     const published = makeStory({
       id: "44444444-4444-4444-8444-444444444444",
