@@ -1,6 +1,9 @@
 "use client";
 
 import {
+  createContext,
+  useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -427,6 +430,18 @@ function PrimaryActionLink({
  * story row and everything under it (Engineering rule: only ever a
  * never-published, never-submitted draft, so nothing public is at stake).
  */
+/**
+ * Hides a story from the list the moment its delete is confirmed, before the
+ * server answers -- the delete RPC takes ~0.1 s, but the re-rendered page it
+ * brings back has to come from the server through the tunnel, and that was
+ * the wait people saw. `restore` puts it back if the delete fails.
+ */
+type HideStory = { hide: (id: string) => void; restore: (id: string) => void };
+const HideStoryContext = createContext<HideStory>({
+  hide: () => {},
+  restore: () => {},
+});
+
 function DeleteDraftAction({
   story,
   title,
@@ -436,21 +451,24 @@ function DeleteDraftAction({
 }) {
   const t = useTranslations("myStories");
   const { isPhone } = useStoryActionsMenu();
-  const router = useRouter();
   const { showToast } = useToast();
+  const { hide, restore } = useContext(HideStoryContext);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
 
   async function handleConfirm() {
-    setDeleting(true);
+    // Optimistic: the row leaves the list now. This component unmounts with
+    // it, so everything after the await goes through the list's context and
+    // the toast provider, both of which live above the row.
+    setConfirmOpen(false);
+    hide(story.id);
     const result = await deleteDraftStoryAction(story.id, story.version);
     if (result.ok) {
+      // No router.refresh(): the action calls revalidatePath("/my-stories"),
+      // so its response already carries the re-rendered list.
       showToast(t("deleteDialog.toast", { title }));
-      router.refresh();
       return;
     }
-    setDeleting(false);
-    setConfirmOpen(false);
+    restore(story.id);
     showToast(result.error, "error");
   }
 
@@ -471,7 +489,6 @@ function DeleteDraftAction({
         description={t("deleteDialog.description", { title })}
         confirmLabel={t("deleteDialog.confirm")}
         danger
-        pending={deleting}
         onConfirm={handleConfirm}
         onCancel={() => setConfirmOpen(false)}
       />
@@ -493,7 +510,6 @@ function DiscardDraftAction({
 }) {
   const t = useTranslations("myStories");
   const { isPhone } = useStoryActionsMenu();
-  const router = useRouter();
   const { showToast } = useToast();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [discarding, setDiscarding] = useState(false);
@@ -505,7 +521,7 @@ function DiscardDraftAction({
     setConfirmOpen(false);
     if (result.ok) {
       showToast(t("discardDialog.toast", { title }));
-      router.refresh();
+      // Already re-rendered by the action's revalidatePath; see DeleteDraftAction.
       return;
     }
     showToast(result.error, "error");
@@ -1181,7 +1197,7 @@ function CoverFrame({
 }
 
 export function MyStoriesView({
-  stories,
+  stories: serverStories,
   takedownRequests = [],
   country = DEFAULT_COUNTRY_SLUG,
   hasStoriesElsewhere = false,
@@ -1195,6 +1211,33 @@ export function MyStoriesView({
 }) {
   const t = useTranslations("myStories");
   const tCountry = useTranslations("countryContent");
+  // Stories whose delete is confirmed but may not be back from the server
+  // yet (HideStoryContext). Once the server's list arrives without them,
+  // the id here simply matches nothing.
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const hide = useCallback(
+    (id: string) => setHiddenIds((prev) => new Set(prev).add(id)),
+    [],
+  );
+  const restore = useCallback(
+    (id: string) =>
+      setHiddenIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      }),
+    [],
+  );
+  const hideStory = useMemo(() => ({ hide, restore }), [hide, restore]);
+  const stories = useMemo(
+    () =>
+      hiddenIds.size === 0
+        ? serverStories
+        : serverStories.filter((story) => !hiddenIds.has(story.id)),
+    [serverStories, hiddenIds],
+  );
   const newStoryHref =
     country === DEFAULT_COUNTRY_SLUG
       ? "/stories/new"
@@ -1452,479 +1495,491 @@ export function MyStoriesView({
     ));
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-4 pb-12 sm:px-6 sm:py-16">
-      {/* Title bar (md and up): the page name and its ONE primary action,
+    <HideStoryContext.Provider value={hideStory}>
+      <div className="mx-auto max-w-5xl px-4 pt-4 pb-12 sm:px-6 sm:py-16">
+        {/* Title bar (md and up): the page name and its ONE primary action,
           New Story. On a phone the header already names the page
           (components/header-brand.tsx), so the <h1> is screen-reader-only,
           this pill is hidden, and New Story moves into the toolbar as an
           accent "+" -- where iOS puts a screen's add action. */}
-      <div className="flex items-center justify-between gap-3">
-        {/* Not .journiq-heading: that class is unlayered in globals.css, so
+        <div className="flex items-center justify-between gap-3">
+          {/* Not .journiq-heading: that class is unlayered in globals.css, so
             its clamp() size and `text-wrap: balance` beat these utilities
             and broke "My Stories" onto two lines beside New Story. Same
             weight, tracking and family; phone-sized here, and from sm up the
             heading's own clamp(), so desktop is unchanged. */}
-        <h1 className="min-w-0 font-sans text-2xl leading-none font-extrabold tracking-[-0.03em] whitespace-nowrap max-md:sr-only sm:text-[clamp(2.3rem,8.5vw,4.25rem)] sm:leading-[1.02]">
-          {t("title")}
-        </h1>
-        <Link
-          href="/stories/new"
-          className="press inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-accent pr-4 pl-3 text-sm font-bold text-accent-foreground hover:opacity-90 max-md:hidden"
-        >
-          <PlusIcon className="h-5 w-5" />
-          {t("newStory")}
-        </Link>
-      </div>
-
-      {/* Toolbar: one row, never scrolls. Places and tools on the left, how
-          the list is shown (filters, grid/list) on the right. */}
-      <div className="flex items-center justify-between gap-2 md:mt-4">
-        <div className="flex items-center gap-1 md:gap-2">
+          <h1 className="min-w-0 font-sans text-2xl leading-none font-extrabold tracking-[-0.03em] whitespace-nowrap max-md:sr-only sm:text-[clamp(2.3rem,8.5vw,4.25rem)] sm:leading-[1.02]">
+            {t("title")}
+          </h1>
           <Link
             href="/stories/new"
-            aria-label={t("newStory")}
-            title={t("newStory")}
-            className="press relative mr-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground after:absolute after:-inset-0.5 after:content-[''] hover:opacity-90 md:hidden"
+            className="press inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-accent pr-4 pl-3 text-sm font-bold text-accent-foreground hover:opacity-90 max-md:hidden"
           >
             <PlusIcon className="h-5 w-5" />
-          </Link>
-          {/* Phones reach Folders from the bottom tab bar, so the toolbar
-              shows it from md up only, where there is no tab bar and this
-              is the one way in. */}
-          <Link
-            href="/my-stories/map"
-            className={`${TOOL_CLASS} max-md:hidden`}
-            title={t("storyMapLink")}
-          >
-            <RouteIcon className="h-5 w-5" />
-            <span className="sr-only md:not-sr-only">{t("storyMapLink")}</span>
-          </Link>
-          <Link
-            href="/my-photos"
-            className={TOOL_CLASS}
-            title={t("myPhotosLink")}
-          >
-            <GalleryIcon className="h-5 w-5" />
-            <span className="sr-only md:not-sr-only">{t("myPhotosLink")}</span>
-          </Link>
-          <Link
-            href="/stories/new/import"
-            className={TOOL_CLASS}
-            title={t("import")}
-          >
-            <ImportIcon className="h-5 w-5" />
-            <span className="sr-only md:not-sr-only">{t("import")}</span>
+            {t("newStory")}
           </Link>
         </div>
 
-        {stories.length > 0 && (
+        {/* Toolbar: one row, never scrolls. Places and tools on the left, how
+          the list is shown (filters, grid/list) on the right. */}
+        <div className="flex items-center justify-between gap-2 md:mt-4">
           <div className="flex items-center gap-1 md:gap-2">
-            {axes.length > 0 && (
+            <Link
+              href="/stories/new"
+              aria-label={t("newStory")}
+              title={t("newStory")}
+              className="press relative mr-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground after:absolute after:-inset-0.5 after:content-[''] hover:opacity-90 md:hidden"
+            >
+              <PlusIcon className="h-5 w-5" />
+            </Link>
+            {/* Phones reach Folders from the bottom tab bar, so the toolbar
+              shows it from md up only, where there is no tab bar and this
+              is the one way in. */}
+            <Link
+              href="/my-stories/map"
+              className={`${TOOL_CLASS} max-md:hidden`}
+              title={t("storyMapLink")}
+            >
+              <RouteIcon className="h-5 w-5" />
+              <span className="sr-only md:not-sr-only">
+                {t("storyMapLink")}
+              </span>
+            </Link>
+            <Link
+              href="/my-photos"
+              className={TOOL_CLASS}
+              title={t("myPhotosLink")}
+            >
+              <GalleryIcon className="h-5 w-5" />
+              <span className="sr-only md:not-sr-only">
+                {t("myPhotosLink")}
+              </span>
+            </Link>
+            <Link
+              href="/stories/new/import"
+              className={TOOL_CLASS}
+              title={t("import")}
+            >
+              <ImportIcon className="h-5 w-5" />
+              <span className="sr-only md:not-sr-only">{t("import")}</span>
+            </Link>
+          </div>
+
+          {stories.length > 0 && (
+            <div className="flex items-center gap-1 md:gap-2">
+              {axes.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-label={
+                    activeFilterCount > 0
+                      ? t("filters.buttonActive", { count: activeFilterCount })
+                      : t("filters.button")
+                  }
+                  title={t("filters.button")}
+                  className={`${TOOL_CLASS} sm:hidden ${
+                    activeFilterCount > 0 ? "text-accent" : ""
+                  }`}
+                >
+                  <FilterIcon className="h-5 w-5" />
+                  {activeFilterCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0.5 right-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 font-mono text-xs leading-none font-bold text-accent-foreground tabular-nums"
+                    >
+                      {activeFilterCount}
+                    </span>
+                  )}
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setFiltersOpen(true)}
+                onClick={() => setSortOpen(true)}
                 aria-haspopup="dialog"
-                aria-label={
-                  activeFilterCount > 0
-                    ? t("filters.buttonActive", { count: activeFilterCount })
-                    : t("filters.button")
-                }
-                title={t("filters.button")}
+                aria-label={t("sort.buttonActive", { summary: sortSummary })}
+                title={t("sort.button")}
                 className={`${TOOL_CLASS} sm:hidden ${
-                  activeFilterCount > 0 ? "text-accent" : ""
+                  isDefaultSort ? "" : "text-accent"
                 }`}
               >
-                <FilterIcon className="h-5 w-5" />
-                {activeFilterCount > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-0.5 right-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 font-mono text-xs leading-none font-bold text-accent-foreground tabular-nums"
-                  >
-                    {activeFilterCount}
-                  </span>
-                )}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setSortOpen(true)}
-              aria-haspopup="dialog"
-              aria-label={t("sort.buttonActive", { summary: sortSummary })}
-              title={t("sort.button")}
-              className={`${TOOL_CLASS} sm:hidden ${
-                isDefaultSort ? "" : "text-accent"
-              }`}
-            >
-              <SortIcon className="h-5 w-5" />
-            </button>
-            <div className="flex items-center gap-1 max-sm:hidden">
-              <label
-                className={`${TOOL_CLASS} cursor-pointer`}
-                title={t("sort.keyLabel")}
-              >
                 <SortIcon className="h-5 w-5" />
-                <span className="sr-only">{t("sort.keyLabel")}</span>
-                <select
-                  value={sort.key}
-                  onChange={(event) =>
-                    changeSort(
-                      sortForKey(event.target.value as MyStoriesSortKey),
-                    )
-                  }
-                  className="cursor-pointer bg-transparent text-sm font-medium focus:outline-none"
-                >
-                  {MY_STORIES_SORT_KEYS.map((key) => (
-                    <option key={key} value={key}>
-                      {t(`sort.keys.${key}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
-                onClick={() =>
-                  changeSort({
-                    ...sort,
-                    direction: sort.direction === "asc" ? "desc" : "asc",
-                  })
-                }
-                aria-label={t("sort.toggleDirection", {
-                  direction: t(`sort.directions.${sort.key}.${sort.direction}`),
-                })}
-                className={TOOL_CLASS}
-              >
-                {t(`sort.directions.${sort.key}.${sort.direction}`)}
               </button>
-            </div>
-            <span role="status" className="sr-only">
-              {isDefaultSort
-                ? ""
-                : t("sort.announce", {
-                    key: t(`sort.keys.${sort.key}`),
+              <div className="flex items-center gap-1 max-sm:hidden">
+                <label
+                  className={`${TOOL_CLASS} cursor-pointer`}
+                  title={t("sort.keyLabel")}
+                >
+                  <SortIcon className="h-5 w-5" />
+                  <span className="sr-only">{t("sort.keyLabel")}</span>
+                  <select
+                    value={sort.key}
+                    onChange={(event) =>
+                      changeSort(
+                        sortForKey(event.target.value as MyStoriesSortKey),
+                      )
+                    }
+                    className="cursor-pointer bg-transparent text-sm font-medium focus:outline-none"
+                  >
+                    {MY_STORIES_SORT_KEYS.map((key) => (
+                      <option key={key} value={key}>
+                        {t(`sort.keys.${key}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    changeSort({
+                      ...sort,
+                      direction: sort.direction === "asc" ? "desc" : "asc",
+                    })
+                  }
+                  aria-label={t("sort.toggleDirection", {
                     direction: t(
                       `sort.directions.${sort.key}.${sort.direction}`,
                     ),
                   })}
-            </span>
-            <div
-              role="group"
-              aria-label={t("viewLabel")}
-              className="relative isolate flex shrink-0 rounded-full border border-border-subtle p-0.5"
-            >
-              {/* The selected pill slides between the two buttons (a
+                  className={TOOL_CLASS}
+                >
+                  {t(`sort.directions.${sort.key}.${sort.direction}`)}
+                </button>
+              </div>
+              <span role="status" className="sr-only">
+                {isDefaultSort
+                  ? ""
+                  : t("sort.announce", {
+                      key: t(`sort.keys.${sort.key}`),
+                      direction: t(
+                        `sort.directions.${sort.key}.${sort.direction}`,
+                      ),
+                    })}
+              </span>
+              <div
+                role="group"
+                aria-label={t("viewLabel")}
+                className="relative isolate flex shrink-0 rounded-full border border-border-subtle p-0.5"
+              >
+                {/* The selected pill slides between the two buttons (a
                   transform, so it costs nothing to paint) instead of swapping
                   background colours. It is exactly one button wide: the
                   group's padding box is two buttons plus the 2px padding
                   either side. */}
-              <span
-                aria-hidden="true"
-                className={`absolute inset-y-0.5 left-0.5 -z-10 w-[calc(50%-0.125rem)] rounded-full bg-surface-muted transition-transform duration-200 ease-out motion-reduce:transition-none ${
-                  view === "list" ? "translate-x-full" : "translate-x-0"
-                }`}
-              />
-              {(
-                [
-                  ["grid", t("gridView"), <GridIcon key="g" />],
-                  ["list", t("listView"), <ListIcon key="l" />],
-                ] as const
-              ).map(([mode, label, icon]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => changeView(mode)}
-                  aria-pressed={view === mode}
-                  aria-label={label}
-                  title={label}
-                  className={`press relative flex h-9 w-9 items-center justify-center rounded-full after:absolute after:-inset-1 after:content-[''] ${
-                    view === mode
-                      ? "text-foreground"
-                      : "text-foreground/60 hover:text-foreground"
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-y-0.5 left-0.5 -z-10 w-[calc(50%-0.125rem)] rounded-full bg-surface-muted transition-transform duration-200 ease-out motion-reduce:transition-none ${
+                    view === "list" ? "translate-x-full" : "translate-x-0"
                   }`}
+                />
+                {(
+                  [
+                    ["grid", t("gridView"), <GridIcon key="g" />],
+                    ["list", t("listView"), <ListIcon key="l" />],
+                  ] as const
+                ).map(([mode, label, icon]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => changeView(mode)}
+                    aria-pressed={view === mode}
+                    aria-label={label}
+                    title={label}
+                    className={`press relative flex h-9 w-9 items-center justify-center rounded-full after:absolute after:-inset-1 after:content-[''] ${
+                      view === mode
+                        ? "text-foreground"
+                        : "text-foreground/60 hover:text-foreground"
+                    }`}
+                  >
+                    {icon}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {stories.length > 0 && (
+          // Same shape as the folders picker's and the stories filter bar's
+          // search. The label is screen-reader text (the icon and placeholder
+          // say "search" to sighted readers); text-base (16px) stops iOS
+          // zooming the page on focus; the native cancel "x" is hidden so the
+          // one clear button below is the only one, in every browser.
+          <div role="search" className="mt-3 md:mt-6">
+            <label htmlFor="my-stories-search" className="sr-only">
+              {t("search.label")}
+            </label>
+            <div className="relative">
+              <StorySearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-foreground/50" />
+              <input
+                ref={searchInputRef}
+                id="my-stories-search"
+                type="search"
+                value={searchText}
+                onChange={(event) => {
+                  setSearchText(event.target.value);
+                  if (!(event.nativeEvent as InputEvent).isComposing) {
+                    changeSearch(event.target.value);
+                  }
+                }}
+                onCompositionEnd={(event) =>
+                  changeSearch(event.currentTarget.value)
+                }
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && searchText) {
+                    event.preventDefault();
+                    clearSearch();
+                  }
+                }}
+                placeholder={t("search.placeholder")}
+                autoComplete="off"
+                enterKeyHint="search"
+                className="min-h-11 w-full rounded-full border border-border-subtle bg-surface py-2 pr-11 pl-9 text-base [&::-webkit-search-cancel-button]:appearance-none"
+              />
+              {searchText && (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  aria-label={t("search.clear")}
+                  title={t("search.clear")}
+                  className="press absolute top-1/2 right-1 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-foreground/60 after:absolute after:-inset-1 after:content-[''] hover:bg-surface-muted hover:text-foreground"
                 >
-                  {icon}
+                  <CloseIcon className="h-4 w-4" />
                 </button>
-              ))}
+              )}
             </div>
           </div>
         )}
-      </div>
 
-      {stories.length > 0 && (
-        // Same shape as the folders picker's and the stories filter bar's
-        // search. The label is screen-reader text (the icon and placeholder
-        // say "search" to sighted readers); text-base (16px) stops iOS
-        // zooming the page on focus; the native cancel "x" is hidden so the
-        // one clear button below is the only one, in every browser.
-        <div role="search" className="mt-3 md:mt-6">
-          <label htmlFor="my-stories-search" className="sr-only">
-            {t("search.label")}
-          </label>
-          <div className="relative">
-            <StorySearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-foreground/50" />
-            <input
-              ref={searchInputRef}
-              id="my-stories-search"
-              type="search"
-              value={searchText}
-              onChange={(event) => {
-                setSearchText(event.target.value);
-                if (!(event.nativeEvent as InputEvent).isComposing) {
-                  changeSearch(event.target.value);
-                }
-              }}
-              onCompositionEnd={(event) =>
-                changeSearch(event.currentTarget.value)
-              }
-              onKeyDown={(event) => {
-                if (event.key === "Escape" && searchText) {
-                  event.preventDefault();
-                  clearSearch();
-                }
-              }}
-              placeholder={t("search.placeholder")}
-              autoComplete="off"
-              enterKeyHint="search"
-              className="min-h-11 w-full rounded-full border border-border-subtle bg-surface py-2 pr-11 pl-9 text-base [&::-webkit-search-cancel-button]:appearance-none"
-            />
-            {searchText && (
-              <button
-                type="button"
-                onClick={clearSearch}
-                aria-label={t("search.clear")}
-                title={t("search.clear")}
-                className="press absolute top-1/2 right-1 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-foreground/60 after:absolute after:-inset-1 after:content-[''] hover:bg-surface-muted hover:text-foreground"
-              >
-                <CloseIcon className="h-4 w-4" />
-              </button>
+        {stories.length === 0 ? (
+          <p className="mt-8 text-foreground/65">
+            {hasStoriesElsewhere
+              ? t("emptyInCountry", {
+                  country: tCountry(`${countryMessageSegment(country)}.name`),
+                })
+              : t("emptyBefore")}{" "}
+            <Link
+              href={newStoryHref}
+              className="text-accent underline underline-offset-2"
+            >
+              {t("emptyStartLink")}
+            </Link>{" "}
+            {t("emptyOr")}{" "}
+            <Link
+              href="/stories/new/import"
+              className="text-accent underline underline-offset-2"
+            >
+              {t("emptyImportLink")}
+            </Link>
+            .
+          </p>
+        ) : (
+          <>
+            {axes.length > 0 && (
+              <div className="mt-8 hidden flex-col gap-4 border-b border-border-subtle pb-6 sm:flex">
+                {filterRows(false)}
+              </div>
             )}
-          </div>
-        </div>
-      )}
 
-      {stories.length === 0 ? (
-        <p className="mt-8 text-foreground/65">
-          {hasStoriesElsewhere
-            ? t("emptyInCountry", {
-                country: tCountry(`${countryMessageSegment(country)}.name`),
-              })
-            : t("emptyBefore")}{" "}
-          <Link
-            href={newStoryHref}
-            className="text-accent underline underline-offset-2"
-          >
-            {t("emptyStartLink")}
-          </Link>{" "}
-          {t("emptyOr")}{" "}
-          <Link
-            href="/stories/new/import"
-            className="text-accent underline underline-offset-2"
-          >
-            {t("emptyImportLink")}
-          </Link>
-          .
-        </p>
-      ) : (
-        <>
-          {axes.length > 0 && (
-            <div className="mt-8 hidden flex-col gap-4 border-b border-border-subtle pb-6 sm:flex">
-              {filterRows(false)}
-            </div>
-          )}
+            {axes.length > 0 && isPhone && (
+              <BottomSheet
+                open={filtersOpen}
+                onClose={() => setFiltersOpen(false)}
+                title={t("filters.button")}
+                footer={
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setFiltersOpen(false)}
+                      className="press inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-accent px-5 text-sm font-black text-accent-foreground"
+                    >
+                      {t("filters.showResults", { count: filtered.length })}
+                    </button>
+                    {isFiltered && (
+                      <button
+                        type="button"
+                        onClick={clearFilters}
+                        className="press inline-flex min-h-12 items-center justify-center rounded-full border border-border-subtle px-5 text-sm font-bold"
+                      >
+                        {t("clearFilters")}
+                      </button>
+                    )}
+                  </div>
+                }
+              >
+                <div className="flex flex-col gap-5">{filterRows(true)}</div>
+              </BottomSheet>
+            )}
 
-          {axes.length > 0 && isPhone && (
-            <BottomSheet
-              open={filtersOpen}
-              onClose={() => setFiltersOpen(false)}
-              title={t("filters.button")}
-              footer={
-                <div className="flex gap-3">
+            {isPhone && (
+              <BottomSheet
+                open={sortOpen}
+                onClose={() => setSortOpen(false)}
+                title={t("sort.title")}
+                footer={
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setSortOpen(false)}
+                      className="press inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-accent px-5 text-sm font-black text-accent-foreground"
+                    >
+                      {t("sort.done")}
+                    </button>
+                    {!isDefaultSort && (
+                      <button
+                        type="button"
+                        onClick={() => changeSort(DEFAULT_MY_STORIES_SORT)}
+                        className="press inline-flex min-h-12 items-center justify-center rounded-full border border-border-subtle px-5 text-sm font-bold"
+                      >
+                        {t("sort.reset")}
+                      </button>
+                    )}
+                  </div>
+                }
+              >
+                <div className="flex flex-col gap-5">
+                  <SortRadioGroup
+                    name="my-stories-sort-key"
+                    legend={t("sort.keyLabel")}
+                    value={sort.key}
+                    options={MY_STORIES_SORT_KEYS.map((key) => ({
+                      value: key,
+                      label: t(`sort.keys.${key}`),
+                    }))}
+                    onChange={(key) => changeSort(sortForKey(key))}
+                  />
+                  <SortRadioGroup
+                    name="my-stories-sort-direction"
+                    legend={t("sort.directionLabel")}
+                    value={sort.direction}
+                    options={(["asc", "desc"] as const).map((direction) => ({
+                      value: direction,
+                      label: t(`sort.directions.${sort.key}.${direction}`),
+                    }))}
+                    onChange={(direction) => changeSort({ ...sort, direction })}
+                  />
+                </div>
+              </BottomSheet>
+            )}
+
+            {nonEmptySections.length > 1 && (
+              <div
+                role="group"
+                aria-label={t("statusTabsLabel")}
+                className="nf-scroll-x -mx-4 mt-5 flex snap-x gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+              >
+                {(
+                  [
+                    ["all", t("filters.all"), filtered.length],
+                    ...nonEmptySections.map(
+                      ({ key }) =>
+                        [
+                          key,
+                          t(`sections.${key}`),
+                          grouped[key].length,
+                        ] as const,
+                    ),
+                  ] as const
+                ).map(([key, label, count]) => (
                   <button
+                    key={key}
                     type="button"
-                    onClick={() => setFiltersOpen(false)}
-                    className="press inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-accent px-5 text-sm font-black text-accent-foreground"
+                    onClick={() => selectSection(key)}
+                    aria-pressed={selectedSection === key}
+                    className={`press relative inline-flex h-11 shrink-0 snap-start items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap ${
+                      selectedSection === key
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border-subtle text-foreground/75 hover:bg-surface-muted"
+                    }`}
                   >
-                    {t("filters.showResults", { count: filtered.length })}
+                    {label}
+                    <span
+                      className={`font-mono text-xs tabular-nums ${
+                        selectedSection === key
+                          ? "text-background/75"
+                          : "text-foreground/55"
+                      }`}
+                    >
+                      {count}
+                    </span>
                   </button>
-                  {isFiltered && (
+                ))}
+              </div>
+            )}
+
+            {(axes.length > 0 || isSearching) && (
+              <p
+                className="mt-5 font-mono text-xs tracking-wider text-foreground/50 tabular-nums"
+                aria-live="polite"
+              >
+                {t("storyCount", {
+                  count:
+                    selectedSection === "all"
+                      ? filtered.length
+                      : grouped[selectedSection].length,
+                })}
+                {isFiltered ? (
+                  <>
+                    {" · "}
                     <button
                       type="button"
                       onClick={clearFilters}
-                      className="press inline-flex min-h-12 items-center justify-center rounded-full border border-border-subtle px-5 text-sm font-bold"
+                      className="underline underline-offset-4 hover:text-accent"
                     >
-                      {t("clearFilters")}
+                      {t("clear")}
                     </button>
-                  )}
-                </div>
-              }
-            >
-              <div className="flex flex-col gap-5">{filterRows(true)}</div>
-            </BottomSheet>
-          )}
+                  </>
+                ) : null}
+              </p>
+            )}
 
-          {isPhone && (
-            <BottomSheet
-              open={sortOpen}
-              onClose={() => setSortOpen(false)}
-              title={t("sort.title")}
-              footer={
-                <div className="flex gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setSortOpen(false)}
-                    className="press inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-accent px-5 text-sm font-black text-accent-foreground"
-                  >
-                    {t("sort.done")}
-                  </button>
-                  {!isDefaultSort && (
-                    <button
-                      type="button"
-                      onClick={() => changeSort(DEFAULT_MY_STORIES_SORT)}
-                      className="press inline-flex min-h-12 items-center justify-center rounded-full border border-border-subtle px-5 text-sm font-bold"
-                    >
-                      {t("sort.reset")}
-                    </button>
-                  )}
-                </div>
-              }
-            >
-              <div className="flex flex-col gap-5">
-                <SortRadioGroup
-                  name="my-stories-sort-key"
-                  legend={t("sort.keyLabel")}
-                  value={sort.key}
-                  options={MY_STORIES_SORT_KEYS.map((key) => ({
-                    value: key,
-                    label: t(`sort.keys.${key}`),
-                  }))}
-                  onChange={(key) => changeSort(sortForKey(key))}
-                />
-                <SortRadioGroup
-                  name="my-stories-sort-direction"
-                  legend={t("sort.directionLabel")}
-                  value={sort.direction}
-                  options={(["asc", "desc"] as const).map((direction) => ({
-                    value: direction,
-                    label: t(`sort.directions.${sort.key}.${direction}`),
-                  }))}
-                  onChange={(direction) => changeSort({ ...sort, direction })}
-                />
-              </div>
-            </BottomSheet>
-          )}
-
-          {nonEmptySections.length > 1 && (
-            <div
-              role="group"
-              aria-label={t("statusTabsLabel")}
-              className="nf-scroll-x -mx-4 mt-5 flex snap-x gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-            >
-              {(
-                [
-                  ["all", t("filters.all"), filtered.length],
-                  ...nonEmptySections.map(
-                    ({ key }) =>
-                      [key, t(`sections.${key}`), grouped[key].length] as const,
-                  ),
-                ] as const
-              ).map(([key, label, count]) => (
+            {filtered.length === 0 ? (
+              <p className="mt-8 text-foreground/65">
+                {isSearching
+                  ? t("search.noMatches", { query: query.trim() })
+                  : t("noMatchesBefore")}{" "}
                 <button
-                  key={key}
                   type="button"
-                  onClick={() => selectSection(key)}
-                  aria-pressed={selectedSection === key}
-                  className={`press relative inline-flex h-11 shrink-0 snap-start items-center gap-2 rounded-full border px-4 text-sm font-semibold whitespace-nowrap ${
-                    selectedSection === key
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border-subtle text-foreground/75 hover:bg-surface-muted"
-                  }`}
+                  onClick={clearSearchAndFilters}
+                  className="text-accent underline underline-offset-2"
                 >
-                  {label}
-                  <span
-                    className={`font-mono text-xs tabular-nums ${
-                      selectedSection === key
-                        ? "text-background/75"
-                        : "text-foreground/55"
-                    }`}
-                  >
-                    {count}
-                  </span>
+                  {isSearching && isFiltered
+                    ? t("search.clearAll")
+                    : isSearching
+                      ? t("search.clear")
+                      : t("clearFilters")}
                 </button>
-              ))}
-            </div>
-          )}
-
-          {(axes.length > 0 || isSearching) && (
-            <p
-              className="mt-5 font-mono text-xs tracking-wider text-foreground/50 tabular-nums"
-              aria-live="polite"
-            >
-              {t("storyCount", {
-                count:
-                  selectedSection === "all"
-                    ? filtered.length
-                    : grouped[selectedSection].length,
-              })}
-              {isFiltered ? (
-                <>
-                  {" · "}
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="underline underline-offset-4 hover:text-accent"
-                  >
-                    {t("clear")}
-                  </button>
-                </>
-              ) : null}
-            </p>
-          )}
-
-          {filtered.length === 0 ? (
-            <p className="mt-8 text-foreground/65">
-              {isSearching
-                ? t("search.noMatches", { query: query.trim() })
-                : t("noMatchesBefore")}{" "}
-              <button
-                type="button"
-                onClick={clearSearchAndFilters}
-                className="text-accent underline underline-offset-2"
-              >
-                {isSearching && isFiltered
-                  ? t("search.clearAll")
-                  : isSearching
-                    ? t("search.clear")
-                    : t("clearFilters")}
-              </button>
-              .
-            </p>
-          ) : (
-            <div className={axes.length > 0 || isSearching ? "mt-4" : "mt-8"}>
-              {SECTIONS.map(({ key }) => {
-                const label = t(`sections.${key}`);
-                const hint = t(`sections.${key}Hint`);
-                const rows = shownBySection[key];
-                const total = grouped[key].length;
-                // An empty section is not drawn at all. A contributor who has
-                // never had anything rejected should not be told so.
-                if (total === 0) return null;
-                if (selectedSection !== "all" && selectedSection !== key)
-                  return null;
-                const open = selectedSection !== "all" || !closedSections[key];
-                return (
-                  <details
-                    key={key}
-                    open={open}
-                    onToggle={(event) =>
-                      toggleSection(key, event.currentTarget.open)
-                    }
-                    className="border-b border-border-subtle last:border-b-0"
-                    // <details> exposes role="group", whose accessible name
-                    // comes from aria-label -- NOT from <summary>, which is
-                    // the disclosure control and names itself. Without this
-                    // a screen reader announces four unnamed groups.
-                    aria-label={label}
-                  >
-                    {/* Native <details>/<summary>: the disclosure keyboard
+                .
+              </p>
+            ) : (
+              <div className={axes.length > 0 || isSearching ? "mt-4" : "mt-8"}>
+                {SECTIONS.map(({ key }) => {
+                  const label = t(`sections.${key}`);
+                  const hint = t(`sections.${key}Hint`);
+                  const rows = shownBySection[key];
+                  const total = grouped[key].length;
+                  // An empty section is not drawn at all. A contributor who has
+                  // never had anything rejected should not be told so.
+                  if (total === 0) return null;
+                  if (selectedSection !== "all" && selectedSection !== key)
+                    return null;
+                  const open =
+                    selectedSection !== "all" || !closedSections[key];
+                  return (
+                    <details
+                      key={key}
+                      open={open}
+                      onToggle={(event) =>
+                        toggleSection(key, event.currentTarget.open)
+                      }
+                      className="border-b border-border-subtle last:border-b-0"
+                      // <details> exposes role="group", whose accessible name
+                      // comes from aria-label -- NOT from <summary>, which is
+                      // the disclosure control and names itself. Without this
+                      // a screen reader announces four unnamed groups.
+                      aria-label={label}
+                    >
+                      {/* Native <details>/<summary>: the disclosure keyboard
                         behaviour, the expanded/collapsed state and the
                         screen-reader announcement all come free and correct,
                         which a hand-rolled button + aria-expanded would have
@@ -1932,13 +1987,13 @@ export function MyStoriesView({
                         triangle is hidden two ways because one is not enough:
                         `list-none` covers Firefox and Chrome, the
                         ::-webkit-details-marker variant covers Safari. */}
-                    <summary className="flex cursor-pointer list-none items-center gap-3 py-3 outline-offset-4 sm:py-4 [&::-webkit-details-marker]:hidden">
-                      <ChevronIcon
-                        className={`h-4 w-4 shrink-0 text-foreground/40 transition-transform ${
-                          open ? "rotate-90" : ""
-                        }`}
-                      />
-                      {/* Plain sans, the app's own sub-heading step
+                      <summary className="flex cursor-pointer list-none items-center gap-3 py-3 outline-offset-4 sm:py-4 [&::-webkit-details-marker]:hidden">
+                        <ChevronIcon
+                          className={`h-4 w-4 shrink-0 text-foreground/40 transition-transform ${
+                            open ? "rotate-90" : ""
+                          }`}
+                        />
+                        {/* Plain sans, the app's own sub-heading step
                           (text-lg font-semibold tracking-tight, as used
                           throughout /moderation). This deliberately does NOT
                           set Georgia: app/globals.css records that serif as
@@ -1946,50 +2001,51 @@ export function MyStoriesView({
                           .journiq-heading -- the "My Stories" title right
                           above these -- is heavy sans. A serif here was the
                           only serif on the page. */}
-                      <span className="text-lg font-semibold tracking-tight">
-                        {label}
-                      </span>
-                      <span className="font-mono text-xs text-foreground/45 tabular-nums">
-                        {total}
-                      </span>
-                      <span className="ml-auto hidden text-sm text-foreground/45 sm:block">
-                        {hint}
-                      </span>
-                    </summary>
-                    <div className="pb-6">
-                      {view === "grid" ? (
-                        <StoryGrid
-                          stories={rows}
-                          takedownByStory={takedownByStory}
-                        />
-                      ) : (
-                        <StoryList
-                          stories={rows}
-                          takedownByStory={takedownByStory}
-                        />
-                      )}
-                    </div>
-                  </details>
-                );
-              })}
-              {hiddenCount > 0 && (
-                <div
-                  ref={sentinelRef}
-                  className="flex justify-center pt-2 pb-4"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-                    className="press inline-flex min-h-11 items-center justify-center rounded-full border border-border-subtle px-6 text-sm font-semibold hover:bg-surface-muted"
+                        <span className="text-lg font-semibold tracking-tight">
+                          {label}
+                        </span>
+                        <span className="font-mono text-xs text-foreground/45 tabular-nums">
+                          {total}
+                        </span>
+                        <span className="ml-auto hidden text-sm text-foreground/45 sm:block">
+                          {hint}
+                        </span>
+                      </summary>
+                      <div className="pb-6">
+                        {view === "grid" ? (
+                          <StoryGrid
+                            stories={rows}
+                            takedownByStory={takedownByStory}
+                          />
+                        ) : (
+                          <StoryList
+                            stories={rows}
+                            takedownByStory={takedownByStory}
+                          />
+                        )}
+                      </div>
+                    </details>
+                  );
+                })}
+                {hiddenCount > 0 && (
+                  <div
+                    ref={sentinelRef}
+                    className="flex justify-center pt-2 pb-4"
                   >
-                    {t("showMore", { count: hiddenCount })}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </>
-      )}
-    </div>
+                    <button
+                      type="button"
+                      onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                      className="press inline-flex min-h-11 items-center justify-center rounded-full border border-border-subtle px-6 text-sm font-semibold hover:bg-surface-muted"
+                    >
+                      {t("showMore", { count: hiddenCount })}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </HideStoryContext.Provider>
   );
 }
