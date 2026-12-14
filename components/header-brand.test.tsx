@@ -20,6 +20,8 @@ describe("HeaderBrand", () => {
     expect(within(home).getByText("Kakinotes")).not.toHaveClass(
       "max-md:sr-only",
     );
+    // The wordmark opts into the Fredoka display rule in globals.css.
+    expect(within(home).getByText("Kakinotes")).toHaveClass("nf-display");
   });
 
   it("names a label page in the bar on phones, keeping the logo link", () => {
@@ -36,6 +38,8 @@ describe("HeaderBrand", () => {
     const barTitle = container.querySelector("span[aria-hidden='true']")!;
     expect(barTitle).toHaveTextContent("My Stories");
     expect(barTitle).toHaveClass("md:hidden", "truncate");
+    // A <span>, so it opts into the Fredoka display rule in globals.css.
+    expect(barTitle).toHaveClass("nf-display");
   });
 
   it("swaps the logo for a back arrow on a phone sub-page", () => {
@@ -103,6 +107,9 @@ describe("HeaderBrand", () => {
     return vi.waitFor(() => {
       expect(container.querySelector(".nf-bar-title")).toHaveTextContent(
         "Wharariki Beach",
+      );
+      expect(container.querySelector(".nf-bar-title")).toHaveClass(
+        "nf-display",
       );
       page.remove();
     });

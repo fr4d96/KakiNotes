@@ -2031,8 +2031,13 @@ html:root {
   --radius: 1.25rem;
 }
 
-/* Headings and controls in KakiMizu's rounded face; paragraphs stay Figtree. */
-html:root :is(h1, h2, h3, h4, button, [role="button"], nav, label) {
+/* Headings and controls in KakiMizu's rounded face; paragraphs stay Figtree.
+   `.nf-display` marks text that reads as a heading but is not a heading
+   element -- the phone top bar's page title is an aria-hidden <span> (the
+   page keeps the real <h1>), so the element list alone never reached it --
+   and the Kakinotes wordmark in the header, staff bar and footer. */
+html:root
+  :is(h1, h2, h3, h4, button, [role="button"], nav, label, .nf-display) {
   font-family:
     var(--font-fredoka), ui-rounded, "SF Pro Rounded", var(--font-sans);
 }
