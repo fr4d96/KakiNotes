@@ -428,7 +428,6 @@
     "loadMore": "Load more contributors",
     "storyCount": "{count, plural, one {# story} other {# stories}}",
     "fromCountry": "from {country}",
-    "storyCountPublished": "{count, plural, one {# story} other {# stories}} published",
     "workedIn": "Worked in",
     "years": "Years",
     "wroteAbout": "Wrote about",

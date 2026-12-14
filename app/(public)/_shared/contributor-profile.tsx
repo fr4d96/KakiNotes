@@ -25,7 +25,6 @@ import {
   rankByFrequency,
   regionCounts,
   tagCounts,
-  yearSpan,
 } from "@/lib/story/contributor-profile-facts";
 import {
   countryUrlPrefix,
@@ -194,26 +193,6 @@ export function ContributorProfileView({
     (tag) => tag,
     tagCounts(stories),
   );
-  const years = yearSpan(contributor.trip_years);
-
-  const stats = [
-    {
-      label: t("statStories", { count: storyCount }),
-      value: String(storyCount),
-    },
-    ...(places.length > 0
-      ? [
-          {
-            label: t("statPlaces", { count: places.length }),
-            value: String(places.length),
-          },
-        ]
-      : []),
-    ...(years
-      ? [{ label: t("statYears", { count: years.count }), value: years.label }]
-      : []),
-  ];
-
   const basePath = `${countryUrlPrefix(country)}/stories`;
   const [featured, ...rest] = stories;
   const restPhotos = cardPhotos.slice(1);
@@ -227,7 +206,9 @@ export function ContributorProfileView({
           from={from}
           bio={contributor.bio}
           covers={covers}
-          stats={stats}
+          storyCount={storyCount}
+          placeCount={places.length}
+          tripYears={contributor.trip_years}
         />
 
         {places.length > 0 || topics.length > 0 ? (

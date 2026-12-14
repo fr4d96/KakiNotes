@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ContributorAvatar } from "@/components/contributor/contributor-avatar";
 import { ResolvingImage } from "@/components/ui/resolving-image";
+import { yearSpan } from "@/lib/story/contributor-profile-facts";
 
 /**
  * The top of a contributor's public profile: a banner made of their own
@@ -24,7 +25,9 @@ export function ProfileHero({
   from,
   bio,
   covers,
-  stats,
+  storyCount,
+  placeCount,
+  tripYears,
   children,
 }: {
   displayName: string;
@@ -34,12 +37,38 @@ export function ProfileHero({
   bio: string | null | undefined;
   /** Up to three public card-cover URLs, newest story first. */
   covers: readonly string[];
-  stats: readonly { label: string; value: string }[];
+  /** Published stories in this country (the facts row's count). */
+  storyCount: number;
+  /** Distinct places in the facts row; 0 hides the cell. */
+  placeCount: number;
+  /** The facts row's trip years; none hides the cell. */
+  tripYears: readonly number[] | null | undefined;
   /** Rendered under the glance strip (the Stories | Journey tabs). */
   children?: ReactNode;
 }) {
   const t = useTranslations("contributors");
   const tImages = useTranslations("editor.images");
+  // The glance strip. Every value comes from the facts row
+  // (contributor_public_facts(), Rules 10/12), so the profile and its
+  // Journey page show the same numbers.
+  const years = yearSpan(tripYears);
+  const stats = [
+    {
+      label: t("statStories", { count: storyCount }),
+      value: String(storyCount),
+    },
+    ...(placeCount > 0
+      ? [
+          {
+            label: t("statPlaces", { count: placeCount }),
+            value: String(placeCount),
+          },
+        ]
+      : []),
+    ...(years
+      ? [{ label: t("statYears", { count: years.count }), value: years.label }]
+      : []),
+  ];
   const rise = (i: number) => ({ "--i": i }) as CSSProperties;
 
   return (
