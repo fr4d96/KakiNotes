@@ -82,4 +82,28 @@ describe("StartNewStory", () => {
       "Set up your contributor identity",
     );
   });
+
+  it("blocks the form with the friendly message at the free limit", () => {
+    render(
+      <StartNewStory limitState={{ kind: "reached", owned: 20, limit: 20 }} />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "You've reached the free limit of 20 stories",
+    );
+    expect(screen.getByLabelText(/^Title/)).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Start writing" }),
+    ).toBeDisabled();
+    expect(screen.queryByText("Import it instead")).not.toBeInTheDocument();
+  });
+
+  it("shows the counter near the limit but stays usable", async () => {
+    const user = userEvent.setup();
+    render(
+      <StartNewStory limitState={{ kind: "near", owned: 17, limit: 20 }} />,
+    );
+    expect(screen.getByText("17 of 20 stories")).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Title/), "Hi");
+    expect(screen.getByRole("button", { name: "Start writing" })).toBeEnabled();
+  });
 });

@@ -22,6 +22,7 @@ import {
 } from "@/lib/story/image-pipeline";
 import { HeicTranscodeError } from "@/lib/story/heic";
 import { getErrorMessage } from "@/lib/errors";
+import { planErrorMessage } from "@/lib/plans/errors";
 
 /**
  * Replaces app/(contributor)/stories/[id]/edit/upload/route.ts, which
@@ -85,6 +86,11 @@ export async function beginMediaUploadAction(
     );
     return { mediaId: reserved.media_id, reservedPath: reserved.reserved_path };
   } catch (error) {
+    // The plan's image limit (WHV21) -- say it plainly, with what to do.
+    const planMessage = planErrorMessage(error, (key, values) =>
+      tErr(key, values),
+    );
+    if (planMessage) return { error: planMessage };
     const message = getErrorMessage(error, tErr("reserveUploadFailed"));
     // The database refuses a Supabase-stored photo from a contributor with
     // no active Drive connection (trigger story_media_require_drive_for_

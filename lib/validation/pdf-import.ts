@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   isPdfMagicBytes,
   MAX_PDF_IMPORT_INPUT_BYTES,
+  MAX_PDF_IMPORT_PAGES,
 } from "@/lib/story/pdf-validation";
 import { MAX_IMAGES_PER_REVISION } from "@/lib/story/image-validation";
 
@@ -67,6 +68,20 @@ export const pdfImportPageNumbersSchema = z
     MAX_IMAGES_PER_REVISION,
     `Select at most ${MAX_IMAGES_PER_REVISION} pages.`,
   );
+
+/**
+ * The same boundary for a contributor whose plan allows more (or fewer)
+ * images than the free cap: `limit` is get_my_plan().images_per_story_limit,
+ * null = unlimited (bounded by the PDF page ceiling instead). Messaging /
+ * early exit only; the database enforces the real limit (WHV21).
+ */
+export function pdfImportPageNumbersSchemaFor(limit: number | null) {
+  const max = limit === null ? MAX_PDF_IMPORT_PAGES : limit;
+  return z
+    .array(z.number().int().min(1))
+    .min(1, "story.selectPage")
+    .max(max, `Select at most ${max} pages.`);
+}
 
 export type PdfImportPageNumbers = z.infer<typeof pdfImportPageNumbersSchema>;
 

@@ -13,6 +13,7 @@ import { getPublishedContributorJourney } from "@/lib/story/journey-queries";
 import type { CSSProperties } from "react";
 import { StoryCard } from "@/components/story/story-card";
 import { PersonalExperienceLabel } from "@/components/story/personal-experience-label";
+import { isProContributor } from "@/lib/plans/pro-contributors";
 import { ContributorProfileTabs } from "@/components/contributor/contributor-profile-tabs";
 import { ProfileChips } from "@/components/contributor/profile-chips";
 import { ProfileHero } from "@/components/contributor/profile-hero";
@@ -93,7 +94,7 @@ export async function ContributorProfile({
   ]);
   if (!contributor) notFound();
 
-  const [stories, journey] = await Promise.all([
+  const [stories, journey, isPro] = await Promise.all([
     listContributorPublishedStories(contributor.contributor_id, {
       limit: 24,
       countrySlug: country,
@@ -103,6 +104,8 @@ export async function ContributorProfile({
     hasJourneyMap(country)
       ? getPublishedContributorJourney(contributor.contributor_id, country)
       : Promise.resolve([]),
+    // The public Pro badge; any failure just means no badge.
+    isProContributor(contributor.contributor_id),
   ]);
 
   // Each card swipes through its published photos, as on the home page and
@@ -130,6 +133,7 @@ export async function ContributorProfile({
       cardPhotos={cardPhotos}
       covers={bannerCovers(stories.map((story) => getCardCoverUrl(story)))}
       showJourney={journey.length > 0}
+      isPro={isPro}
     />
   );
 }
@@ -160,6 +164,7 @@ export function ContributorProfileView({
   cardPhotos,
   covers,
   showJourney,
+  isPro = false,
 }: {
   country: CountrySlug;
   /** The contributor's public slug, for the Stories | Journey tabs. */
@@ -173,6 +178,8 @@ export function ContributorProfileView({
   /** Up to three public cover URLs for the banner (bannerCovers()). */
   covers: readonly string[];
   showJourney: boolean;
+  /** The contributor holds a Pro plan (public badge). */
+  isPro?: boolean;
 }) {
   const t = useTranslations("contributors");
   const storyCount = contributor.published_story_count;
@@ -209,6 +216,7 @@ export function ContributorProfileView({
           storyCount={storyCount}
           placeCount={places.length}
           tripYears={contributor.trip_years}
+          isPro={isPro}
         />
 
         {places.length > 0 || topics.length > 0 ? (

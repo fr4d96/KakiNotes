@@ -7,6 +7,7 @@ import { getTranslations } from "next-intl/server";
 import { firstIssueMessage } from "@/lib/validation/issue-messages";
 import { createSelfServiceDraftShell } from "@/lib/story/mutations";
 import { getErrorMessage } from "@/lib/errors";
+import { planErrorMessage } from "@/lib/plans/errors";
 
 export type NewStoryFormState = {
   error?: string;
@@ -16,10 +17,11 @@ export async function createDraftAction(
   _prevState: NewStoryFormState,
   formData: FormData,
 ): Promise<NewStoryFormState> {
-  const [t, tv, tCommon] = await Promise.all([
+  const [t, tv, tCommon, tErr] = await Promise.all([
     getTranslations("newStory"),
     getTranslations("validation"),
     getTranslations("common"),
+    getTranslations("actionErrors"),
   ]);
   const user = await getCurrentUser();
   if (!user) {
@@ -57,6 +59,12 @@ export async function createDraftAction(
     // up your contributor identity..." exception never matched the old
     // check, so every dev-account without a contributor row just saw the
     // generic fallback instead of the actionable message).
+    // The free plan's story limit (WHV20). The database is the real gate;
+    // this only turns its refusal into a plain sentence.
+    const planMessage = planErrorMessage(error, (key, values) =>
+      tErr(key, values),
+    );
+    if (planMessage) return { error: planMessage };
     if (/contributor identity/i.test(getErrorMessage(error, ""))) {
       return {
         error: t("errors.needsContributorIdentity"),

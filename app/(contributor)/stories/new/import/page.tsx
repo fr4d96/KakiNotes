@@ -8,6 +8,9 @@ import {
   newStoryCountry,
 } from "@/lib/story/countries";
 import { BackLink } from "@/components/back-link";
+import { StoryLimitNotice } from "@/components/plans/story-limit-notice";
+import { getMyPlan } from "@/lib/plans/get-my-plan";
+import { storyLimitState } from "@/lib/plans/limits";
 import { PdfImportPicker } from "../pdf-import-picker";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,6 +36,8 @@ export default async function NewStoryImportPage({
   searchParams: Promise<{ country?: string }>;
 }) {
   const t = await getTranslations("pdfImport");
+  const plan = await getMyPlan();
+  const limitState = storyLimitState(plan);
   const { country } = await searchParams;
   // Same `?country=` contract as /stories/new (page.tsx) -- validated
   // against COUNTRY_SLUGS rather than passed through. Unlike the blank-draft
@@ -57,7 +62,17 @@ export default async function NewStoryImportPage({
         </Link>
         .
       </p>
-      <PdfImportPicker countrySlug={countrySlug} />
+      {limitState.kind === "reached" || limitState.kind === "near" ? (
+        <div className="mt-4">
+          <StoryLimitNotice state={limitState} />
+        </div>
+      ) : null}
+      {limitState.kind !== "reached" && (
+        <PdfImportPicker
+          countrySlug={countrySlug}
+          imageLimit={plan.imagesPerStoryLimit}
+        />
+      )}
     </div>
   );
 }

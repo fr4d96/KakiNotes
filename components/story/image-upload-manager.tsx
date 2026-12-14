@@ -7,6 +7,7 @@ import {
   isStaleVersionConflict,
   type MutationQueue,
 } from "@/lib/story/mutation-queue";
+import { remainingImageSlots } from "@/lib/plans/limits";
 import {
   looksLikeHeicUpload,
   MAX_HEIC_UPLOAD_BYTES,
@@ -15,6 +16,8 @@ import {
   UPLOAD_ACCEPT_ATTRIBUTE,
 } from "@/lib/story/image-validation";
 import { getErrorMessage } from "@/lib/errors";
+import { shrinkPhotoForUpload } from "@/lib/story/shrink-photo";
+import { primeUiSounds, playUploadCompleteSound } from "@/lib/sound/ui-sounds";
 import { useToast } from "@/components/ui/toast";
 import { Spinner } from "@/components/ui/spinner";
 import { LightboxPhoto } from "@/components/ui/photo-lightbox";
@@ -211,6 +214,14 @@ export type ImageUploadManagerProps = {
    * longer carries.
    */
   onMediaDetached?: (mediaId: string) => void;
+  /**
+   * The most images the viewer's plan allows on this story
+   * (get_my_plan()'s images_per_story_limit): a number, or null for
+   * unlimited (Pro, staff). Omitted = the free cap. Messaging and the
+   * file-picker slice only -- begin_story_media_upload / begin_drive_media_
+   * upload enforce the real limit (WHV21).
+   */
+  imageLimit?: number | null;
 };
 
 const PROCESSING_LABEL_KEYS: Record<string, string> = {
@@ -305,6 +316,7 @@ export function ImageUploadManager({
   onVersionBumped,
   inlineMediaIds,
   onMediaDetached,
+  imageLimit = MAX_IMAGES_PER_REVISION,
 }: ImageUploadManagerProps) {
   const t = useTranslations("editor.photos");
   const tCommon = useTranslations("common");
@@ -387,6 +399,10 @@ export function ImageUploadManager({
   // (lib/story/image-pipeline.ts) — a short authoring session doesn't need
   // more than this; a longer-lived session could go stale, a known
   // limitation for this sub-phase (see docs/implementation-status.md).
+  // Unlock audio on the next tap, so the "all photos in" chime can play
+  // when a batch finishes long after that tap (see lib/sound/ui-sounds.ts).
+  useEffect(() => primeUiSounds(), []);
+
   useEffect(() => {
     const missing = media.filter(
       (m) =>
@@ -457,8 +473,10 @@ export function ImageUploadManager({
 
   async function handleFiles(files: FileList | null) {
     if (!files || files.length === 0) return;
-    const remainingSlots =
-      MAX_IMAGES_PER_REVISION - media.length - uploading.length;
+    const remainingSlots = remainingImageSlots(
+      imageLimit,
+      media.length + uploading.length,
+    );
     const toUpload = Array.from(files).slice(0, Math.max(0, remainingSlots));
     const batchStamp = Date.now();
 
@@ -531,10 +549,16 @@ export function ImageUploadManager({
       const releaseWake = holdScreenAwake();
       try {
         await uploadEach();
+        if (!batchFailed && batchAdded > 0) playUploadCompleteSound();
       } finally {
         releaseWake();
       }
     };
+    // The "all in" chime plays only when every photo picked in this batch
+    // made it -- a pre-check reject or a failed upload means no chime (its
+    // own error toast already says what happened).
+    let batchFailed = batch.some(({ error }) => error);
+    let batchAdded = 0;
     const uploadEach = async () => {
       for (const { file, key, previewUrl, error } of batch) {
         if (error) continue;
@@ -555,10 +579,14 @@ export function ImageUploadManager({
         const retry = <T,>(fn: () => Promise<T>) =>
           retryOnNetworkError(fn, { onPause: setPaused });
 
-        const isHeic = looksLikeHeicUpload(file.type, file.name);
+        // A smaller JPEG copy made on the phone, or the original when that
+        // is not possible (lib/story/shrink-photo.ts). Only the bytes sent
+        // change: toasts keep naming the photo the contributor picked.
+        const upload = await shrinkPhotoForUpload(file);
+        const isHeic = looksLikeHeicUpload(upload.type, upload.name);
         const sourceMimeType = isHeic
           ? ("image/heic" as const)
-          : (file.type as "image/jpeg" | "image/png" | "image/webp");
+          : (upload.type as "image/jpeg" | "image/png" | "image/webp");
 
         try {
           // Drive mode is decided ENTIRELY server-side (uploadMode, fetched
@@ -576,7 +604,7 @@ export function ImageUploadManager({
               import("@/lib/story/drive-upload-client"),
             ]);
             const begunDrive = await driveClient.beginAndUploadToDrive(
-              { revisionId, file, mimeType: sourceMimeType },
+              { revisionId, file: upload, mimeType: sourceMimeType },
               driveActions.beginDriveMediaUploadAction,
               undefined,
               setPaused,
@@ -663,7 +691,7 @@ export function ImageUploadManager({
               try {
                 await uploadDirectlyToStorage(
                   reservedPath,
-                  file,
+                  upload,
                   sourceMimeType,
                   session.access_token,
                   {
@@ -742,6 +770,7 @@ export function ImageUploadManager({
           }
           dropFromQueue(key, previewUrl);
           showToast(t("errors.uploadedToast", { fileName: file.name }));
+          batchAdded += 1;
           // Deliberately AFTER the success toast, and never thrown: by this
           // point the photo is uploaded, finalized and attached. refresh()
           // only re-reads the tile list, so letting it throw in here would
@@ -749,6 +778,7 @@ export function ImageUploadManager({
           // the next photo in the queue starts at once.
           void refresh().catch(() => {});
         } catch (error) {
+          batchFailed = true;
           const message = getErrorMessage(error, t("errors.uploadFailed"));
           dropFromQueue(key, previewUrl);
           showToast(
@@ -949,10 +979,14 @@ export function ImageUploadManager({
           </span>
           <span className="text-sm font-semibold">{t("dropzone")}</span>
           <span className="ml-auto text-right text-xs text-muted-foreground">
-            {t("dropzoneLimits", {
-              max: MAX_IMAGES_PER_REVISION,
-              mb: Math.floor(MAX_UPLOAD_BYTES / (1024 * 1024)),
-            })}
+            {imageLimit === null
+              ? t("dropzoneLimitsUnlimited", {
+                  mb: Math.floor(MAX_UPLOAD_BYTES / (1024 * 1024)),
+                })
+              : t("dropzoneLimits", {
+                  max: imageLimit,
+                  mb: Math.floor(MAX_UPLOAD_BYTES / (1024 * 1024)),
+                })}
           </span>
         </label>
         <input

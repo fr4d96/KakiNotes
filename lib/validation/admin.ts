@@ -68,3 +68,47 @@ export const setUserRoleSchema = z.object({
 });
 
 export type SetUserRoleInput = z.infer<typeof setUserRoleSchema>;
+
+export const USER_PLANS = ["free", "pro"] as const;
+export type UserPlanValue = (typeof USER_PLANS)[number];
+
+/**
+ * The plan form's one input. `proUntil` is the LAST DAY Pro is in force, as
+ * a YYYY-MM-DD from <input type="date">; it becomes the end of that day
+ * (UTC) so "until 31 Dec" includes the 31st. Empty = Pro with no end, and
+ * Free always clears it. A Pro end in the past is refused here for a
+ * friendly message; admin_set_user_plan() refuses it again regardless
+ * (Engineering Rule 2), as it does a non-admin caller.
+ */
+export const setUserPlanSchema = z
+  .object({
+    userId: z.uuid(),
+    plan: z.enum(USER_PLANS),
+    proUntil: z.preprocess(
+      (value) => (value === "" || value === null ? undefined : value),
+      z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid end date.")
+        .refine((value) => !Number.isNaN(Date.parse(`${value}T23:59:59Z`)), {
+          message: "Choose a valid end date.",
+        })
+        .optional(),
+    ),
+  })
+  .transform((input, ctx) => {
+    if (input.plan === "free" || input.proUntil === undefined) {
+      return { userId: input.userId, plan: input.plan, proUntil: null };
+    }
+    const proUntil = `${input.proUntil}T23:59:59.000Z`;
+    if (Date.parse(proUntil) <= Date.now()) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["proUntil"],
+        message: "The end date must be in the future.",
+      });
+      return z.NEVER;
+    }
+    return { userId: input.userId, plan: input.plan, proUntil };
+  });
+
+export type SetUserPlanInput = z.output<typeof setUserPlanSchema>;

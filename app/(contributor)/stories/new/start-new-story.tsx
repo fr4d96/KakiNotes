@@ -9,6 +9,8 @@ import {
   countryMessageSegment,
   isCountrySlug,
 } from "@/lib/story/countries";
+import { StoryLimitNotice } from "@/components/plans/story-limit-notice";
+import type { StoryLimitState } from "@/lib/plans/limits";
 import { createDraftAction, type NewStoryFormState } from "./actions";
 
 const initialState: NewStoryFormState = {};
@@ -44,9 +46,16 @@ const MAX_TITLE_LENGTH = 200;
  */
 export function StartNewStory({
   defaultCountrySlug,
+  limitState = { kind: "ok" },
 }: {
   /** From /stories/new's own `?country=`, already validated against COUNTRY_SLUGS. */
   defaultCountrySlug?: string;
+  /**
+   * Where the viewer stands against the free story limit (from get_my_plan,
+   * server-side). At "reached" the form is blocked with the friendly
+   * message instead of letting the database's refusal surface as an error.
+   */
+  limitState?: StoryLimitState;
 }) {
   const t = useTranslations("newStory");
   const tCommon = useTranslations("common");
@@ -66,7 +75,8 @@ export function StartNewStory({
   const [title, setTitle] = useState("");
 
   const trimmedLength = title.trim().length;
-  const canSubmit = trimmedLength > 0 && !pending;
+  const limitReached = limitState.kind === "reached";
+  const canSubmit = trimmedLength > 0 && !pending && !limitReached;
 
   return (
     <div className="mx-auto max-w-md px-4 pt-4 pb-12 sm:px-6 sm:py-16">
@@ -77,6 +87,12 @@ export function StartNewStory({
         </h1>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">{t("intro")}</p>
+
+      {limitState.kind !== "ok" && limitState.kind !== "unlimited" && (
+        <div className="mt-4">
+          <StoryLimitNotice state={limitState} />
+        </div>
+      )}
 
       <form action={formAction} className="mt-8 space-y-5" noValidate>
         {defaultCountrySlug && (
@@ -98,7 +114,8 @@ export function StartNewStory({
             name="title"
             type="text"
             required
-            autoFocus
+            autoFocus={!limitReached}
+            disabled={limitReached}
             maxLength={MAX_TITLE_LENGTH}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -126,16 +143,18 @@ export function StartNewStory({
           {pending ? t("starting") : t("startWriting")}
         </button>
 
-        <p className="text-sm text-muted-foreground">
-          {t("havePdf")}{" "}
-          <Link
-            href="/stories/new/import"
-            className="press relative underline underline-offset-2 before:absolute before:-inset-x-1 before:-inset-y-3 before:content-['']"
-          >
-            {t("importInstead")}
-          </Link>
-          .
-        </p>
+        {!limitReached && (
+          <p className="text-sm text-muted-foreground">
+            {t("havePdf")}{" "}
+            <Link
+              href="/stories/new/import"
+              className="press relative underline underline-offset-2 before:absolute before:-inset-x-1 before:-inset-y-3 before:content-['']"
+            >
+              {t("importInstead")}
+            </Link>
+            .
+          </p>
+        )}
       </form>
     </div>
   );

@@ -12,7 +12,15 @@
  * are all rejected later, during actual processing, not here.
  */
 
-export const MAX_IMAGES_PER_REVISION = 12;
+import { FREE_IMAGES_PER_STORY } from "@/lib/plans/constants";
+
+/**
+ * The FREE plan's per-revision image cap, kept under its original name so
+ * existing imports keep working (editor-only pickers, defaults). Contributor
+ * UI uses the viewer's plan limit from get_my_plan() instead
+ * (lib/plans/get-my-plan.ts); Pro and staff have none.
+ */
+export const MAX_IMAGES_PER_REVISION = FREE_IMAGES_PER_STORY;
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MiB — raw upload ceiling
 export const MAX_PROCESSED_BYTES = 8 * 1024 * 1024; // 8 MiB — re-encoded output ceiling
 export const MAX_INPUT_PIXELS = 50_000_000; // ~50 megapixels — decompression-bomb guard

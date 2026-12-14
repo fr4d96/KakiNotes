@@ -4,6 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 // The profile's story cards swipe through each story's published photos,
 // like the home page and the Stories tab. Data readers are stubbed: this
 // checks the page hands each card its own photos, not the queries.
+vi.mock("@/lib/plans/pro-contributors", () => ({
+  isProContributor: vi.fn(async () => false),
+  getProContributorIds: vi.fn(async () => new Set<string>()),
+}));
 vi.mock("@/lib/story/public-queries", () => ({
   getPublicContributorDeduped: vi.fn(async () => ({
     contributor_id: "c-1",

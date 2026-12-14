@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { playPublishedSound, primeUiSounds } from "@/lib/sound/ui-sounds";
 import Link from "next/link";
 import { AlertCircleIcon, ChevronIcon } from "@/components/icons";
 import { REVISION_STATUS_LABELS } from "@/lib/story/moderation-queue-view";
@@ -70,6 +71,12 @@ export function ReviewControls({
     initialState,
   );
   const [showArchive, setShowArchive] = useState(false);
+
+  // The story just went live: play the "published" sound once per success.
+  useEffect(() => primeUiSounds(), []);
+  useEffect(() => {
+    if (approveState.success) playPublishedSound();
+  }, [approveState]);
 
   const canDecide = revisionStatus === "submitted";
 

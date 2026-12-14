@@ -9,6 +9,12 @@ import {
   DEFAULT_COUNTRY_SLUG,
   countryFromCookieValue,
 } from "@/lib/story/countries";
+import { getMyPlan } from "@/lib/plans/get-my-plan";
+import { storyLimitState } from "@/lib/plans/limits";
+import { getMyStoryStats, getMyStoryViewTotal } from "@/lib/plans/stats";
+import { buildDailySeries, nzToday } from "@/lib/plans/series";
+import { STORY_STATS_DAYS } from "@/lib/plans/constants";
+import type { StoryViewStats } from "./story-views";
 import { MyStoriesView } from "./my-stories-view";
 import { SubmissionToast } from "./submission-toast";
 
@@ -33,6 +39,26 @@ export default async function MyStoriesPage() {
   // not reintroducing the N+1 this page had removed.
   const takedowns = await listMyTakedownRequests();
 
+  // Plan and view numbers: messaging and display only (the database gates
+  // every limit). Per-story stats are Pro-only -- never even requested for
+  // anyone else, so a free viewer cannot reach them through this page.
+  const [plan, viewTotal] = await Promise.all([
+    getMyPlan(),
+    getMyStoryViewTotal(),
+  ]);
+  const isPro = plan.plan === "pro";
+  const storyStats: Record<string, StoryViewStats> = {};
+  if (isPro) {
+    const today = nzToday();
+    for (const [storyId, row] of await getMyStoryStats(STORY_STATS_DAYS)) {
+      storyStats[storyId] = {
+        total: row.total_views,
+        recent: row.recent_views,
+        series: buildDailySeries(row.daily, STORY_STATS_DAYS, today),
+      };
+    }
+  }
+
   return (
     <>
       <Suspense fallback={null}>
@@ -43,6 +69,10 @@ export default async function MyStoriesPage() {
         takedownRequests={takedowns}
         country={country}
         hasStoriesElsewhere={allStories.length > stories.length}
+        limitState={storyLimitState(plan)}
+        viewTotal={viewTotal}
+        isPro={isPro}
+        storyStats={storyStats}
       />
     </>
   );

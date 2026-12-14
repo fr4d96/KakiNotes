@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/locales";
 import { setLocaleAction } from "@/lib/i18n/set-locale-action";
 import { AvatarSetting } from "./avatar-setting";
+import { PlanSetting } from "./plan-setting";
+import type { MyPlan } from "@/lib/plans/schema";
 import { CountrySetting } from "./country-setting";
 import { ProfileLinks, ProfileSignOut } from "@/components/profile-links";
 import { BugReportButton } from "@/components/bug-report/bug-report-dialog";
@@ -76,7 +78,14 @@ const LANGUAGES: { locale: Locale; label: string }[] = [
   { locale: "zh-CN", label: "简体中文" },
 ];
 
-export function SettingsView({ locale }: { locale: Locale }) {
+export function SettingsView({
+  locale,
+  plan = null,
+}: {
+  locale: Locale;
+  /** The signed-in viewer's plan (null when signed out: no plan section). */
+  plan?: MyPlan | null;
+}) {
   const t = useTranslations("settings");
   const languageId = useId();
 
@@ -89,6 +98,9 @@ export function SettingsView({ locale }: { locale: Locale }) {
       <div className="flex flex-col gap-8 md:mt-8">
         {/* ---- Profile (signed in only): the avatar ---- */}
         <AvatarSetting />
+
+        {/* ---- Plan (signed in only): Free or Pro, and what it allows ---- */}
+        <PlanSetting plan={plan} locale={locale} />
 
         {/* ---- Phones: the profile screen's links (was the avatar menu) ---- */}
         <ProfileLinks />

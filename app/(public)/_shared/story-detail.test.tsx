@@ -32,6 +32,10 @@ const main = storyRow("main-id", "queenstown-spots", "Queenstown Spots");
 const sub = storyRow("sub-id", "hill-walk", "Hill Walk");
 const other = storyRow("other-id", "wanaka-tree", "Wanaka Tree");
 
+vi.mock("@/lib/plans/pro-contributors", () => ({
+  isProContributor: vi.fn(async () => false),
+  getProContributorIds: vi.fn(async () => new Set<string>()),
+}));
 vi.mock("@/lib/story/public-queries", () => ({
   getPublishedStoryBySlugDeduped: vi.fn(async (slug: string) =>
     slug === main.slug ? main : slug === sub.slug ? sub : null,

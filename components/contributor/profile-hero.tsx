@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ContributorAvatar } from "@/components/contributor/contributor-avatar";
+import { ProBadge } from "@/components/plans/pro-badge";
 import { ResolvingImage } from "@/components/ui/resolving-image";
 import { yearSpan } from "@/lib/story/contributor-profile-facts";
 
@@ -28,6 +29,7 @@ export function ProfileHero({
   storyCount,
   placeCount,
   tripYears,
+  isPro = false,
   children,
 }: {
   displayName: string;
@@ -43,6 +45,8 @@ export function ProfileHero({
   placeCount: number;
   /** The facts row's trip years; none hides the cell. */
   tripYears: readonly number[] | null | undefined;
+  /** Show the public Pro badge beside the name. */
+  isPro?: boolean;
   /** Rendered under the glance strip (the Stories | Journey tabs). */
   children?: ReactNode;
 }) {
@@ -128,6 +132,7 @@ export function ProfileHero({
           className="profile-rise text-3xl leading-tight font-extrabold tracking-tight text-balance break-words sm:text-4xl"
         >
           {displayName}
+          {isPro ? <ProBadge className="ml-2" /> : null}
         </h1>
         {from ? (
           <p

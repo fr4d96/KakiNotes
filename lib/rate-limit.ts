@@ -121,6 +121,10 @@ function normalizeIdentifier(raw: string): string {
  * every developer under a shared "unknown" key would throttle a machine
  * nobody is attacking.
  */
+export async function getClientIp(): Promise<string | null> {
+  return clientIp();
+}
+
 async function clientIp(): Promise<string | null> {
   try {
     const headerList = await headers();

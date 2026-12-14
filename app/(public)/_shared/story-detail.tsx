@@ -9,6 +9,8 @@ import {
   coverOf,
   listPublishedStories,
 } from "@/lib/story/public-queries";
+import { isProContributor } from "@/lib/plans/pro-contributors";
+import { StoryViewBeacon } from "@/components/plans/story-view-beacon";
 import { getImageUrl } from "@/lib/story/image-url";
 import { imageBlockMediaIds, storyContentText } from "@/lib/validation/story";
 import { normalizeStoryContentJson } from "@/lib/story/legacy-content";
@@ -218,6 +220,12 @@ export async function StoryDetail({
       ? getPublicContributorDeduped(story.contributor_slug, country)
       : Promise.resolve(null),
   ]);
+
+  // The Pro badge sits beside the NAME, so only when the byline links to a
+  // public profile (never beside "Anonymous"). Any failure means no badge.
+  const isProContributorByline = profileContributor
+    ? await isProContributor(profileContributor.contributor_id)
+    : false;
 
   // Is this story a pin on its contributor's journey? Public pins only
   // (Rules 10-12); [] when the RPC is unavailable, so the story itself
@@ -438,6 +446,7 @@ export async function StoryDetail({
           contributorSlug={story.contributor_slug}
           contributorBasePath={`${countryUrlPrefix(country)}/contributors`}
           avatarEmoji={story.contributor_avatar_emoji}
+          isPro={isProContributorByline}
           tripYear={tripRange ? undefined : story.trip_year}
           destination={regions[0] ?? null}
         />
@@ -574,6 +583,7 @@ export async function StoryDetail({
           hairline now marks where the story ends and Related begins. */}
       <div className="mt-8 flex flex-col items-start gap-1">
         <PersonalExperienceLabel countrySlug={country} />
+        <StoryViewBeacon storyId={story.story_id} />
         <ReportStoryForm storyId={story.story_id} storySlug={story.slug} />
       </div>
 

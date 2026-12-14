@@ -97,6 +97,10 @@ describe("messages", () => {
       "story.share.whatsapp",
       // A proper place name used as the accent-preview sample word.
       "settings.previewWord",
+      // "Pro" is the plan's name, the same in every language.
+      "plans.pro",
+      "plans.proBadge",
+      "plans.settings.proLabel",
     ]);
     const identical = [...enFlat]
       .filter(([k, v]) => zhFlat.get(k) === v && !allowed.has(k))
