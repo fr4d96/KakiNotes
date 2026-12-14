@@ -3,6 +3,27 @@
 ## [4.18.3](https://github.com/fr4d96/KakiNotes/compare/v4.18.2...v4.18.3) (2026-12-14)
 
 
+### Free and Pro plans, upload sounds, and faster photo uploads
+
+#### Free and Pro plans
+
+- **Every account now has a plan.** The free plan includes up to 20 stories, up to 12 images per story, and the total number of views across your stories.
+- **Pro removes the limits.** Pro accounts have unlimited stories and images, and can see views for each story, with a small chart of the last 30 days. Pro contributors get a Pro badge on their stories and profile.
+- **Pro isn't for sale yet.** For now an admin grants it from the user's page in Admin. Settings has a new "Your plan" section that shows your plan and how many stories you've used.
+- **Nothing is ever deleted when a plan ends.** Stories and photos over the limit stay where they are; only new ones are blocked. Editors, moderators and admins have no limits.
+
+#### Photos and publishing
+
+- **Photo uploads are much faster.** Your phone now shrinks each photo to the size the site actually shows before sending it, so a few-MB photo goes up as well under 1 MB. Photos look the same as before. If a photo can't be shrunk, the original uploads as it always did.
+- **A chime when your photos are in.** When every photo you picked has been added, you hear a short, soft sound. There's no chime if one of them didn't make it, because its own message explains what went wrong.
+- **A sound when a story goes live.** Moderators hear a short sound when they publish a story, one at a time or in bulk.
+- On iPhone, the sounds follow the silent switch.
+
+#### My Stories
+
+- **Deleting a story feels instant.** The story disappears from the list as soon as you confirm, instead of the dialog spinning while the page reloads. If the delete fails, the story comes back with a message.
+
+
 ### Features
 
 * free and pro plans, upload and publish sounds, smaller photo uploads ([c649f9c](https://github.com/fr4d96/KakiNotes/commit/c649f9c0b8e6bf51fd3c3b8134c25d258c5ebcaf))
