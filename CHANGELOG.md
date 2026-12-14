@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.18.3](https://github.com/fr4d96/KakiNotes/compare/v4.18.2...v4.18.3) (2026-12-14)
+
+
+### Features
+
+* free and pro plans, upload and publish sounds, smaller photo uploads ([c649f9c](https://github.com/fr4d96/KakiNotes/commit/c649f9c0b8e6bf51fd3c3b8134c25d258c5ebcaf))
+
+
+### Bug Fixes
+
+* **my-stories:** make deleting a story feel instant ([29812d2](https://github.com/fr4d96/KakiNotes/commit/29812d201099bba8ca31136c86981b5bdea7332c))
+
+
+### Miscellaneous Chores
+
+* release 4.18.3 ([bd1cbc6](https://github.com/fr4d96/KakiNotes/commit/bd1cbc60c82cbb5da7ef6600133f5a2d0ade681d))
+
 ## [4.18.2](https://github.com/fr4d96/KakiNotes/compare/v4.18.1...v4.18.2) (2026-12-14)
 
 
