@@ -65,7 +65,7 @@ export function HeaderBrand({
         // The page's h1 is still the heading; this is a visual echo only.
         <span
           aria-hidden="true"
-          className="nf-bar-title truncate text-lg font-bold tracking-tight md:hidden"
+          className="nf-bar-title nf-display truncate text-lg font-bold tracking-tight md:hidden"
         >
           {scrolledTitle}
         </span>
@@ -73,7 +73,7 @@ export function HeaderBrand({
       {title && (
         <span
           aria-hidden="true"
-          className="truncate text-xl font-black tracking-tight md:hidden"
+          className="nf-display truncate text-xl font-black tracking-tight md:hidden"
         >
           {title}
         </span>
