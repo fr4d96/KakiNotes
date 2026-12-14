@@ -279,3 +279,20 @@ export function reportNoteRequired(
     (SERIOUS_REPORT_CATEGORIES as readonly string[]).includes(category)
   );
 }
+
+/** Publish-on-submit: keep a live story (mark its revision reviewed). */
+export const markReviewedSchema = z.object({
+  revisionId: z.uuid(),
+});
+
+/** Publish-on-submit: unpublish a live story and send it back with a reason. */
+export const takeDownSchema = z.object({
+  storyId: z.uuid(),
+  expectedVersion: z.number().int().nonnegative(),
+  slug: z.string().regex(/^[a-z0-9][a-z0-9-]{2,79}$/),
+  reason: z
+    .string()
+    .trim()
+    .min(1, "Say why it's coming down — the contributor sees this.")
+    .max(2000, "Keep the reason under 2,000 characters."),
+});

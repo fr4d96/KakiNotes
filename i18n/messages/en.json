@@ -487,7 +487,7 @@
     "trustHeading": "Why you can trust these",
     "trust": {
       "written": "Written by the person who lived it",
-      "checked": "Reviewed before it's published",
+      "checked": "Reviewed after it's published",
       "notAdvice": "Personal experience, not advice"
     },
     "quizHeading": "Not sure where to start?",
@@ -643,7 +643,7 @@
     "metaTitle": "About",
     "title": "About Kakinotes",
     "p1": "Kakinotes shares detailed, written first-person stories from real people. Our New Zealand section collects Working Holiday Visa stories; our China section collects first-person travel stories from China. Readers can find accounts relevant to their own plans, filtered by region, trip year, tags and reported cost.",
-    "p2": "Contributors write their stories on Kakinotes, or an editor helps prepare a story a contributor already wrote. Every story is reviewed by a moderator before it is published, and a later edit to a published story stays hidden until it is approved too. Photos have their location and camera metadata removed before anyone else can see them.",
+    "p2": "Contributors write their stories on Kakinotes, or an editor helps prepare a story a contributor already wrote. Stories go live as soon as the contributor publishes them, and later edits go live straight away too. Moderators review every new story and edit afterwards, and take down anything that breaks the rules. Photos have their location and camera metadata removed before anyone else can see them.",
     "p3": "Kakinotes is an independent platform. It is not Immigration New Zealand or any government body and does not provide immigration, legal, employment, tax, or financial advice. Every story is one person's personal experience, not advice."
   },
   "legal": {
@@ -657,13 +657,13 @@
     "copyrightBody": "Kakinotes publishes stories and photos only with the contributor's recorded permission and confirmation of image rights. This page explains what to do if something should be corrected or removed.",
     "lastUpdated": "Last updated: 25 November 2026",
     "privacyS1Title": "What readers see",
-    "privacyS1Body": "You can read published stories without an account. Public pages show only approved, published stories and only the contributor details each contributor chose to make public. Draft, private, rejected and archived content is never shown publicly.",
+    "privacyS1Body": "You can read published stories without an account. Public pages show only published stories and only the contributor details each contributor chose to make public. Draft, private and taken-down content is never shown publicly.",
     "privacyS2Title": "What we collect from accounts",
     "privacyS2Body": "If you create an account to contribute, we store your email (and a username if you set one), your sign-in details, the display name and attribution you choose, optional profile fields you decide to make public, and the stories, photos and consent records you submit. Reporting a story needs you to be signed in.",
     "privacyS3Title": "What we never collect",
     "privacyS3Body": "Kakinotes does not collect passport scans, visa or immigration documents, bank credentials, exact live locations, or medical records. Please do not put any of these in a story or a photo.",
     "privacyS4Title": "Photos",
-    "privacyS4Body": "Photos are processed to remove metadata such as GPS location and camera details before they are shown publicly. Depending on the contributor's setup, photos are stored in Kakinotes' own storage or in the contributor's Google Drive, which the contributor connects and can disconnect from their account. Photos in review are visible only to their owner, the editor assigned to the story and the moderator reviewing it. Photos in Google Drive are only ever served through Kakinotes, never through a public Drive link.",
+    "privacyS4Body": "Photos are processed to remove metadata such as GPS location and camera details before they are shown publicly. Depending on the contributor's setup, photos are stored in Kakinotes' own storage or in the contributor's Google Drive, which the contributor connects and can disconnect from their account. Photos that are not published yet are visible only to their owner, the editor assigned to the story and moderators. Photos in Google Drive are only ever served through Kakinotes, never through a public Drive link.",
     "privacyS5Title": "Cookies and device settings",
     "privacyS5Body": "Kakinotes uses a sign-in session cookie for accounts and remembers your language, theme, story card size and chosen country (New Zealand or China) on your device. These only change how the site looks and where it opens.",
     "privacyS6Title": "Your choices",
@@ -673,9 +673,9 @@
     "termsS1Title": "What Kakinotes is",
     "termsS1Body": "Kakinotes is a public platform of first-person stories. Every story is one person's personal experience, not advice. Kakinotes does not provide immigration, legal, employment, tax, or financial advice, and is not a government body. Check official sources before you make plans.",
     "termsS2Title": "Contributing a story",
-    "termsS2Body": "You may submit only your own genuine experience, or a story you have been given permission to publish. You confirm that you have the right to share the text and photos, and you give Kakinotes permission to publish them once approved. Stories go through editorial preparation where needed and then moderation. We may approve, reject or ask for changes, and may withdraw a published story that breaks these terms or the Community Guidelines.",
+    "termsS2Body": "You may submit only your own genuine experience, or a story you have been given permission to publish. You confirm that you have the right to share the text and photos, and you give Kakinotes permission to publish them. Stories go through editorial preparation where needed. Published stories go live straight away, and moderators review them afterwards. We may take down a story that breaks these terms or the Community Guidelines and send it back to you with the reason.",
     "termsS3Title": "Edits and ownership",
-    "termsS3Body": "You keep ownership of your story and photos. An edit to a published story is reviewed separately, and the version already published stays live until the edit is approved.",
+    "termsS3Body": "You keep ownership of your story and photos. An edit to a published story goes live straight away and replaces the earlier version. Moderators review edits afterwards, like new stories.",
     "termsS4Title": "Using the site",
     "termsS4Body": "Do not misuse the site, try to access content or accounts that are not yours, or upload content that breaks the Community Guidelines. Stories are provided as they are, and Kakinotes cannot guarantee that any account is accurate for your situation.",
     "termsS5Title": "Removal",
@@ -688,12 +688,12 @@
     "guidelinesS3Body": "Only share text and photos you have the right to share. Get permission before you publish anything that identifies another person, and avoid showing people's faces or private details without it.",
     "guidelinesS4Title": "Keep private things private",
     "guidelinesS4Body": "Do not include passport or visa documents, bank details, medical records, or an exact live location. No ads, harassment, hate or illegal content.",
-    "guidelinesS5Title": "Review and reporting",
-    "guidelinesS5Body": "Every story is reviewed by a moderator before it is published, and edits are reviewed again. Signed-in readers can report a published story or image, and moderators review each report.",
+    "guidelinesS5Title": "Moderation and reporting",
+    "guidelinesS5Body": "Stories go live when you publish them, and edits go live straight away. Moderators review every new story and edit afterwards, and take down anything that breaks the rules, with a reason so you can fix it and publish again. Signed-in readers can report a published story or image, and moderators review each report.",
     "copyrightS1Title": "Report a story or image",
     "copyrightS1Body": "If you believe a published story or image infringes your rights, or should not be public, use \"Report this story\" on the story page (you need to be signed in). Choose the reason and add details. A moderator reviews each report. A report does not take the story down by itself: it stays public unless a moderator decides to remove it. If you do not have an account, use the email address below.",
     "copyrightS2Title": "Contributors: correct, take down or delete",
-    "copyrightS2Body": "You can submit a correction at any time; the published version stays live until the correction is approved. You can ask for your own published story to be taken down from My Stories. It stays public until a moderator approves the request, and then it is no longer shown publicly, but we keep the record for moderation history. There is no button for full deletion of a published story and its photos. To ask for it, use the email address below; a person reviews each request, so it takes longer.",
+    "copyrightS2Body": "You can publish a correction at any time; it goes live straight away. You can ask for your own published story to be taken down from My Stories. It stays public until a moderator approves the request, and then it is no longer shown publicly, but we keep the record for moderation history. There is no button for full deletion of a published story and its photos. To ask for it, use the email address below; a person reviews each request, so it takes longer.",
     "copyrightS3Title": "Photos",
     "copyrightS3Body": "Public photos are processed copies with metadata removed. If a photo of yours was published without your permission, report it using the steps above and say which story it is in.",
     "copyrightS4Title": "Contact",
@@ -971,7 +971,7 @@
       "private": "Private",
       "privateHint": "Only you can see these",
       "closed": "Not published",
-      "closedHint": "Archived or not approved"
+      "closedHint": "Archived or taken down"
     },
     "updateInReview": "Update in review",
     "updateInProgress": "Update in progress",
@@ -1000,14 +1000,14 @@
       "toast": "\"{title}\" deleted."
     },
     "discardDialog": {
-      "title": "Discard your unsubmitted changes?",
+      "title": "Discard your unpublished changes?",
       "description": "Your edits to \"{title}\" will be thrown away. The published story stays exactly as readers see it now. This can't be undone.",
       "confirm": "Discard changes",
       "toast": "Changes to \"{title}\" discarded."
     },
     "takedownDialog": {
       "title": "Ask for this story to be taken down?",
-      "description": "The Kakinotes team reviews the request, and \"{title}\" stays public until they do. Nothing is deleted either way — your writing and photos stay in your account. If you only want to change something, use Edit instead: your story stays up while the change is reviewed.",
+      "description": "The Kakinotes team reviews the request, and \"{title}\" stays public until they do. Nothing is deleted either way — your writing and photos stay in your account. If you only want to change something, use Edit instead: your change goes live straight away.",
       "confirm": "Ask for takedown",
       "toast": "Asked for \"{title}\" to be taken down. It stays public until the team reviews it."
     },
@@ -1019,6 +1019,8 @@
     },
     "toasts": {
       "submitted": "Submitted for review.",
+      "published": "Published — your story is live.",
+      "publishQueued": "Saved. Publishing didn't finish, so a moderator will publish it shortly.",
       "keptPrivate": "Saved privately. Only you can see it."
     },
     "updatedAt": "Updated {date}",
@@ -1042,7 +1044,7 @@
     "newStory": "New Story",
     "editStory": "Edit Story",
     "preview": "Preview",
-    "reviewAndSubmit": "Review & submit →",
+    "reviewAndSubmit": "Review & publish →",
     "save": {
       "saving": "Saving…",
       "savedAt": "Saved {when}",
@@ -1062,7 +1064,7 @@
       "places": "Places",
       "review": "Review",
       "progressLabel": "Story progress",
-      "lockedHint": "Finish the steps before it, then use “Review & submit”."
+      "lockedHint": "Finish the steps before it, then use “Review & publish”."
     },
     "fields": {
       "title": "Title",
@@ -1084,7 +1086,7 @@
       "country": "Country",
       "countryLocked": "Country can't be changed after a story is published.",
       "countryClearedNotice": "Locations for the previous country were cleared — add places in {country} below.",
-      "noteToEditorsPlaceholder": "Anything the editors should know before they review it?",
+      "noteToEditorsPlaceholder": "Anything the editors should know about this story?",
       "noteSaving": "Saving…",
       "noteSaved": "Saved"
     },
@@ -1147,7 +1149,7 @@
       "photos": "Optional · Shown as a gallery with your story",
       "expenses": "Optional",
       "places": "Where and what",
-      "review": "Check it, then send"
+      "review": "Check it, then publish"
     },
     "stepLabels": {
       "title": "Title & trip",
@@ -1155,7 +1157,7 @@
       "photos": "Photos",
       "expenses": "Expenses",
       "places": "Places & tags",
-      "review": "Review & submit"
+      "review": "Review & publish"
     },
     "requirements": {
       "title": "a title",
@@ -1185,7 +1187,7 @@
       "review": "Review"
     },
     "missing": {
-      "beforeSubmit": "Add {list} before you can submit.",
+      "beforeSubmit": "Add {list} before you can publish.",
       "beforeSave": "Add {list} before you can save this story.",
       "addOne": "Add {what}",
       "listSeparator": ", "
@@ -1300,7 +1302,7 @@
     "heading": "Who is this story for?",
     "goToStep": "Go to that step",
     "everyone": "Everyone",
-    "everyoneHint": "A moderator reads it first. Once they approve it, anyone can find and read it.",
+    "everyoneHint": "It goes live right away, so anyone can find and read it. A moderator reviews it afterwards.",
     "justMe": "Just me",
     "justMeHint": "Nobody reviews it and nobody else can see it. You can still edit it, or share it publicly later.",
     "keepingPrivate": "Keeping this one to yourself",
@@ -1308,7 +1310,7 @@
     "saveChanges": "Save changes",
     "saveAsPrivate": "Save as private",
     "privateBody1": "No moderator reads it, and it never shows up in search, on the public site, or on your public profile. Your photos stay private too.",
-    "privateBody2": "You can keep editing it whenever you like. If you change your mind later, come back here and choose “Everyone” — that is when it goes to a moderator."
+    "privateBody2": "You can keep editing it whenever you like. If you change your mind later, come back here and choose “Everyone” — that is when it goes live."
   },
   "consent": {
     "heading": "Publication permission",
@@ -1316,12 +1318,12 @@
     "peopleQuestion": "Do any photos show identifiable people?",
     "noPeople": "No identifiable people",
     "havePermission": "Yes — I have their permission",
-    "submitting": "Submitting…",
+    "submitting": "Publishing…",
     "publishRights": "I confirm I have the right to publish this story and give permission for it to be published on Kakinotes."
   },
   "review": {
     "editorPrepared": "An editor prepared this story for you",
-    "approveAndSubmit": "Approve & submit for moderation",
+    "approveAndSubmit": "Approve & publish",
     "approve": "Approve",
     "requestChanges": "Request changes",
     "whatChanged": "What would you like changed?",
@@ -1331,7 +1333,7 @@
     "declineHint": "Optional: let the editor know why.",
     "declining": "Declining…",
     "confirmDecline": "Confirm decline",
-    "intro": "Review it above, then approve it for moderation, ask for changes, or decline publication entirely."
+    "intro": "Review it above, then approve it to publish, ask for changes, or decline publication entirely."
   },
   "whatsPublic": {
     "heading": "What will be public",
@@ -1357,24 +1359,24 @@
     "draftTitle": "Start editing again?",
     "confirm": "Yes, edit it",
     "editTitle": "Edit {title}",
-    "publishedBody": "\"{title}\" is published. Your changes go to a moderator first — the version people can read now stays up, unchanged, until the new one is approved.",
-    "draftBody": "You'll pick up \"{title}\" where you left off, and send it back for review when you're done."
+    "publishedBody": "\"{title}\" is published. When you publish your changes they go live straight away and replace the version people can read now. A moderator reviews them afterwards.",
+    "draftBody": "You'll pick up \"{title}\" where you left off, and publish it when you're done."
   },
   "reopenForEditing": {
     "edit": "Edit anyway",
     "editTitle": "Edit {title} anyway",
-    "publishedTitle": "Take this update out of review?",
-    "draftTitle": "Take this out of review?",
+    "publishedTitle": "Take this update out of the queue?",
+    "draftTitle": "Take this out of the queue?",
     "confirm": "Yes, keep editing",
-    "publishedBody": "\"{title}\" comes out of the review queue so you can keep changing it. Nothing you've written is lost, and you send it for review again when you're done. The version readers see right now stays up, unchanged, the whole time.",
-    "draftBody": "\"{title}\" comes out of the review queue so you can keep changing it. Nothing you've written is lost, and you send it for review again when you're done."
+    "publishedBody": "\"{title}\" comes out of the publishing queue so you can keep changing it. Nothing you've written is lost, and you publish it again when you're done. The version readers see right now stays up, unchanged, the whole time.",
+    "draftBody": "\"{title}\" comes out of the publishing queue so you can keep changing it. Nothing you've written is lost, and you publish it again when you're done."
   },
   "preview": {
     "metaTitle": "Preview",
     "downloadCopy": "Download a copy",
     "contentUnavailable": "This draft's content couldn't be rendered.",
-    "submitForReview": "Submit for review",
-    "submitCorrection": "Submit correction for review"
+    "submitForReview": "Publish",
+    "submitCorrection": "Publish update"
   },
   "import": {
     "heading": "Import content",
@@ -1410,7 +1412,7 @@
     "title": "Notifications",
     "intro": "Updates about your stories, and — if you review stories — what is waiting for you.",
     "emptyTitle": "Nothing here yet",
-    "emptyBody": "When a moderator publishes one of your stories, or asks for changes, you'll see it here.",
+    "emptyBody": "When one of your stories is taken down, or a moderator asks for changes, you'll see it here.",
     "goToMyStories": "Go to My Stories",
     "unreadCount": "{count} unread",
     "noneUnread": "Nothing unread",
@@ -1432,9 +1434,10 @@
       "labelWithCount": "Notifications, {count} unread"
     },
     "kinds": {
-      "story_submitted": "New story to review",
+      "story_submitted": "Story waiting to be published",
+      "story_needs_review": "New story published — review it",
       "story_published": "Your story is live",
-      "story_rejected": "Your story wasn't approved",
+      "story_rejected": "Your story wasn't published",
       "story_changes_requested": "Changes requested on your story"
     },
     "age": {
@@ -1499,8 +1502,8 @@
     "notEditableTitle": "Not editable right now",
     "notEditableBody": "This story's current revision is {status} and can't be edited from this page.",
     "viewPreview": "View preview",
-    "underReviewTitle": "This story is under review",
-    "underReviewBody": "A moderator is looking at it right now. You can still edit it — that takes it out of the queue, and you send it for review again when you're done."
+    "underReviewTitle": "This story is waiting to be published",
+    "underReviewBody": "It's in the publishing queue and a moderator will publish it shortly. You can still edit it — that takes it out of the queue, and you publish it again when you're done."
   },
   "pdf": {
     "personalExperienceBy": "Personal experience, not advice — shared by {name}",
@@ -1547,7 +1550,7 @@
     "previewNotAuthorized": "Not authorized to preview this image.",
     "deleteStoryFailed": "Could not delete this story.",
     "discardDraftFailed": "Could not discard these changes.",
-    "draftInReview": "This is waiting for review now, so it can't be removed. Reopen it for editing first.",
+    "draftInReview": "This is waiting to be published, so it can't be removed. Reopen it for editing first.",
     "draftChangedMeanwhile": "This story changed while the page was open. Refresh and try again.",
     "loadStoryFailed": "Could not load this story.",
     "reserveUploadFailed": "Could not reserve an upload slot.",
@@ -1555,7 +1558,7 @@
     "finalizeUploadFailed": "Could not finalize the upload.",
     "driveDisconnected": "Your Google Drive isn't connected anymore. Reconnect it in Account settings, then try again.",
     "driveRequired": "Connect your Google Drive before adding photos. Kakinotes no longer stores photos itself.",
-    "submitFailed": "Could not submit this story for review.",
+    "submitFailed": "Could not publish this story.",
     "savePrivateFailed": "Could not save this story privately.",
     "requestChangesFailed": "Could not request changes.",
     "declineFailed": "Could not decline.",

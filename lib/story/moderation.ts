@@ -585,3 +585,92 @@ export async function logEditorialAction(params: {
   });
   if (error) throw error;
 }
+
+/**
+ * Publish-on-submit (supabase/migrations/20261214075147_publish_on_submit.sql).
+ * The post-publication review queue: live stories their submitter published
+ * that no moderator has looked at yet. Moderator/admin only (the RPC checks).
+ */
+export type AwaitingReviewRow = {
+  story_id: string;
+  revision_id: string;
+  slug: string;
+  title: string;
+  contributor_name: string | null;
+  published_at: string;
+  is_update: boolean;
+  story_version: number;
+};
+
+export async function listPublishedAwaitingReview(): Promise<
+  AwaitingReviewRow[]
+> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("list_published_awaiting_review");
+  if (error) throw error;
+  return (data ?? []) as AwaitingReviewRow[];
+}
+
+/** Moderator/admin only: keep a live story and clear it from the queue. Idempotent. */
+export async function markPublishedRevisionReviewed(revisionId: string) {
+  await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("mark_published_revision_reviewed", {
+    p_revision_id: revisionId,
+  });
+  if (error) throw error;
+}
+
+/**
+ * Moderator/admin only: unpublish a live story and send it back to its
+ * contributor with a required reason (they are notified and can republish).
+ */
+export async function takeDownPublishedStory(params: {
+  storyId: string;
+  expectedVersion: number;
+  reason: string;
+}) {
+  await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("take_down_published_story", {
+    p_story_id: params.storyId,
+    p_expected_version: params.expectedVersion,
+    p_reason: params.reason,
+  });
+  if (error) throw error;
+}
+
+/**
+ * Submitter or moderator/admin: what driving publication of a submitted
+ * revision needs -- its story's slug and a path-free media list.
+ */
+export type PublicationContext = {
+  storyId: string;
+  slug: string;
+  title: string;
+  revisionStatus: string;
+  lifecycleStatus: string;
+  media: ModeratorMediaItem[];
+};
+
+export async function getRevisionPublicationContext(
+  revisionId: string,
+): Promise<PublicationContext> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(
+    "get_revision_publication_context",
+    { p_revision_id: revisionId },
+  );
+  if (error) throw error;
+  const raw = (data ?? {}) as Record<string, unknown>;
+  return {
+    storyId: String(raw.storyId ?? ""),
+    slug: String(raw.slug ?? ""),
+    title: String(raw.title ?? ""),
+    revisionStatus: String(raw.revisionStatus ?? ""),
+    lifecycleStatus: String(raw.lifecycleStatus ?? ""),
+    media: parseModeratorMedia(raw.media),
+  };
+}

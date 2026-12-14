@@ -487,7 +487,7 @@
     "trustHeading": "为什么值得信赖",
     "trust": {
       "written": "由亲历者本人撰写",
-      "checked": "发布前经过审核",
+      "checked": "发布后由版主审核",
       "notAdvice": "个人经历，而非建议"
     },
     "quizHeading": "不知道从哪里开始？",
@@ -643,7 +643,7 @@
     "metaTitle": "关于",
     "title": "关于 Kakinotes",
     "p1": "Kakinotes 收录真实的人写下的详细第一人称故事。新西兰板块收集打工度假签证（WHV）故事，中国板块收集来自中国的第一人称旅行故事。读者可以按地区、出行年份、标签和记录的花费，找到与自己计划相关的经历。",
-    "p2": "投稿人可以直接在 Kakinotes 上撰写故事，也可以由编辑协助整理投稿人已有的文字。每篇故事发布前都要经过版主审核；已发布故事的后续修改在通过审核之前不会公开。照片在公开前会去除位置和相机等元数据。",
+    "p2": "投稿人可以直接在 Kakinotes 上撰写故事，也可以由编辑协助整理投稿人已有的文字。故事在投稿人发布后立即上线，之后的修改也会立即生效。版主会在事后审核每篇新故事和每次修改，并撤下违反规则的内容。照片在公开前会去除位置和相机等元数据。",
     "p3": "Kakinotes 是一个独立平台，不是新西兰移民局或任何政府机构，也不提供移民、法律、就业、税务或财务建议。每一篇故事都是一个人的个人经历，并非建议。"
   },
   "legal": {
@@ -657,13 +657,13 @@
     "copyrightBody": "Kakinotes 只在投稿人明确许可并确认图片权利的情况下发布故事和照片。本页说明如果有内容需要更正或移除该怎么做。",
     "lastUpdated": "最后更新：2026 年 11 月 25 日",
     "privacyS1Title": "读者能看到什么",
-    "privacyS1Body": "无需账号即可阅读已发布的故事。公开页面只显示已审核发布的故事，以及每位投稿人选择公开的信息。草稿、私密、被拒绝和已归档的内容不会公开显示。",
+    "privacyS1Body": "无需账号即可阅读已发布的故事。公开页面只显示已发布的故事，以及每位投稿人选择公开的信息。草稿、私密和已被撤下的内容不会公开显示。",
     "privacyS2Title": "账号会收集什么",
     "privacyS2Body": "如果你注册账号来投稿，我们会保存你的邮箱（及你设置的用户名）、登录信息、你选择的显示名称和署名方式、你决定公开的可选资料，以及你提交的故事、照片和授权记录。举报故事需要先登录。",
     "privacyS3Title": "我们绝不收集",
     "privacyS3Body": "Kakinotes 不会收集护照扫描件、签证或移民文件、银行凭证、精确实时位置或医疗记录。请不要把这些内容放进故事或照片里。",
     "privacyS4Title": "照片",
-    "privacyS4Body": "照片在公开显示前会去除 GPS 位置和相机信息等元数据。视投稿人的设置，照片存放在 Kakinotes 自己的存储中，或存放在投稿人自己连接的 Google Drive 中（可在账号中断开连接）。审核中的照片只有其所有者、负责该故事的编辑和正在审核的版主能看到。Google Drive 中的照片只通过 Kakinotes 提供，绝不通过公开的 Drive 链接。",
+    "privacyS4Body": "照片在公开显示前会去除 GPS 位置和相机信息等元数据。视投稿人的设置，照片存放在 Kakinotes 自己的存储中，或存放在投稿人自己连接的 Google Drive 中（可在账号中断开连接）。尚未发布的照片只有其所有者、负责该故事的编辑和版主能看到。Google Drive 中的照片只通过 Kakinotes 提供，绝不通过公开的 Drive 链接。",
     "privacyS5Title": "Cookie 与设备设置",
     "privacyS5Body": "Kakinotes 使用登录会话 Cookie，并在你的设备上记住语言、主题、故事卡片大小和所选国家（新西兰或中国）。这些只影响网站的外观和打开的页面。",
     "privacyS6Title": "你的选择",
@@ -673,9 +673,9 @@
     "termsS1Title": "Kakinotes 是什么",
     "termsS1Body": "Kakinotes 是一个公开的第一人称故事平台。每一篇故事都是一个人的个人经历，并非建议。Kakinotes 不提供移民、法律、就业、税务或财务建议，也不是政府机构。制定计划前请查阅官方信息。",
     "termsS2Title": "投稿",
-    "termsS2Body": "你只能提交自己真实的经历，或已获许可发布的故事。你确认有权分享文字和照片，并允许 Kakinotes 在审核通过后发布。故事在必要时会经过编辑整理，然后进入版主审核。我们可能通过、拒绝或要求修改，也可能撤下违反本条款或社区准则的已发布故事。",
+    "termsS2Body": "你只能提交自己真实的经历，或已获许可发布的故事。你确认有权分享文字和照片，并允许 Kakinotes 发布它们。故事在必要时会经过编辑整理。已发布的故事会立即上线，版主会在事后审核。如果故事违反本条款或社区准则，我们可能会将其撤下，并附上原因退回给你。",
     "termsS3Title": "修改与所有权",
-    "termsS3Body": "故事和照片的所有权仍属于你。对已发布故事的修改会单独审核，在修改通过之前，已发布的版本保持不变。",
+    "termsS3Body": "故事和照片的所有权仍属于你。对已发布故事的修改会立即生效，并取代之前的版本。版主会像审核新故事一样，在事后审核修改。",
     "termsS4Title": "使用网站",
     "termsS4Body": "请勿滥用网站、试图访问不属于你的内容或账号，或上传违反社区准则的内容。故事按现状提供，Kakinotes 不保证任何经历适用于你的情况。",
     "termsS5Title": "移除",
@@ -689,11 +689,11 @@
     "guidelinesS4Title": "保护隐私",
     "guidelinesS4Body": "不要包含护照或签证文件、银行信息、医疗记录或精确实时位置。禁止广告、骚扰、仇恨或违法内容。",
     "guidelinesS5Title": "审核与举报",
-    "guidelinesS5Body": "每篇故事发布前都由版主审核，修改后会再次审核。已登录的读者可以举报已发布的故事或图片，版主会逐一审核每条举报。",
+    "guidelinesS5Body": "故事在你发布后立即上线，修改也会立即生效。版主会在事后审核每篇新故事和每次修改，并撤下违反规则的内容，同时说明原因，方便你修改后重新发布。已登录的读者可以举报已发布的故事或图片，版主会逐一审核每条举报。",
     "copyrightS1Title": "举报故事或图片",
     "copyrightS1Body": "如果你认为已发布的故事或图片侵犯了你的权利，或不应公开，请在故事页面使用举报功能（需要先登录），选择原因并补充说明。版主会审核每条举报。举报本身不会使故事下架：除非版主决定移除，否则故事会继续公开。如果你没有账号，请使用下方的邮箱。",
     "copyrightS2Title": "投稿人：更正、下架或删除",
-    "copyrightS2Body": "你可以随时提交更正，更正通过之前已发布的版本保持不变。你可以在“我的故事”中申请下架自己已发布的故事。在版主批准之前，故事会继续公开；批准后不再公开显示，但我们会保留记录，作为审核历史。已发布的故事及其照片没有自助彻底删除的按钮。如需彻底删除，请使用下方的邮箱提出申请；每项申请都由人工审核，因此需要较长时间。",
+    "copyrightS2Body": "你可以随时发布更正，更正会立即生效。你可以在“我的故事”中申请下架自己已发布的故事。在版主批准之前，故事会继续公开；批准后不再公开显示，但我们会保留记录，作为审核历史。已发布的故事及其照片没有自助彻底删除的按钮。如需彻底删除，请使用下方的邮箱提出申请；每项申请都由人工审核，因此需要较长时间。",
     "copyrightS3Title": "照片",
     "copyrightS3Body": "公开的照片是去除元数据后的处理副本。如果你的照片未经许可被发布，请按上述步骤举报，并注明是哪篇故事。",
     "copyrightS4Title": "联系方式",
@@ -971,7 +971,7 @@
       "private": "私密",
       "privateHint": "只有你能看到",
       "closed": "未发布",
-      "closedHint": "已归档或未通过"
+      "closedHint": "已归档或已撤下"
     },
     "updateInReview": "修改审核中",
     "updateInProgress": "修改进行中",
@@ -1000,14 +1000,14 @@
       "toast": "《{title}》已删除。"
     },
     "discardDialog": {
-      "title": "放弃尚未提交的修改？",
+      "title": "放弃尚未发布的修改？",
       "description": "你对《{title}》的修改将被丢弃。已发布的故事保持读者现在看到的样子。此操作无法撤销。",
       "confirm": "放弃修改",
       "toast": "已放弃对《{title}》的修改。"
     },
     "takedownDialog": {
       "title": "申请撤下这篇故事？",
-      "description": "Kakinotes 团队会审核这个申请，在此之前《{title}》仍然是公开的。两种情况下都不会删除任何内容 — 你的文字和照片都留在你的账户里。如果你只是想修改内容，请改用「编辑」：审核期间你的故事会一直保持在线。",
+      "description": "Kakinotes 团队会审核这个申请，在此之前《{title}》仍然是公开的。两种情况下都不会删除任何内容 — 你的文字和照片都留在你的账户里。如果你只是想修改内容，请改用「编辑」：修改会立即生效。",
       "confirm": "申请撤下",
       "toast": "已申请撤下《{title}》。在团队审核之前，它仍然是公开的。"
     },
@@ -1019,6 +1019,8 @@
     },
     "toasts": {
       "submitted": "已提交审核。",
+      "published": "已发布 — 你的故事已上线。",
+      "publishQueued": "已保存。发布未能完成，审核人很快会为你发布。",
       "keptPrivate": "已保存为私密，只有你能看到。"
     },
     "updatedAt": "更新于 {date}",
@@ -1042,7 +1044,7 @@
     "newStory": "新故事",
     "editStory": "编辑故事",
     "preview": "预览",
-    "reviewAndSubmit": "检查并提交 →",
+    "reviewAndSubmit": "检查并发布 →",
     "save": {
       "saving": "正在保存…",
       "savedAt": "已于{when}保存",
@@ -1062,7 +1064,7 @@
       "places": "地点",
       "review": "检查",
       "progressLabel": "故事进度",
-      "lockedHint": "先完成前面的步骤，然后使用「检查并提交」。"
+      "lockedHint": "先完成前面的步骤，然后使用「检查并发布」。"
     },
     "fields": {
       "title": "标题",
@@ -1084,7 +1086,7 @@
       "country": "国家",
       "countryLocked": "故事发布后无法更改国家。",
       "countryClearedNotice": "已清除原国家的地点 — 请在下方添加{country}的地点。",
-      "noteToEditorsPlaceholder": "审核前有什么想让编辑知道的吗？",
+      "noteToEditorsPlaceholder": "关于这篇故事，有什么想让编辑知道的吗？",
       "noteSaving": "保存中…",
       "noteSaved": "已保存"
     },
@@ -1147,7 +1149,7 @@
       "photos": "可选 · 会以相册形式和故事一起展示",
       "expenses": "可选",
       "places": "在哪里、写了什么",
-      "review": "检查后提交"
+      "review": "检查后发布"
     },
     "stepLabels": {
       "title": "标题与行程",
@@ -1155,7 +1157,7 @@
       "photos": "照片",
       "expenses": "花费",
       "places": "地点与标签",
-      "review": "检查并提交"
+      "review": "检查并发布"
     },
     "requirements": {
       "title": "标题",
@@ -1185,7 +1187,7 @@
       "review": "检查"
     },
     "missing": {
-      "beforeSubmit": "提交前请先补上{list}。",
+      "beforeSubmit": "发布前请先补上{list}。",
       "beforeSave": "保存这篇故事前请先补上{list}。",
       "addOne": "补上{what}",
       "listSeparator": "、"
@@ -1300,7 +1302,7 @@
     "heading": "这篇故事写给谁看？",
     "goToStep": "前往该步骤",
     "everyone": "所有人",
-    "everyoneHint": "会先由审核人阅读。通过之后，任何人都能找到并阅读它。",
+    "everyoneHint": "会立即上线，任何人都能找到并阅读它。审核人会在之后审核。",
     "justMe": "只有我自己",
     "justMeHint": "不会有人审核，其他人也看不到。你之后仍可以编辑，或者再改为公开。",
     "keepingPrivate": "这篇只留给自己",
@@ -1308,7 +1310,7 @@
     "saveChanges": "保存修改",
     "saveAsPrivate": "保存为私密",
     "privateBody1": "不会有审核人阅读它，它也不会出现在搜索结果、公开站点或你的公开主页上。你的照片同样保持私密。",
-    "privateBody2": "你随时可以继续编辑。如果之后改变主意，回到这里选择「所有人」，那时它才会交给审核人。"
+    "privateBody2": "你随时可以继续编辑。如果之后改变主意，回到这里选择「所有人」，那时它才会上线。"
   },
   "consent": {
     "heading": "发布授权",
@@ -1316,12 +1318,12 @@
     "peopleQuestion": "照片中是否有可识别的人物？",
     "noPeople": "没有可识别的人物",
     "havePermission": "有 — 我已获得他们的同意",
-    "submitting": "正在提交…",
+    "submitting": "正在发布…",
     "publishRights": "我确认自己有权发布这篇故事，并同意它在 Kakinotes 上发表。"
   },
   "review": {
     "editorPrepared": "编辑为你准备了这篇故事",
-    "approveAndSubmit": "确认并提交审核",
+    "approveAndSubmit": "确认并发布",
     "approve": "确认",
     "requestChanges": "要求修改",
     "whatChanged": "你希望修改哪些地方？",
@@ -1331,7 +1333,7 @@
     "declineHint": "可选：告诉编辑原因。",
     "declining": "正在拒绝…",
     "confirmDecline": "确认拒绝",
-    "intro": "先在上方查看内容，然后确认送审、要求修改，或者直接拒绝发布。"
+    "intro": "先在上方查看内容，然后确认发布、要求修改，或者直接拒绝发布。"
   },
   "whatsPublic": {
     "heading": "哪些内容会公开",
@@ -1357,24 +1359,24 @@
     "draftTitle": "重新开始编辑？",
     "confirm": "好，去编辑",
     "editTitle": "编辑《{title}》",
-    "publishedBody": "《{title}》已经发布。你的修改会先交给审核人 — 在新版本通过之前，大家现在读到的版本会保持不变，继续在线。",
-    "draftBody": "你会从上次停下的地方继续写《{title}》，完成后再提交审核。"
+    "publishedBody": "《{title}》已经发布。你发布修改后会立即生效，并取代大家现在读到的版本。审核人会在之后审核。",
+    "draftBody": "你会从上次停下的地方继续写《{title}》，完成后再发布。"
   },
   "reopenForEditing": {
     "edit": "仍要编辑",
     "editTitle": "仍要编辑《{title}》",
-    "publishedTitle": "要把这次更新撤出审核吗？",
-    "draftTitle": "要把这篇故事撤出审核吗？",
+    "publishedTitle": "要把这次更新从队列中撤回吗？",
+    "draftTitle": "要把这篇故事从队列中撤回吗？",
     "confirm": "好，继续编辑",
-    "publishedBody": "《{title}》会从审核队列中撤回，方便你继续修改。你写的内容不会丢失，改完后再重新提交审核。现在读者看到的版本会一直保持不变，照常在线。",
-    "draftBody": "《{title}》会从审核队列中撤回，方便你继续修改。你写的内容不会丢失，改完后再重新提交审核。"
+    "publishedBody": "《{title}》会从发布队列中撤回，方便你继续修改。你写的内容不会丢失，改完后再重新发布。现在读者看到的版本会一直保持不变，照常在线。",
+    "draftBody": "《{title}》会从发布队列中撤回，方便你继续修改。你写的内容不会丢失，改完后再重新发布。"
   },
   "preview": {
     "metaTitle": "预览",
     "downloadCopy": "下载副本",
     "contentUnavailable": "这份草稿的内容无法显示。",
-    "submitForReview": "提交审核",
-    "submitCorrection": "提交修改以供审核"
+    "submitForReview": "发布",
+    "submitCorrection": "发布更新"
   },
   "import": {
     "heading": "导入内容",
@@ -1410,7 +1412,7 @@
     "title": "通知",
     "intro": "关于你故事的最新动态 — 如果你负责审核，这里也会显示等待你处理的内容。",
     "emptyTitle": "这里还什么都没有",
-    "emptyBody": "当审核人发布了你的故事，或者要求修改时，你会在这里看到。",
+    "emptyBody": "当你的故事被撤下，或者审核人要求修改时，你会在这里看到。",
     "goToMyStories": "前往我的故事",
     "unreadCount": "{count} 条未读",
     "noneUnread": "没有未读通知",
@@ -1432,9 +1434,10 @@
       "labelWithCount": "通知，{count} 条未读"
     },
     "kinds": {
-      "story_submitted": "有新故事待审核",
+      "story_submitted": "有故事等待发布",
+      "story_needs_review": "新故事已发布 — 请审核",
       "story_published": "你的故事已上线",
-      "story_rejected": "你的故事未通过",
+      "story_rejected": "你的故事未能发布",
       "story_changes_requested": "你的故事需要修改"
     },
     "age": {
@@ -1499,8 +1502,8 @@
     "notEditableTitle": "目前无法编辑",
     "notEditableBody": "这篇故事当前的版本状态是「{status}」，无法在此页面编辑。",
     "viewPreview": "查看预览",
-    "underReviewTitle": "这篇故事正在审核中",
-    "underReviewBody": "有审核人员正在查看这篇故事。你仍然可以编辑它 — 这样做会把它从审核队列中撤下来，等你改完后再重新提交审核。"
+    "underReviewTitle": "这篇故事正在等待发布",
+    "underReviewBody": "它在发布队列中，审核人很快会将其发布。你仍然可以编辑它 — 这样做会把它从队列中撤下来，等你改完后再重新发布。"
   },
   "pdf": {
     "personalExperienceBy": "个人经历，并非建议 — 由 {name} 分享",
@@ -1547,7 +1550,7 @@
     "previewNotAuthorized": "你没有预览这张图片的权限。",
     "deleteStoryFailed": "无法删除这篇故事。",
     "discardDraftFailed": "无法放弃这些修改。",
-    "draftInReview": "它现在正在等待审核，无法删除。请先重新打开编辑。",
+    "draftInReview": "它正在等待发布，无法删除。请先重新打开编辑。",
     "draftChangedMeanwhile": "页面打开期间这篇故事有了变化。请刷新后再试。",
     "loadStoryFailed": "无法加载这篇故事。",
     "reserveUploadFailed": "无法预留上传位置。",
@@ -1555,7 +1558,7 @@
     "finalizeUploadFailed": "无法完成上传。",
     "driveDisconnected": "你的 Google Drive 已断开连接。请在账户设置中重新连接，然后再试一次。",
     "driveRequired": "添加照片前请先连接你的 Google Drive。Kakinotes 本身不再存储照片。",
-    "submitFailed": "无法提交这篇故事送审。",
+    "submitFailed": "无法发布这篇故事。",
     "savePrivateFailed": "无法把这篇故事保存为私密。",
     "requestChangesFailed": "无法提交修改请求。",
     "declineFailed": "无法拒绝。",

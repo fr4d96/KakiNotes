@@ -32,19 +32,25 @@ who completed or are completing a Working Holiday Visa (WHV) experience in New Z
    components — never `dangerouslySetInnerHTML` on raw user input.
 8. UUID primary keys; `timestamptz` audit columns (`created_at`, `updated_at`) unless documented otherwise.
 9. Travel dates are calendar dates (`date`), not timestamps.
-10. Public queries select only the **approved, published revision** of a story. Never join across
-    draft/pending/rejected state into a public-facing query.
-11. An unapproved edit must never overwrite or replace what is publicly visible.
+10. Public queries select only the **published revision** of a story (`stories.published_revision_id`).
+    Never join across draft/pending/rejected state into a public-facing query.
+11. Only the publication path (`begin_story_publication_attempt` -> photo copy ->
+    `finalize_story_publication`) may change what is publicly visible. Since 2026-12-14
+    (**publish-on-submit**) the person who submits a revision drives that path themselves, right
+    after recording consent, so new stories and edits go live without waiting for a moderator.
+    Moderators review afterwards in `/moderation/published` and either keep a story or take it down
+    (`take_down_published_story`), which returns it to the contributor with a reason. Who may drive
+    publication is decided in the database (`_is_revision_submitter`), never by the client.
 12. Draft, private, rejected, and archived content must never appear in public queries, sitemaps,
     metadata, previews-by-URL-guessing, or public image delivery.
-13. An unapproved image must never be reachable by anyone other than its owner, the assigned
-    editor, and a moderator actively reviewing it. For a Supabase-backed image, this means the
+13. An unpublished image must never be reachable by anyone other than its owner, the assigned
+    editor, and a moderator. For a Supabase-backed image, this means the
     private bucket until approved, served exactly as today. For a Drive-backed image, this means
     the proxy route's authorization check (never a Drive share link) is the only path to its
     bytes, for every state — draft, in review, or published. The proxy route only ever serves
     Drive-backed images — it refuses (404) any request for a Supabase-backed one, so it can never
     become a second, unaudited path into the private bucket.
-14. Only a processed, approved derivative with stripped metadata (EXIF/GPS etc.) is ever shown to
+14. Only a processed, published derivative with stripped metadata (EXIF/GPS etc.) is ever shown to
     a public reader. For a Supabase-backed image, this is the public bucket, unchanged. For a
     Drive-backed image, this is the one display derivative plus its two fixed card-size copies
     (640 and 1080 wide, 4:3 WebP), each made only from that already-stripped derivative, never from
