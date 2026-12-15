@@ -248,6 +248,7 @@
     }
   },
   "stories": {
+    "countrySelectLabel": "查看哪个国家的故事",
     "metaTitle": "故事",
     "metaDescription": "浏览来自新西兰的真实第一人称打工度假签证（WHV）故事，可按地区、标签、出行年份和记录的花费筛选。",
     "title": "故事",
@@ -894,7 +895,6 @@
     "import": "导入",
     "newStory": "新故事",
     "emptyBefore": "你还没有开始写故事。",
-    "emptyInCountry": "你还没有写过关于{country}的故事。",
     "emptyStartLink": "开始写第一篇",
     "emptyOr": "或",
     "emptyImportLink": "导入 PDF",
@@ -910,6 +910,8 @@
       "placeholder": "按标题、摘要、地点或标签搜索",
       "clear": "清除搜索",
       "clearAll": "清除搜索和筛选",
+      "active": "搜索：{query}",
+      "done": "完成",
       "noMatches": "没有符合“{query}”的故事。"
     },
     "filters": {
@@ -1025,6 +1027,8 @@
     "storyMapLink": "打开你的行程",
     "journeyLink": "打开旅程地图",
     "statusTabsLabel": "故事状态",
+    "allCountries": "所有国家",
+    "countrySelectLabel": "按国家筛选",
     "showMore": "显示更多（还有 {count} 个）"
   },
   "storyStatus": {
@@ -1448,6 +1452,7 @@
     "metaTitle": "新故事",
     "title": "给你的故事起个名字",
     "titleLabel": "标题",
+    "countryLabel": "国家",
     "starting": "正在创建…",
     "startWriting": "开始写作",
     "havePdf": "已经有 PDF 了？",
@@ -1604,6 +1609,8 @@
     "downloadFullLabel": "下载{photo}（原图画质）"
   },
   "storyFolders": {
+    "allCountries": "所有国家",
+    "countrySelectLabel": "按国家筛选",
     "metaTitle": "行程",
     "title": "行程",
     "intro": "把一篇主故事和属于它的故事归在一起，按时间线查看整个行程。",

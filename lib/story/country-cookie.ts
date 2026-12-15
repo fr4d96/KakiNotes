@@ -25,12 +25,14 @@ export function subscribeNoop() {
 
 /**
  * Remember `country` on this device (same cookie POST /country writes) and
- * return the home URL to open. Used by the header switcher so the cookie is
- * in place before a hard navigation to that home -- see CountrySwitcher.
+ * return the URL to open: the country's home, or `path` under its prefix
+ * (e.g. "/stories" -> "/cn/stories") when given. Used by the header
+ * switcher and the Stories country picker so the cookie is in place before
+ * a hard navigation -- see CountrySwitcher.
  */
-export function rememberCountry(country: CountrySlug): string {
+export function rememberCountry(country: CountrySlug, path = ""): string {
   document.cookie = `${COUNTRY_COOKIE}=${country}; path=/; max-age=${COUNTRY_COOKIE_MAX_AGE}; samesite=lax`;
-  return countryUrlPrefix(country) || "/";
+  return `${countryUrlPrefix(country)}${path}` || "/";
 }
 
 /** A full document load: drops the client router cache and every client

@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { getMyStoryFolders } from "@/lib/story/story-folders";
 import { listMyStories } from "@/lib/story/contributor-queries";
-import {
-  COUNTRY_COOKIE,
-  DEFAULT_COUNTRY_SLUG,
-  countryFromCookieValue,
-} from "@/lib/story/countries";
+import { DEFAULT_COUNTRY_SLUG, isCountrySlug } from "@/lib/story/countries";
 import { StoryFoldersView } from "./story-folders-view";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,35 +18,29 @@ export async function generateMetadata(): Promise<Metadata> {
  * client component that renders the folder list and the tap-first
  * "pick a main story, tick its sub stories" picker.
  *
- * Only the stories of the country chosen in the top bar (the
- * kakinotes-country cookie, New Zealand when none), like My Stories: each
- * story's country comes from list_my_stories()'s country_slug, the same
- * owner-scoped read, so no folder or picker offers another country's story.
- * A preference only -- who may file what is still decided by
- * set_story_parent() (Engineering Rule 2).
+ * ALL of the caller's stories are passed, each with its country
+ * (list_my_stories()'s country_slug, the same owner-scoped read; New
+ * Zealand when missing or unknown), like My Stories. The view offers a
+ * country filter when they span 2+ countries. That filter is display-only:
+ * who may file what is still decided by set_story_parent() (Engineering
+ * Rule 2), which has no country rule, so the picker itself only offers sub
+ * stories from the main story's own country.
  *
  * Route kept at /my-stories/map (not renamed) so existing links and
  * bookmarks keep working -- only the page's own title/copy changed, from
  * the free-link story map to story folders (2026-10-21).
  */
 export default async function StoryFoldersPage() {
-  const country =
-    countryFromCookieValue((await cookies()).get(COUNTRY_COOKIE)?.value) ??
-    DEFAULT_COUNTRY_SLUG;
   const [stories, mine] = await Promise.all([
     getMyStoryFolders(),
     listMyStories(),
   ]);
-  // id -> this country's own row from list_my_stories(): the filter, plus
+  // id -> the story's row from list_my_stories(): its country, plus
   // what the view needs that get_my_story_folders() doesn't return -- the
   // "last updated first" order of the sub story picker, each story's cover
   // thumbnail, and its trip dates and places for the timeline (same
   // owner-scoped read, so no extra round trip and no migration).
-  const mineById = new Map(
-    mine
-      .filter((s) => (s.country_slug ?? DEFAULT_COUNTRY_SLUG) === country)
-      .map((s) => [s.id, s] as const),
-  );
+  const mineById = new Map(mine.map((s) => [s.id, s] as const));
   return (
     <StoryFoldersView
       stories={stories.flatMap((s) => {
@@ -60,6 +49,10 @@ export default async function StoryFoldersPage() {
         return [
           {
             ...s,
+            country:
+              row.country_slug && isCountrySlug(row.country_slug)
+                ? row.country_slug
+                : DEFAULT_COUNTRY_SLUG,
             updatedAt: row.updated_at ?? null,
             coverMediaId: row.cover_media_id ?? null,
             coverAltText: row.cover_alt_text ?? null,

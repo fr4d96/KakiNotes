@@ -438,6 +438,37 @@ describe("BottomTabBar", () => {
       expect(bar()).toHaveAttribute("data-hidden", "false");
     });
 
+    it("comes back once an option is chosen in a select, which keeps focus", () => {
+      render(
+        <>
+          <select aria-label="Country" defaultValue="a">
+            <option value="a">a</option>
+            <option value="b">b</option>
+          </select>
+          <BottomTabBar />
+        </>,
+      );
+      const select = screen.getByLabelText("Country");
+      act(() => select.focus());
+      expect(bar()).toHaveAttribute("data-hidden", "true");
+      fireEvent.change(select, { target: { value: "b" } });
+      expect(select).toHaveFocus();
+      expect(bar()).toHaveAttribute("data-hidden", "false");
+    });
+
+    it("stays for a select that opts out with data-keep-tab-bar", () => {
+      render(
+        <>
+          <select aria-label="Country" data-keep-tab-bar="">
+            <option>a</option>
+          </select>
+          <BottomTabBar />
+        </>,
+      );
+      act(() => screen.getByLabelText("Country").focus());
+      expect(bar()).toHaveAttribute("data-hidden", "false");
+    });
+
     it("hides for a textarea, a select and contenteditable too", () => {
       render(
         <>

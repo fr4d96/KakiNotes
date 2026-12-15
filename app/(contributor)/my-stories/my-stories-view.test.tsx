@@ -923,6 +923,79 @@ describe("MyStoriesView", () => {
         delete window.matchMedia;
       });
 
+      function pretendPhone() {
+        Object.defineProperty(window, "matchMedia", {
+          configurable: true,
+          writable: true,
+          value: (query: string) => ({
+            matches: query.includes("max-width"),
+            media: query,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+          }),
+        });
+      }
+
+      it("hosts the one search box in a closed pop-up opened by a search button", async () => {
+        pretendPhone();
+        const user = userEvent.setup();
+        render(<MyStoriesView stories={[otago, nelson]} />);
+        const boxes = screen.getAllByRole("searchbox", { hidden: true });
+        expect(boxes).toHaveLength(1);
+        const popup = document.querySelector("dialog")!;
+        expect(popup).toContainElement(boxes[0]);
+        expect(popup).not.toHaveAttribute("open");
+
+        const trigger = screen.getByRole("button", {
+          name: "Search your stories",
+        });
+        await user.click(trigger);
+        expect(trigger).toHaveAttribute("aria-expanded", "true");
+        expect(boxes[0]).toHaveFocus();
+
+        await user.click(screen.getByRole("button", { name: "Done" }));
+        expect(trigger).toHaveAttribute("aria-expanded", "false");
+      });
+
+      it("closes the pop-up on Enter and keeps searching", async () => {
+        pretendPhone();
+        const user = userEvent.setup();
+        render(<MyStoriesView stories={[otago, nelson]} />);
+        const trigger = screen.getByRole("button", {
+          name: "Search your stories",
+        });
+        await user.click(trigger);
+        await user.type(
+          screen.getByRole("searchbox", { hidden: true }),
+          "zzz{Enter}",
+        );
+        expect(
+          screen.getByRole("button", { name: "Search: zzz" }),
+        ).toHaveAttribute("aria-expanded", "false");
+      });
+
+      it("shows the active search's words on the button", async () => {
+        pretendPhone();
+        const user = userEvent.setup();
+        render(<MyStoriesView stories={[otago, nelson]} />);
+        expect(
+          screen.getByRole("button", { name: "Search your stories" }),
+        ).toHaveTextContent("");
+        await user.click(
+          screen.getByRole("button", { name: "Search your stories" }),
+        );
+        await user.type(
+          screen.getByRole("searchbox", { hidden: true }),
+          "apples",
+        );
+        // Icon only (no room for the words on a phone toolbar): the label
+        // and title carry them, and the button is filled while active.
+        const trigger = screen.getByRole("button", { name: "Search: apples" });
+        expect(trigger).toHaveTextContent("");
+        expect(trigger).toHaveAttribute("title", "Search: apples");
+        expect(trigger.className).toContain("bg-foreground");
+      });
+
       it("moves the chip rows into a Filters sheet and badges the active count", async () => {
         Object.defineProperty(window, "matchMedia", {
           configurable: true,
@@ -1364,23 +1437,40 @@ describe("MyStoriesView", () => {
     expect(screen.getByText("04")).toBeInTheDocument();
   });
 
-  // My Stories shows one country at a time (the one chosen in the top bar);
-  // the page hands the view only that country's stories.
+  // Country chips: only when the contributor's stories span 2+ countries.
   describe("per country", () => {
-    it("says there is no story about the chosen country, and starts one there", () => {
-      render(
-        <MyStoriesView stories={[]} country="china" hasStoriesElsewhere />,
-      );
-      expect(
-        screen.getByText(/haven't written a story about China yet/i),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByText(/haven't started a story yet/i),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.getByRole("link", { name: "Start your first one" }),
-      ).toHaveAttribute("href", "/stories/new?country=china");
-    });
+    const NZ1 = "00000000-0000-4000-8000-0000000000a1";
+    const NZ2 = "00000000-0000-4000-8000-0000000000a2";
+    const NZ3 = "00000000-0000-4000-8000-0000000000a3";
+    const CN1 = "00000000-0000-4000-8000-0000000000b1";
+
+    function twoCountries() {
+      return [
+        makeStory({
+          id: NZ1,
+          title: "Kiwi draft",
+          country_slug: "new-zealand",
+        }),
+        makeStory({
+          id: NZ2,
+          title: "Kiwi draft two",
+          country_slug: "new-zealand",
+        }),
+        makeStory({
+          id: NZ3,
+          title: "Kiwi live",
+          country_slug: "new-zealand",
+          lifecycle_status: "published",
+          current_draft_revision_id: null,
+          published_revision_id: "44444444-4444-4444-8444-444444444444",
+        }),
+        makeStory({ id: CN1, title: "Beijing days", country_slug: "china" }),
+      ] as MyStoryWithCover[];
+    }
+
+    function countrySelect() {
+      return screen.getByRole("combobox", { name: "Filter by country" });
+    }
 
     it("keeps the first-story message when there are no stories anywhere", () => {
       render(<MyStoriesView stories={[]} />);
@@ -1390,6 +1480,87 @@ describe("MyStoriesView", () => {
       expect(
         screen.getByRole("link", { name: "Start your first one" }),
       ).toHaveAttribute("href", "/stories/new");
+    });
+
+    it("shows no country chips or flags for a one-country contributor", () => {
+      render(
+        <MyStoriesView
+          stories={[
+            makeStory({ id: NZ1, country_slug: "new-zealand" }),
+            makeStory({ id: NZ2, title: "Two" }),
+          ]}
+        />,
+      );
+      expect(
+        screen.queryByRole("combobox", { name: "Filter by country" }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText("🇳🇿")).not.toBeInTheDocument();
+    });
+
+    it("offers All countries and one option per country with counts", () => {
+      render(<MyStoriesView stories={twoCountries()} />);
+      const options = within(countrySelect())
+        .getAllByRole("option")
+        .map((o) => o.textContent);
+      expect(options).toEqual([
+        "🌏 All countries · 4",
+        "🇳🇿 New Zealand · 3",
+        "🇨🇳 China · 1",
+      ]);
+      expect(countrySelect()).toHaveValue("all");
+    });
+
+    it("narrows the list and the status chips to the chosen country", async () => {
+      const user = userEvent.setup();
+      render(<MyStoriesView stories={twoCountries()} />);
+      expect(statusChip(/^All ?4$/)).toBeInTheDocument();
+
+      await user.selectOptions(countrySelect(), "china");
+      expect(countrySelect()).toHaveValue("china");
+      expect(screen.getByText("Beijing days")).toBeInTheDocument();
+      expect(screen.queryByText("Kiwi draft")).not.toBeInTheDocument();
+      // Only one status left in China, so the status chips are gone.
+      expect(
+        screen.queryByRole("group", { name: "Story status" }),
+      ).not.toBeInTheDocument();
+
+      await user.selectOptions(countrySelect(), "new-zealand");
+      expect(screen.queryByText("Beijing days")).not.toBeInTheDocument();
+      expect(statusChip(/^All ?3$/)).toBeInTheDocument();
+      expect(statusChip(/^Published ?1$/)).toBeInTheDocument();
+      expect(statusChip(/^Drafts ?2$/)).toBeInTheDocument();
+    });
+
+    it("starts a new story in the chosen country", async () => {
+      const user = userEvent.setup();
+      render(<MyStoriesView stories={twoCountries()} />);
+      const newLink = () =>
+        screen
+          .getAllByRole("link")
+          .find(
+            (a) =>
+              a.getAttribute("href")?.startsWith("/stories/new?") ||
+              a.getAttribute("href") === "/stories/new",
+          );
+      expect(newLink()).toHaveAttribute("href", "/stories/new");
+      await user.selectOptions(countrySelect(), "china");
+      expect(newLink()).toHaveAttribute("href", "/stories/new?country=china");
+      await user.selectOptions(countrySelect(), "new-zealand");
+      expect(newLink()).toHaveAttribute(
+        "href",
+        "/stories/new?country=new-zealand",
+      );
+      await user.selectOptions(countrySelect(), "all");
+      expect(newLink()).toHaveAttribute("href", "/stories/new");
+    });
+
+    it("flags each story with its country, only for multi-country contributors", () => {
+      render(<MyStoriesView stories={twoCountries()} />);
+      // 3 NZ + 1 CN flags on the rows .
+      const rows = screen.getAllByRole("listitem");
+      const flagged = rows.filter((li) => li.textContent?.includes("🇳🇿"));
+      expect(flagged).toHaveLength(3);
+      expect(screen.getAllByTitle("China")).toHaveLength(1);
     });
   });
 
@@ -1648,6 +1819,17 @@ describe("MyStoriesView keyword search", () => {
 
   const searchBox = () =>
     screen.getByRole("searchbox", { name: "Search your stories" });
+
+  it("keeps the inline search box and no search pop-up on desktop", () => {
+    render(<MyStoriesView stories={[makeStory()]} />);
+    expect(screen.getByRole("searchbox")).toBeVisible();
+    expect(
+      document.querySelector('dialog[aria-label="Search your stories"]'),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Search your stories" }),
+    ).not.toBeInTheDocument();
+  });
 
   it("has a labelled search box inside a search landmark", () => {
     render(<MyStoriesView stories={[apples, bungy]} />);

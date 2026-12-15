@@ -27,8 +27,9 @@ const NEW_STORY_PATH = "/stories/new";
  * navigation for a click that is already defaultPrevented. So:
  *   - only for a signed-in viewer -- a signed-out one follows the link and
  *     the proxy sends them to sign in, as before;
- *   - a ?country= on the link (the /cn page) is kept as the story's country;
- *     with none, createDraftAction uses the header's remembered country;
+ *   - a ?country= on the link (the /cn page) preselects the form's Country
+ *     choice; with none it starts on the current/remembered country. The
+ *     contributor can change it before Start writing;
  *   - modified clicks (new tab), /stories/new/import, and links clicked
  *     while already on /stories/new are left alone, and a direct visit to
  *     /stories/new still shows the full page.

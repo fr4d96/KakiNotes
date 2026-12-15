@@ -4,11 +4,15 @@ import { useActionState, useId, useState, type Ref } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { BackLink } from "@/components/back-link";
+import { ChevronIcon } from "@/components/icons";
 import {
-  DEFAULT_COUNTRY_SLUG,
+  COUNTRY_FLAGS,
+  COUNTRY_SLUGS,
   countryMessageSegment,
   isCountrySlug,
+  type CountrySlug,
 } from "@/lib/story/countries";
+import { useCurrentCountry } from "@/lib/story/use-current-country";
 import { StoryLimitNotice } from "@/components/plans/story-limit-notice";
 import type { StoryLimitState } from "@/lib/plans/limits";
 import { createDraftAction, type NewStoryFormState } from "./actions";
@@ -48,7 +52,7 @@ export function StartNewStory({
   defaultCountrySlug,
   limitState = { kind: "ok" },
 }: {
-  /** From /stories/new's own `?country=`, already validated against COUNTRY_SLUGS. */
+  /** From `?country=` (page or pop-up link); preselects the Country choice when valid. */
   defaultCountrySlug?: string;
   /**
    * Where the viewer stands against the free story limit (from get_my_plan,
@@ -78,8 +82,8 @@ export function StartNewStory({
 }
 
 /**
- * The title form itself: the story-limit notice, Title, Start writing and the
- * PDF import link. Shared by the /stories/new page and the New story pop-up
+ * The title form itself: the story-limit notice, the Country dropdown, Title,
+ * Start writing and the PDF import link. Shared by the /stories/new page and the New story pop-up
  * (new-story-popup.tsx), so both create a draft exactly the same way.
  */
 export function NewStoryForm({
@@ -99,14 +103,19 @@ export function NewStoryForm({
   const t = useTranslations("newStory");
   const tCommon = useTranslations("common");
   const tCountry = useTranslations("countryContent");
-  // The example title names a place in the country this story will be
-  // filed under -- a China story shouldn't be prompted with a New Zealand
-  // kiwifruit job. New Zealand when no country was chosen.
-  const placeholderSegment = countryMessageSegment(
+  // Preselected country: the link's/page's ?country= when valid, else the
+  // current one (the page's own, or the one remembered on this device). The
+  // contributor can change it; the dropdown submits `country`, which
+  // createDraftAction re-validates server-side (Rule 2).
+  const currentCountry = useCurrentCountry();
+  const [country, setCountry] = useState<CountrySlug>(
     defaultCountrySlug && isCountrySlug(defaultCountrySlug)
       ? defaultCountrySlug
-      : DEFAULT_COUNTRY_SLUG,
+      : currentCountry,
   );
+  // The example title names a place in the selected country -- a China story
+  // shouldn't be prompted with a New Zealand kiwifruit job.
+  const placeholderSegment = countryMessageSegment(country);
   const [state, formAction, pending] = useActionState(
     createDraftAction,
     initialState,
@@ -114,6 +123,7 @@ export function NewStoryForm({
   const [title, setTitle] = useState("");
   // The page and the (closed) pop-up can both be on screen: unique ids.
   const titleId = useId();
+  const countryId = useId();
 
   const trimmedLength = title.trim().length;
   const limitReached = limitState.kind === "reached";
@@ -128,9 +138,38 @@ export function NewStoryForm({
       )}
 
       <form action={formAction} className="space-y-5" noValidate>
-        {defaultCountrySlug && (
-          <input type="hidden" name="country" value={defaultCountrySlug} />
-        )}
+        <div>
+          <label htmlFor={countryId} className="block text-sm font-medium">
+            {t("countryLabel")}
+          </label>
+          {/* A native select as wide as the pop-up and shaped like the
+              Title box below it (owner: a chip-width dropdown felt off), with
+              our own chevron. An iPhone still opens the system picker wheel.
+              text-base (16px) keeps iOS from zooming the page on focus. */}
+          <div className="relative mt-1">
+            <select
+              id={countryId}
+              name="country"
+              value={country}
+              onChange={(e) => {
+                const next = e.target.value;
+                if (isCountrySlug(next)) setCountry(next);
+              }}
+              disabled={limitReached}
+              className="h-11 w-full cursor-pointer appearance-none rounded-md border border-border-subtle bg-transparent pr-9 pl-3 text-base text-foreground disabled:cursor-default disabled:opacity-60"
+            >
+              {COUNTRY_SLUGS.map((slug) => (
+                <option key={slug} value={slug}>
+                  {`${COUNTRY_FLAGS[slug]} ${tCountry(`${countryMessageSegment(slug)}.name`)}`}
+                </option>
+              ))}
+            </select>
+            <ChevronIcon
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 rotate-90 text-foreground/55"
+            />
+          </div>
+        </div>
         <div>
           <label htmlFor={titleId} className="block text-sm font-medium">
             {t("titleLabel")}

@@ -41,16 +41,15 @@ export async function createDraftAction(
     };
   }
 
-  // Optional -- only present when StartNewStory rendered the hidden
-  // "country" field (i.e. /stories/new?country=... carried a valid slug).
+  // Optional -- the form's Country radio group submits the chosen slug
+  // (preselected from ?country= or the current/remembered country).
   // Re-validated here regardless of the page's own check (Engineering Rule
   // 2: never trust client-supplied data unchecked) -- an invalid value just
   // falls back to create_self_service_draft()'s own default rather than
   // failing the whole submission over a cosmetic default.
   //
-  // Without that field (the New story pop-up, opened from a plain
-  // "/stories/new" link), the header's remembered country is used, exactly
-  // as the /stories/new page itself would have filled the field in.
+  // Without that field (e.g. a stale client), the header's remembered
+  // country is used, exactly as the /stories/new page would have preselected.
   const formCountry = formData.get("country");
   const countryParsed = countrySlugSchema.safeParse(
     newStoryCountry(

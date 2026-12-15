@@ -5,6 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { BackLink } from "@/components/back-link";
+import { CountrySelect } from "@/components/story/country-select";
+import {
+  COUNTRY_FLAGS,
+  COUNTRY_SLUGS,
+  DEFAULT_COUNTRY_SLUG,
+  countryMessageSegment,
+  type CountrySlug,
+} from "@/lib/story/countries";
 import { setStoryParentAction } from "./actions";
 import { useToast } from "@/components/ui/toast";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -35,6 +43,16 @@ const TRIP_SEARCH_THRESHOLD = 4;
 const FOLD_AFTER = 4;
 /** How many stops a folded trip shows. */
 const FOLDED_STOPS = 3;
+
+/**
+ * A story as this view gets it: the folder entry plus the story's country
+ * (the page passes every story's own, `country_slug` defaulting to New
+ * Zealand; a missing value reads as the default).
+ */
+export type TripStory = StoryFolderEntry & { country?: CountrySlug };
+
+const countryOf = (s: TripStory): CountrySlug =>
+  s.country ?? DEFAULT_COUNTRY_SLUG;
 
 /**
  * Trips (story folders, supabase/migrations/20261021085920_story_folders.sql).
@@ -74,6 +92,12 @@ const FOLDED_STOPS = 3;
  * tick its sub stories. On a phone it is a BottomSheet; from md up it sits
  * inline under the button (components/ui/use-is-phone.ts).
  *
+ * A country filter (shared CountrySelect, state only, default "all")
+ * sits under the counts when the stories span 2+ countries. It is display
+ * only: it narrows the trips and loose stories listed, and the picker
+ * offers only sub stories from the SAME country as the main story, whatever
+ * the filter says (set_story_parent() has no country rule of its own).
+ *
  * Every filing calls setStoryParentAction, one story at a time, which
  * re-derives ownership and eligibility server-side (Engineering Rule 2) --
  * the eligibility filters here only keep impossible choices out of the list.
@@ -81,9 +105,10 @@ const FOLDED_STOPS = 3;
 export function StoryFoldersView({
   stories: initialStories,
 }: {
-  stories: StoryFolderEntry[];
+  stories: TripStory[];
 }) {
   const t = useTranslations("storyFolders");
+  const tCountry = useTranslations("countryContent");
   const router = useRouter();
   const { showToast } = useToast();
   const isPhone = useIsPhone();
@@ -105,10 +130,28 @@ export function StoryFoldersView({
   const [yearFilter, setYearFilter] = useState("all");
   // null = picker closed; mainId null = step one (pick the main story).
   const [picker, setPicker] = useState<{ mainId: string | null } | null>(null);
+  // Display-only country filter; "all" until chosen.
+  const [countryFilter, setCountryFilter] = useState<CountrySlug | "all">(
+    "all",
+  );
+
+  const countryCounts = COUNTRY_SLUGS.map(
+    (slug) =>
+      [slug, stories.filter((s) => countryOf(s) === slug).length] as const,
+  ).filter(([, count]) => count > 0);
+  const multiCountry = countryCounts.length > 1;
+  const activeCountry =
+    multiCountry && countryCounts.some(([slug]) => slug === countryFilter)
+      ? countryFilter
+      : "all";
+  const scoped =
+    activeCountry === "all"
+      ? stories
+      : stories.filter((s) => countryOf(s) === activeCountry);
 
   const byId = useMemo(() => new Map(stories.map((s) => [s.id, s])), [stories]);
   const childrenOf = useMemo(() => {
-    const map = new Map<string, StoryFolderEntry[]>();
+    const map = new Map<string, TripStory[]>();
     for (const s of stories) {
       if (!s.parentStoryId) continue;
       const list = map.get(s.parentStoryId) ?? [];
@@ -121,20 +164,20 @@ export function StoryFoldersView({
   const subCount = (id: string) => childrenOf.get(id)?.length ?? 0;
 
   const trips = sortTripsNewestFirst(
-    stories.filter((s) => subCount(s.id) > 0),
+    scoped.filter((s) => subCount(s.id) > 0),
     (trip) => tripSpan([trip, ...(childrenOf.get(trip.id) ?? [])]),
   );
-  const filedCount = stories.filter(
+  const filedCount = scoped.filter(
     (s) => s.parentStoryId && byId.has(s.parentStoryId),
   ).length;
   // Published, in no trip, heading none: one tap from starting a trip.
   const loose = sortByLastUpdated(
-    stories.filter(
+    scoped.filter(
       (s) => s.linkable && !s.parentStoryId && subCount(s.id) === 0,
     ),
     locale,
   );
-  const draftCount = stories.filter(
+  const draftCount = scoped.filter(
     (s) => !s.linkable && !s.parentStoryId && subCount(s.id) === 0,
   ).length;
 
@@ -172,6 +215,13 @@ export function StoryFoldersView({
     setYearFilter(key);
     setTripQuery("");
     // The newest trip of the year just picked opens.
+    setOpenTripId(undefined);
+  }
+
+  function selectCountry(next: CountrySlug | "all") {
+    setCountryFilter(next);
+    // A year or open trip from the old list may not exist in the new one.
+    setYearFilter("all");
     setOpenTripId(undefined);
   }
 
@@ -280,6 +330,7 @@ export function StoryFoldersView({
     <FolderPicker
       key={picker.mainId ?? "main"}
       stories={stories}
+      countryFilter={activeCountry}
       mainId={picker.mainId}
       subCount={subCount}
       byId={byId}
@@ -328,6 +379,25 @@ export function StoryFoldersView({
           {t("newTrip")}
         </button>
       </div>
+
+      {multiCountry ? (
+        // Its own right-aligned line, so the counts and "New trip" above
+        // and the year chips below keep their room on a 402px phone.
+        <div className="mt-1 flex justify-end">
+          <CountrySelect
+            id="trips-country"
+            label={t("countrySelectLabel")}
+            value={activeCountry}
+            onChange={selectCountry}
+            allOption={{ label: t("allCountries") }}
+            options={countryCounts.map(([slug]) => ({
+              value: slug,
+              flag: COUNTRY_FLAGS[slug],
+              name: tCountry(`${countryMessageSegment(slug)}.name`),
+            }))}
+          />
+        </div>
+      ) : null}
 
       {isPhone ? (
         <BottomSheet
@@ -886,6 +956,7 @@ function storyHref(story: StoryFolderEntry): string {
  */
 function FolderPicker({
   stories,
+  countryFilter,
   mainId,
   subCount,
   byId,
@@ -896,10 +967,12 @@ function FolderPicker({
   pending,
   inSheet,
 }: {
-  stories: StoryFolderEntry[];
+  stories: TripStory[];
+  /** The page's display filter; it narrows step one only. */
+  countryFilter: CountrySlug | "all";
   mainId: string | null;
   subCount: (id: string) => number;
-  byId: Map<string, StoryFolderEntry>;
+  byId: Map<string, TripStory>;
   onPickMain: (id: string) => void;
   onBack: () => void;
   onCancel: () => void;
@@ -937,6 +1010,9 @@ function FolderPicker({
             (s) =>
               s.linkable &&
               s.id !== main.id &&
+              // Same country as the main story, whatever the page filter
+              // says: set_story_parent() has no country rule of its own.
+              countryOf(s) === countryOf(main) &&
               !current.has(s.id) &&
               subCount(s.id) === 0,
           ),
@@ -944,7 +1020,12 @@ function FolderPicker({
         ),
       ]
     : sortByLastUpdated(
-        stories.filter((s) => s.linkable && !s.parentStoryId),
+        stories.filter(
+          (s) =>
+            s.linkable &&
+            !s.parentStoryId &&
+            (countryFilter === "all" || countryOf(s) === countryFilter),
+        ),
         locale,
       );
   const addIds = [...selected].filter((id) => !current.has(id));

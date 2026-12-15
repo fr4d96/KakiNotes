@@ -248,6 +248,7 @@
     }
   },
   "stories": {
+    "countrySelectLabel": "Show stories from",
     "metaTitle": "Stories",
     "metaDescription": "Browse real, first-person Working Holiday Visa stories from New Zealand, filterable by region, tag, trip year, and reported cost.",
     "title": "Stories",
@@ -894,7 +895,6 @@
     "import": "Import",
     "newStory": "New Story",
     "emptyBefore": "You haven't started a story yet.",
-    "emptyInCountry": "You haven't written a story about {country} yet.",
     "emptyStartLink": "Start your first one",
     "emptyOr": "or",
     "emptyImportLink": "import a PDF",
@@ -910,6 +910,8 @@
       "placeholder": "Search by title, summary, place or tag",
       "clear": "Clear search",
       "clearAll": "Clear search and filters",
+      "active": "Search: {query}",
+      "done": "Done",
       "noMatches": "No stories match “{query}”."
     },
     "filters": {
@@ -1025,6 +1027,8 @@
     "storyMapLink": "Open your trips",
     "journeyLink": "Open journey map",
     "statusTabsLabel": "Story status",
+    "allCountries": "All countries",
+    "countrySelectLabel": "Filter by country",
     "showMore": "Show more ({count} left)"
   },
   "storyStatus": {
@@ -1448,6 +1452,7 @@
     "metaTitle": "New Story",
     "title": "Name your story",
     "titleLabel": "Title",
+    "countryLabel": "Country",
     "starting": "Starting…",
     "startWriting": "Start writing",
     "havePdf": "Have it as a PDF?",
@@ -1604,6 +1609,8 @@
     "downloadFullLabel": "Download {photo} in full quality"
   },
   "storyFolders": {
+    "allCountries": "All countries",
+    "countrySelectLabel": "Filter by country",
     "metaTitle": "Trips",
     "title": "Trips",
     "intro": "Group a main story with the stories that belong to it, and see the whole trip as a timeline.",
