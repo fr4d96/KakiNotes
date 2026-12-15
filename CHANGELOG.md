@@ -1,5 +1,39 @@
 # Changelog
 
+## [5.0.0](https://github.com/fr4d96/KakiNotes/compare/v4.19.0...v5.0.0) (2026-12-15)
+
+
+### Stories from more than one country, side by side
+
+#### Choosing a country
+
+- **New story asks which country it's about.** A Country dropdown sits above the title in the New story pop-up. It starts on the country you came from (or the one in the top bar), and the example title changes to match: Guangzhou for China, Penang for Malaysia.
+
+#### My Stories
+
+- **All your stories in one place, whatever the country.** My Stories no longer shows only the country picked in the top bar, so you don't have to switch countries and come back.
+- **A country filter when you need it.** Once you've written about two or more countries, a small "🌏 All countries" control appears next to the story count. Pick a country to see just those stories; the status chips, search and filters follow it, and New story starts in that country.
+- **Each story shows its flag** when you have more than one country, so you can tell them apart at a glance.
+- **Search is a button now on phones.** Tap the magnifying glass in the toolbar and the search box opens at the top of the screen, where the keyboard can't cover it. The button turns solid while a search is on.
+
+#### Trips
+
+- **Every country's trips, with the same country filter** as My Stories.
+- **Trips keep to one country.** When you add stories to a trip, you're only offered stories from the main story's country.
+
+#### Stories tab
+
+- **Switch country right from the list.** A country dropdown under Search and Filters opens that country's stories. Region and tag filters reset, because they're different in each country.
+
+#### Fixes
+
+- **The bottom bar no longer goes missing** after you choose from a dropdown, including when you pick the option that was already selected.
+
+
+### Features
+
+* **stories:** choose the country per story and filter every tab by it ([b85d3aa](https://github.com/fr4d96/KakiNotes/commit/b85d3aa27e1caec12c500d198b132f314001c633))
+
 ## [4.19.0](https://github.com/fr4d96/KakiNotes/compare/v4.18.4...v4.19.0) (2026-12-15)
 
 
