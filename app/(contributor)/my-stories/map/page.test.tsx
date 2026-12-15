@@ -1,19 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-// Story folders shows only the stories of the country chosen in the top
-// bar (the kakinotes-country cookie; New Zealand when none), like My
-// Stories. Data readers are stubbed: this checks what the view is handed.
-const cookieValue = vi.hoisted(() => ({
-  current: undefined as string | undefined,
-}));
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get: () =>
-      cookieValue.current === undefined
-        ? undefined
-        : { value: cookieValue.current },
-  }),
-}));
+// Story folders is handed ALL of the caller's stories, each with its
+// country (the view filters; the page no longer reads the country cookie).
+// Data readers are stubbed: this checks what the view is handed.
 vi.mock("@/lib/story/story-folders", () => ({
   getMyStoryFolders: vi.fn(async () => [
     { id: "nz-1", title: "Queenstown" },
@@ -48,17 +37,20 @@ async function shownIds(): Promise<string[]> {
 }
 
 describe("Story folders page", () => {
-  beforeEach(() => {
-    cookieValue.current = undefined;
+  it("offers every story, whatever country is remembered", async () => {
+    expect(await shownIds()).toEqual(["nz-1", "nz-2", "cn-1"]);
   });
 
-  it("offers only China's stories when China is chosen", async () => {
-    cookieValue.current = "china";
-    expect(await shownIds()).toEqual(["cn-1"]);
-  });
-
-  it("offers New Zealand's stories when nothing is chosen", async () => {
-    expect(await shownIds()).toEqual(["nz-1", "nz-2"]);
+  it("hands each story its country, New Zealand when missing or unknown", async () => {
+    const tree = await StoryFoldersPage();
+    const stories = (
+      tree.props as { stories: { id: string; country: string }[] }
+    ).stories;
+    expect(stories.map((s) => [s.id, s.country])).toEqual([
+      ["nz-1", "new-zealand"],
+      ["nz-2", "new-zealand"],
+      ["cn-1", "china"],
+    ]);
   });
 
   it("hands each story its last-updated time for the picker's order", async () => {
@@ -69,6 +61,7 @@ describe("Story folders page", () => {
     expect(stories.map((s) => [s.id, s.updatedAt])).toEqual([
       ["nz-1", "2026-11-01T00:00:00Z"],
       ["nz-2", "2026-11-18T00:00:00Z"],
+      ["cn-1", null],
     ]);
   });
 
@@ -86,6 +79,7 @@ describe("Story folders page", () => {
     expect(stories.map((s) => [s.id, s.coverMediaId, s.coverAltText])).toEqual([
       ["nz-1", null, null],
       ["nz-2", "cover-nz-2", "Sky Tower at dusk"],
+      ["cn-1", null, null],
     ]);
   });
 });

@@ -11,6 +11,8 @@ vi.mock("./actions", () => ({
   createDraftAction: vi.fn(async () => ({})),
 }));
 
+vi.mock("next/navigation", () => ({ usePathname: () => "/stories/new" }));
+
 const createDraftActionMock = vi.mocked(createDraftAction);
 
 describe("StartNewStory", () => {
@@ -105,5 +107,64 @@ describe("StartNewStory", () => {
     expect(screen.getByText("17 of 20 stories")).toBeInTheDocument();
     await user.type(screen.getByLabelText(/^Title/), "Hi");
     expect(screen.getByRole("button", { name: "Start writing" })).toBeEnabled();
+  });
+
+  describe("country choice", () => {
+    const select = () =>
+      screen.getByRole("combobox", { name: "Country" }) as HTMLSelectElement;
+    const checked = () => select().value;
+
+    it("offers every country in a Country dropdown", () => {
+      render(<StartNewStory />);
+      expect(select()).toHaveAttribute("name", "country");
+      expect([...select().options].map((o) => o.value)).toEqual([
+        "new-zealand",
+        "china",
+        "malaysia",
+      ]);
+      expect(
+        screen.getByRole("option", { name: /New Zealand/ }),
+      ).toBeInTheDocument();
+    });
+
+    it("preselects defaultCountrySlug, else the current country", () => {
+      const { unmount } = render(<StartNewStory defaultCountrySlug="china" />);
+      expect(checked()).toBe("china");
+      unmount();
+      render(<StartNewStory />);
+      expect(checked()).toBe("new-zealand");
+    });
+
+    it("ignores an invalid defaultCountrySlug", () => {
+      render(<StartNewStory defaultCountrySlug="atlantis" />);
+      expect(checked()).toBe("new-zealand");
+    });
+
+    it("submits the picked country and changes the placeholder", async () => {
+      const user = userEvent.setup();
+      render(<StartNewStory />);
+      await user.selectOptions(select(), "china");
+      expect(screen.getByLabelText(/^Title/)).toHaveAttribute(
+        "placeholder",
+        "A year teaching English in Guangzhou",
+      );
+      await user.type(screen.getByLabelText(/^Title/), "Teaching");
+      await user.click(screen.getByRole("button", { name: "Start writing" }));
+      await waitFor(() =>
+        expect(createDraftActionMock).toHaveBeenCalledTimes(1),
+      );
+      expect(createDraftActionMock.mock.calls[0][1].get("country")).toBe(
+        "china",
+      );
+    });
+
+    it("is disabled at the free limit", () => {
+      render(
+        <StartNewStory
+          limitState={{ kind: "reached", owned: 20, limit: 20 }}
+        />,
+      );
+      expect(select()).toBeDisabled();
+    });
   });
 });

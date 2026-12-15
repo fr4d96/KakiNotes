@@ -14,6 +14,7 @@ import {
   listPublicTags,
 } from "@/lib/story/public-queries";
 import { parseStorySearchParams } from "@/lib/validation/discovery";
+import { StoriesCountrySelect } from "./stories-country-select";
 import { FilterBar } from "@/components/story/filter-bar";
 import { StoryCard } from "@/components/story/story-card";
 import { StoriesSortControl } from "@/components/story/stories-sort";
@@ -174,7 +175,13 @@ export async function StoriesIndex({
         />
       </div>
 
-      <div className="mt-8" aria-live="polite">
+      {/* No count line here, so its own right-aligned row under the filters
+          (keeps the filter and sort controls their full width on a phone). */}
+      <div className="mt-2 flex justify-end">
+        <StoriesCountrySelect current={country} />
+      </div>
+
+      <div className="mt-4" aria-live="polite">
         {loadError ? (
           <p className="rounded-md border border-border-subtle bg-surface-muted p-6 text-sm text-foreground/70">
             {t("loadError")}

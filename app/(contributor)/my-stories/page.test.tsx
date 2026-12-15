@@ -1,19 +1,8 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-// My Stories shows only the stories of the country chosen in the top bar
-// (the kakinotes-country cookie; New Zealand when none). Data readers are
-// stubbed: this checks which stories the page hands the view.
-const cookieValue = vi.hoisted(() => ({
-  current: undefined as string | undefined,
-}));
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get: () =>
-      cookieValue.current === undefined
-        ? undefined
-        : { value: cookieValue.current },
-  }),
-}));
+// My Stories hands the view ALL of the caller's stories, every country; the
+// view narrows by country chip. Data readers are stubbed: this checks which
+// stories the page hands the view.
 vi.mock("@/lib/story/contributor-queries", () => ({
   listMyStoriesWithCovers: vi.fn(async () => [
     { id: "nz-1", country_slug: "new-zealand" },
@@ -44,8 +33,8 @@ import MyStoriesPage from "./page";
 
 type ViewProps = {
   stories: { id: string }[];
-  country: string;
-  hasStoriesElsewhere: boolean;
+  country?: unknown;
+  hasStoriesElsewhere?: unknown;
 };
 
 async function viewProps(): Promise<ViewProps> {
@@ -55,27 +44,14 @@ async function viewProps(): Promise<ViewProps> {
 }
 
 describe("My Stories page", () => {
-  beforeEach(() => {
-    cookieValue.current = undefined;
+  it("hands the view every story, whatever the country", async () => {
+    const props = await viewProps();
+    expect(props.stories.map((s) => s.id)).toEqual(["nz-1", "nz-2", "cn-1"]);
   });
 
-  it("shows only China's stories when China is chosen", async () => {
-    cookieValue.current = "china";
+  it("no longer passes a country or a stories-elsewhere flag", async () => {
     const props = await viewProps();
-    expect(props.stories.map((s) => s.id)).toEqual(["cn-1"]);
-    expect(props.country).toBe("china");
-    expect(props.hasStoriesElsewhere).toBe(true);
-  });
-
-  it("shows New Zealand's stories when nothing is chosen", async () => {
-    const props = await viewProps();
-    expect(props.stories.map((s) => s.id)).toEqual(["nz-1", "nz-2"]);
-    expect(props.country).toBe("new-zealand");
-  });
-
-  it("treats an unknown cookie as New Zealand", async () => {
-    cookieValue.current = "atlantis";
-    const props = await viewProps();
-    expect(props.stories.map((s) => s.id)).toEqual(["nz-1", "nz-2"]);
+    expect(props).not.toHaveProperty("country");
+    expect(props).not.toHaveProperty("hasStoriesElsewhere");
   });
 });

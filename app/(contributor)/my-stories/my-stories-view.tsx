@@ -1,5 +1,6 @@
 "use client";
 
+import { flushSync } from "react-dom";
 import {
   createContext,
   useCallback,
@@ -11,8 +12,11 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
+  COUNTRY_FLAGS,
+  COUNTRY_SLUGS,
   DEFAULT_COUNTRY_SLUG,
   countryMessageSegment,
+  isCountrySlug,
   type CountrySlug,
 } from "@/lib/story/countries";
 import { useRouter } from "next/navigation";
@@ -45,7 +49,9 @@ import { useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { useIsPhone } from "@/components/ui/use-is-phone";
+import { POP_MOTION, useDialogMotion } from "@/components/ui/dialog-motion";
 import { ALL, FilterRow } from "@/components/story/filter-row";
+import { CountrySelect } from "@/components/story/country-select";
 import { StartRevisionButton } from "@/components/story/start-revision-button";
 import { ReopenForEditingButton } from "@/components/story/reopen-for-editing-button";
 import {
@@ -958,14 +964,49 @@ function buildFilterAxes(
 }
 
 /**
+ * The country a story belongs to. A missing or unknown slug counts as the
+ * default country, same as the public side.
+ */
+function storyCountry(story: MyStoryWithCover): CountrySlug {
+  const slug = story.country_slug;
+  return slug && isCountrySlug(slug) ? slug : DEFAULT_COUNTRY_SLUG;
+}
+
+/**
+ * A story's country flag, shown only when the contributor writes about more
+ * than one country. The emoji is decoration (aria-hidden); the country name
+ * is the accessible text and the hover title.
+ */
+function CountryFlag({
+  country,
+  className = "",
+}: {
+  country: CountrySlug;
+  className?: string;
+}) {
+  const tCountry = useTranslations("countryContent");
+  const name = tCountry(`${countryMessageSegment(country)}.name`);
+  return (
+    <span title={name} className={`inline-flex items-center ${className}`}>
+      <span aria-hidden="true" className="text-base leading-none">
+        {COUNTRY_FLAGS[country]}
+      </span>
+      <span className="sr-only">{name}</span>
+    </span>
+  );
+}
+
+/**
  * The square-cover grid of the stories on screen.
  */
 function StoryGrid({
   stories,
   takedownByStory,
+  showCountry,
 }: {
   stories: MyStoryWithCover[];
   takedownByStory: Map<string, TakedownRequestRow>;
+  showCountry: boolean;
 }) {
   const t = useTranslations("myStories");
   return (
@@ -1024,6 +1065,11 @@ function StoryGrid({
               <div className="pointer-events-none absolute right-2 top-2 z-20 flex rounded-full bg-background shadow-sm">
                 <StatusBadge status={story.lifecycle_status} />
               </div>
+              {showCountry && (
+                <div className="pointer-events-none absolute top-2 left-2 z-20 flex rounded-full bg-background px-1.5 py-1 shadow-sm">
+                  <CountryFlag country={storyCountry(story)} />
+                </div>
+              )}
             </CoverFrame>
             <div className="mt-2">
               <Link
@@ -1065,9 +1111,11 @@ function StoryGrid({
 function StoryList({
   stories,
   takedownByStory,
+  showCountry,
 }: {
   stories: MyStoryWithCover[];
   takedownByStory: Map<string, TakedownRequestRow>;
+  showCountry: boolean;
 }) {
   const t = useTranslations("myStories");
   const rawLocale = useLocale();
@@ -1138,6 +1186,9 @@ function StoryList({
                       {title}
                     </Link>
                     <StatusBadge status={story.lifecycle_status} />
+                    {showCountry && (
+                      <CountryFlag country={storyCountry(story)} />
+                    )}
                     {updateInFlight && <UpdateChip inReview={inReview} />}
                   </div>
                   {story.excerpt && (
@@ -1203,17 +1254,11 @@ function CoverFrame({
 export function MyStoriesView({
   stories: serverStories,
   takedownRequests = [],
-  country = DEFAULT_COUNTRY_SLUG,
-  hasStoriesElsewhere = false,
   limitState = { kind: "unlimited" },
   storyStats = {},
 }: {
   stories: MyStoryWithCover[];
   takedownRequests?: TakedownRequestRow[];
-  /** The country chosen in the top bar; `stories` are already only its own. */
-  country?: CountrySlug;
-  /** The contributor has stories, just none in `country`. */
-  hasStoriesElsewhere?: boolean;
   /** The free story limit as the viewer stands against it (messaging only). */
   limitState?: StoryLimitState;
   /** Per-story views by story id; Pro viewers only. */
@@ -1241,17 +1286,48 @@ export function MyStoriesView({
     [],
   );
   const hideStory = useMemo(() => ({ hide, restore }), [hide, restore]);
-  const stories = useMemo(
+  const visibleStories = useMemo(
     () =>
       hiddenIds.size === 0
         ? serverStories
         : serverStories.filter((story) => !hiddenIds.has(story.id)),
     [serverStories, hiddenIds],
   );
+  // Country chips: only when the contributor's stories span 2+ countries.
+  // Display filtering only -- list_my_stories() already decided which
+  // stories are theirs (Rule 2).
+  const countryCounts = useMemo(() => {
+    const counts = new Map<CountrySlug, number>();
+    for (const story of visibleStories) {
+      const slug = storyCountry(story);
+      counts.set(slug, (counts.get(slug) ?? 0) + 1);
+    }
+    return COUNTRY_SLUGS.filter((slug) => counts.has(slug)).map(
+      (slug) => [slug, counts.get(slug) ?? 0] as const,
+    );
+  }, [visibleStories]);
+  const multiCountry = countryCounts.length > 1;
+  const [activeCountry, setActiveCountry] = useState<CountrySlug | "all">(
+    "all",
+  );
+  // A country whose stories have all gone (a delete) falls back to "all".
+  const selectedCountry =
+    multiCountry && countryCounts.some(([slug]) => slug === activeCountry)
+      ? activeCountry
+      : "all";
+  const stories = useMemo(
+    () =>
+      selectedCountry === "all"
+        ? visibleStories
+        : visibleStories.filter(
+            (story) => storyCountry(story) === selectedCountry,
+          ),
+    [visibleStories, selectedCountry],
+  );
   const newStoryHref =
-    country === DEFAULT_COUNTRY_SLUG
+    selectedCountry === "all"
       ? "/stories/new"
-      : `/stories/new?country=${country}`;
+      : `/stories/new?country=${selectedCountry}`;
   const rawViewLocale = useLocale();
   const locale = isLocale(rawViewLocale) ? rawViewLocale : "en";
   // Keyed once here rather than scanned per row: the list pages twelve at a
@@ -1378,6 +1454,12 @@ export function MyStoriesView({
     // new rows render, a fresh observation fires again and loads the next.
   }, [hiddenCount, visibleCount]);
 
+  function selectCountry(next: CountrySlug | "all") {
+    setActiveCountry(next);
+    setActiveFilters({});
+    setVisibleCount(PAGE_SIZE);
+  }
+
   function selectSection(next: StorySection | "all") {
     setActiveSection(next);
     setVisibleCount(PAGE_SIZE);
@@ -1435,6 +1517,22 @@ export function MyStoriesView({
   const isPhone = useIsPhone();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
+  // Phones host the search box in a top-pinned pop-up (the keyboard can't
+  // cover it), like the public Stories page; md up keeps it inline.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchDialogRef = useRef<HTMLDialogElement>(null);
+  const { onCancel: onSearchCancel } = useDialogMotion(
+    searchDialogRef,
+    searchOpen,
+    () => POP_MOTION,
+    () => setSearchOpen(false),
+  );
+  function openSearch() {
+    // Open synchronously and focus inside the tap itself: iOS only raises
+    // the keyboard for a focus() made during a user gesture.
+    flushSync(() => setSearchOpen(true));
+    searchInputRef.current?.focus();
+  }
   const isDefaultSort =
     serializeMyStoriesSort(sort) ===
     serializeMyStoriesSort(DEFAULT_MY_STORIES_SORT);
@@ -1442,6 +1540,52 @@ export function MyStoriesView({
     key: t(`sort.keys.${sort.key}`),
     direction: t(`sort.directions.${sort.key}.${sort.direction}`),
   });
+
+  const searchField = (
+    <>
+      <label htmlFor="my-stories-search" className="sr-only">
+        {t("search.label")}
+      </label>
+      <div className="relative">
+        <StorySearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-foreground/50" />
+        <input
+          ref={searchInputRef}
+          id="my-stories-search"
+          type="search"
+          value={searchText}
+          onChange={(event) => {
+            setSearchText(event.target.value);
+            if (!(event.nativeEvent as InputEvent).isComposing) {
+              changeSearch(event.target.value);
+            }
+          }}
+          onCompositionEnd={(event) => changeSearch(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") setSearchOpen(false);
+            if (event.key === "Escape" && searchText) {
+              event.preventDefault();
+              clearSearch();
+            }
+          }}
+          placeholder={t("search.placeholder")}
+          autoComplete="off"
+          enterKeyHint="search"
+          className="min-h-11 w-full rounded-full border border-border-subtle bg-surface py-2 pr-11 pl-9 text-base [&::-webkit-search-cancel-button]:appearance-none"
+        />
+        {searchText && (
+          <button
+            type="button"
+            onClick={clearSearch}
+            aria-label={t("search.clear")}
+            title={t("search.clear")}
+            className="press absolute top-1/2 right-1 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-foreground/60 after:absolute after:-inset-1 after:content-[''] hover:bg-surface-muted hover:text-foreground"
+          >
+            <CloseIcon className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+    </>
+  );
 
   const filterRows = (wrap: boolean) =>
     axes.map((axis) => (
@@ -1478,7 +1622,7 @@ export function MyStoriesView({
               {t("title")}
             </h1>
             <Link
-              href="/stories/new"
+              href={newStoryHref}
               className="press inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-accent pr-4 pl-3 text-sm font-bold text-accent-foreground hover:opacity-90 max-md:hidden"
             >
               <PlusIcon className="h-5 w-5" />
@@ -1493,7 +1637,7 @@ export function MyStoriesView({
           <div className="flex items-center justify-between gap-2 md:mt-4">
             <div className="flex items-center gap-1 md:gap-2">
               <Link
-                href="/stories/new"
+                href={newStoryHref}
                 aria-label={t("newStory")}
                 title={t("newStory")}
                 className="press relative mr-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground after:absolute after:-inset-0.5 after:content-[''] hover:opacity-90 md:hidden"
@@ -1535,6 +1679,35 @@ export function MyStoriesView({
 
             {stories.length > 0 && (
               <div className="flex items-center gap-1 md:gap-2">
+                {isPhone && (
+                  <button
+                    type="button"
+                    onClick={openSearch}
+                    aria-haspopup="dialog"
+                    aria-expanded={searchOpen}
+                    aria-label={
+                      query.trim()
+                        ? t("search.active", { query: query.trim() })
+                        : t("search.label")
+                    }
+                    title={
+                      query.trim()
+                        ? t("search.active", { query: query.trim() })
+                        : t("search.label")
+                    }
+                    // Icon only, even mid-search: the toolbar has no room for
+                    // the words on a 402pt phone (they pushed the grid/list
+                    // toggle off-screen). A filled button says "a search is
+                    // on"; its label and title carry the words.
+                    className={`${TOOL_CLASS} ${
+                      query.trim()
+                        ? "bg-foreground! text-background! hover:bg-foreground! hover:text-background! active:bg-foreground!"
+                        : ""
+                    }`}
+                  >
+                    <StorySearchIcon className="h-5 w-5 shrink-0" />
+                  </button>
+                )}
                 {axes.length > 0 && (
                   <button
                     type="button"
@@ -1669,65 +1842,48 @@ export function MyStoriesView({
             )}
           </div>
 
-          {stories.length > 0 && (
+          {stories.length > 0 &&
             // Same shape as the folders picker's and the stories filter bar's
             // search. The label is screen-reader text (the icon and placeholder
             // say "search" to sighted readers); text-base (16px) stops iOS
             // zooming the page on focus; the native cancel "x" is hidden so the
-            // one clear button below is the only one, in every browser.
-            <div role="search" className="mt-3 md:mt-6">
-              <label htmlFor="my-stories-search" className="sr-only">
-                {t("search.label")}
-              </label>
-              <div className="relative">
-                <StorySearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-foreground/50" />
-                <input
-                  ref={searchInputRef}
-                  id="my-stories-search"
-                  type="search"
-                  value={searchText}
-                  onChange={(event) => {
-                    setSearchText(event.target.value);
-                    if (!(event.nativeEvent as InputEvent).isComposing) {
-                      changeSearch(event.target.value);
-                    }
-                  }}
-                  onCompositionEnd={(event) =>
-                    changeSearch(event.currentTarget.value)
+            // one clear button below is the only one, in every browser. On a
+            // phone the one box lives in a pop-up instead of on the page.
+            (isPhone ? (
+              <dialog
+                ref={searchDialogRef}
+                aria-label={t("search.label")}
+                onCancel={onSearchCancel}
+                onClick={(event) => {
+                  if (event.target === event.currentTarget) {
+                    setSearchOpen(false);
                   }
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape" && searchText) {
-                      event.preventDefault();
-                      clearSearch();
-                    }
-                  }}
-                  placeholder={t("search.placeholder")}
-                  autoComplete="off"
-                  enterKeyHint="search"
-                  className="min-h-11 w-full rounded-full border border-border-subtle bg-surface py-2 pr-11 pl-9 text-base [&::-webkit-search-cancel-button]:appearance-none"
-                />
-                {searchText && (
+                }}
+                className="m-0 mx-auto mt-[calc(env(safe-area-inset-top)+0.75rem)] w-[calc(100%-1.5rem)] max-w-none bg-transparent p-0 text-foreground backdrop:bg-black/45"
+              >
+                <div
+                  role="search"
+                  className="flex items-center gap-2 rounded-2xl border border-border-subtle bg-surface p-2.5 shadow-xl"
+                >
+                  <div className="min-w-0 flex-1">{searchField}</div>
                   <button
                     type="button"
-                    onClick={clearSearch}
-                    aria-label={t("search.clear")}
-                    title={t("search.clear")}
-                    className="press absolute top-1/2 right-1 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-foreground/60 after:absolute after:-inset-1 after:content-[''] hover:bg-surface-muted hover:text-foreground"
+                    onClick={() => setSearchOpen(false)}
+                    className="press inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-bold text-accent"
                   >
-                    <CloseIcon className="h-4 w-4" />
+                    {t("search.done")}
                   </button>
-                )}
+                </div>
+              </dialog>
+            ) : (
+              <div role="search" className="mt-3 md:mt-6">
+                {searchField}
               </div>
-            </div>
-          )}
+            ))}
 
           {stories.length === 0 ? (
             <p className="mt-8 text-foreground/65">
-              {hasStoriesElsewhere
-                ? t("emptyInCountry", {
-                    country: tCountry(`${countryMessageSegment(country)}.name`),
-                  })
-                : t("emptyBefore")}{" "}
+              {t("emptyBefore")}{" "}
               <Link
                 href={newStoryHref}
                 className="text-accent underline underline-offset-2"
@@ -1879,30 +2035,56 @@ export function MyStoriesView({
                 </div>
               )}
 
-              {(axes.length > 0 || isSearching) && (
-                <p
-                  className="mt-5 font-mono text-xs tracking-wider text-foreground/50 tabular-nums"
-                  aria-live="polite"
-                >
-                  {t("storyCount", {
-                    count:
-                      selectedSection === "all"
-                        ? filtered.length
-                        : grouped[selectedSection].length,
-                  })}
-                  {isFiltered ? (
-                    <>
-                      {" · "}
-                      <button
-                        type="button"
-                        onClick={clearFilters}
-                        className="underline underline-offset-4 hover:text-accent"
-                      >
-                        {t("clear")}
-                      </button>
-                    </>
-                  ) : null}
-                </p>
+              {/* The count line also holds the country filter (owner: as a
+                  chip it pushed Drafts/Published off the status row). The
+                  native <select> sits invisibly over our own label, so the
+                  label can stay small while the select is 16px (iOS zooms
+                  into smaller fields; pinch-zoom stays on) and an iPhone
+                  still opens its picker. */}
+              {(axes.length > 0 || isSearching || multiCountry) && (
+                <div className="mt-5 flex min-h-11 items-center justify-between gap-3">
+                  <p
+                    className="min-w-0 font-mono text-xs tracking-wider text-foreground/50 tabular-nums"
+                    aria-live="polite"
+                  >
+                    {t("storyCount", {
+                      count:
+                        selectedSection === "all"
+                          ? filtered.length
+                          : grouped[selectedSection].length,
+                    })}
+                    {isFiltered ? (
+                      <>
+                        {" · "}
+                        <button
+                          type="button"
+                          onClick={clearFilters}
+                          className="underline underline-offset-4 hover:text-accent"
+                        >
+                          {t("clear")}
+                        </button>
+                      </>
+                    ) : null}
+                  </p>
+                  {multiCountry && (
+                    <CountrySelect
+                      id="my-stories-country"
+                      label={t("countrySelectLabel")}
+                      value={selectedCountry}
+                      onChange={selectCountry}
+                      allOption={{
+                        label: t("allCountries"),
+                        count: visibleStories.length,
+                      }}
+                      options={countryCounts.map(([slug, count]) => ({
+                        value: slug,
+                        flag: COUNTRY_FLAGS[slug],
+                        name: tCountry(`${countryMessageSegment(slug)}.name`),
+                        count,
+                      }))}
+                    />
+                  )}
+                </div>
               )}
 
               {filtered.length === 0 ? (
@@ -1931,11 +2113,13 @@ export function MyStoriesView({
                     <StoryGrid
                       stories={shownRows}
                       takedownByStory={takedownByStory}
+                      showCountry={multiCountry}
                     />
                   ) : (
                     <StoryList
                       stories={shownRows}
                       takedownByStory={takedownByStory}
+                      showCountry={multiCountry}
                     />
                   )}
                   {hiddenCount > 0 && (

@@ -87,6 +87,23 @@ describe("NewStoryPopup", () => {
     expect(new FormData(form).get("country")).toBe("china");
   });
 
+  it("preselects the link's country and lets the contributor change it", () => {
+    renderWithLink("/stories/new?country=china");
+    clickLink();
+    const select = screen.getByLabelText("Country") as HTMLSelectElement;
+    expect(select.options).toHaveLength(3);
+    expect(select.value).toBe("china");
+    fireEvent.change(select, { target: { value: "malaysia" } });
+    const form = screen.getByLabelText(/^Title/).closest("form")!;
+    expect(new FormData(form).get("country")).toBe("malaysia");
+  });
+
+  it("starts on the current country when the link names none", () => {
+    renderWithLink();
+    clickLink();
+    expect(screen.getByLabelText("Country")).toHaveValue("new-zealand");
+  });
+
   it("closes from its close button", () => {
     renderWithLink();
     clickLink();

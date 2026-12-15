@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast";
-import { StoryFoldersView } from "./story-folders-view";
+import { StoryFoldersView, type TripStory } from "./story-folders-view";
 import type { StoryFolderEntry } from "@/lib/story/story-folders";
 
 const mockSetStoryParentAction = vi.fn();
@@ -29,7 +29,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/my-stories/map",
 }));
 
-function renderView(stories: StoryFolderEntry[]) {
+function renderView(stories: TripStory[]) {
   return render(
     <ToastProvider>
       <StoryFoldersView stories={stories} />
@@ -574,5 +574,70 @@ describe("StoryFoldersView", () => {
     renderView([kakiman, opotiki, draftStory]);
     expect(screen.getByText(/1 draft isn’t shown/i)).toBeInTheDocument();
     expect(screen.queryByText("Untitled story")).not.toBeInTheDocument();
+  });
+
+  describe("country filter", () => {
+    const cnMain = {
+      ...published("66666666-6666-4666-8666-666666666666", "Beijing Hub"),
+      country: "china" as const,
+    };
+    const cnSub = {
+      ...published(
+        "77777777-7777-4777-8777-777777777777",
+        "Great Wall Day",
+        cnMain.id,
+      ),
+      country: "china" as const,
+    };
+    const cnLoose = {
+      ...published("88888888-8888-4888-8888-888888888888", "Shanghai Walk"),
+      country: "china" as const,
+    };
+
+    it("is hidden when every story is from one country", () => {
+      renderView([kakiman, opotiki, napier]);
+      expect(
+        screen.queryByLabelText("Filter by country"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("narrows trips and loose stories to the chosen country", async () => {
+      const user = userEvent.setup();
+      renderView([kakiman, opotiki, napier, cnMain, cnSub, cnLoose]);
+      expect(screen.getByLabelText("Filter by country")).toHaveValue("all");
+      expect(tripsSection()).toHaveTextContent("Beijing Hub");
+      expect(tripsSection()).toHaveTextContent("Kakiman");
+
+      await user.selectOptions(screen.getByLabelText("Filter by country"), [
+        "china",
+      ]);
+      expect(tripsSection()).toHaveTextContent("Beijing Hub");
+      expect(tripsSection()).not.toHaveTextContent("Kakiman");
+      expect(
+        screen.getByRole("button", {
+          name: "Start a trip with “Shanghai Walk”",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Start a trip with “Napier”" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("only offers sub stories from the main story's own country, whatever the filter", async () => {
+      const user = userEvent.setup();
+      renderView([kakiman, opotiki, napier, cnMain, cnSub, cnLoose]);
+      // Filter left on "all": a New Zealand trip still never offers China.
+      await user.click(
+        screen.getByRole("button", {
+          name: "Add or remove stories in “Kakiman”",
+        }),
+      );
+      expect(
+        screen.getByRole("checkbox", { name: /napier/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("checkbox", { name: /shanghai walk/i }),
+      ).not.toBeInTheDocument();
+    });
   });
 });
