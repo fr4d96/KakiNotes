@@ -965,15 +965,10 @@
     },
     "sections": {
       "drafts": "草稿",
-      "draftsHint": "等你继续写",
       "review": "审核中",
-      "reviewHint": "等待审核人处理",
       "published": "已发布",
-      "publishedHint": "读者可以看到",
       "private": "私密",
-      "privateHint": "只有你能看到",
-      "closed": "未发布",
-      "closedHint": "已归档或已撤下"
+      "closed": "未发布"
     },
     "updateInReview": "修改审核中",
     "updateInProgress": "修改进行中",

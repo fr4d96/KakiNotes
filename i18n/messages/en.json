@@ -965,15 +965,10 @@
     },
     "sections": {
       "drafts": "Drafts",
-      "draftsHint": "Yours to finish",
       "review": "In review",
-      "reviewHint": "Waiting on a moderator",
       "published": "Published",
-      "publishedHint": "Readers can see these",
       "private": "Private",
-      "privateHint": "Only you can see these",
-      "closed": "Not published",
-      "closedHint": "Archived or taken down"
+      "closed": "Not published"
     },
     "updateInReview": "Update in review",
     "updateInProgress": "Update in progress",
