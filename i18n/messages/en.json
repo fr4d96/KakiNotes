@@ -2001,9 +2001,6 @@
     "storyLimitReachedBody": "Pro accounts can add more. Pro isn't available to buy yet.",
     "imageCount": "{count, plural, one {# image} other {# images}}",
     "stats": {
-      "totalViews": "Views across all your stories",
-      "totalViewsValue": "{count, plural, one {# view} other {# views}}",
-      "proNote": "Views for each story are a Pro feature. Pro isn't available to buy yet.",
       "storyViews": "{total, plural, one {# view} other {# views}} · {recent} in the last {days} days",
       "sparklineLabel": "Views per day over the last {days} days: {total} in total"
     },
@@ -2012,7 +2009,7 @@
       "freeLabel": "Free",
       "proLabel": "Pro",
       "proUntil": "Pro until {date}",
-      "freeLimits": "The free plan includes up to {stories} stories, up to {images} images per story, and the total number of views across your stories.",
+      "freeLimits": "The free plan includes up to {stories} stories and up to {images} images per story.",
       "proIncludes": "Pro includes unlimited stories and images, and views for each story.",
       "staff": "Your staff role has no story or image limits.",
       "usage": "You have {owned} of {limit} stories.",

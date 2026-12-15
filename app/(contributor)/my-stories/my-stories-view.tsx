@@ -1211,8 +1211,6 @@ export function MyStoriesView({
   country = DEFAULT_COUNTRY_SLUG,
   hasStoriesElsewhere = false,
   limitState = { kind: "unlimited" },
-  viewTotal = null,
-  isPro = false,
   storyStats = {},
 }: {
   stories: MyStoryWithCover[];
@@ -1223,9 +1221,6 @@ export function MyStoriesView({
   hasStoriesElsewhere?: boolean;
   /** The free story limit as the viewer stands against it (messaging only). */
   limitState?: StoryLimitState;
-  /** All-time views across the viewer's stories; null when unreadable. */
-  viewTotal?: number | null;
-  isPro?: boolean;
   /** Per-story views by story id; Pro viewers only. */
   storyStats?: Record<string, StoryViewStats>;
 }) {
@@ -1541,11 +1536,7 @@ export function MyStoriesView({
             </Link>
           </div>
 
-          <MyStoriesPlanSummary
-            limitState={limitState}
-            viewTotal={viewTotal}
-            isPro={isPro}
-          />
+          <MyStoriesPlanSummary limitState={limitState} />
 
           {/* Toolbar: one row, never scrolls. Places and tools on the left, how
           the list is shown (filters, grid/list) on the right. */}
