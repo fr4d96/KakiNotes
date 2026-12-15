@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.19.0](https://github.com/fr4d96/KakiNotes/compare/v4.18.4...v4.19.0) (2026-12-15)
+
+
+### Features
+
+* **my-stories:** one list filtered by the status chips ([aad74ed](https://github.com/fr4d96/KakiNotes/commit/aad74ed2c8aaf434da63f301e9d8d25f2df09468))
+* **stories:** open New story as a pop-up ([c5bb87e](https://github.com/fr4d96/KakiNotes/commit/c5bb87eb1b34e56739ccbd0e444d68f2aec38762))
+* **stories:** search in a pop-up on phones; drop "Your trips" heading ([33213d3](https://github.com/fr4d96/KakiNotes/commit/33213d35d0761a62316fda35c51ea5ea83147aac))
+* **ui:** give each story status its own badge colour ([fb192d1](https://github.com/fr4d96/KakiNotes/commit/fb192d1e90b041d57c4d6d63b60f584dcc25ae27))
+
+
+### Bug Fixes
+
+* **my-stories:** drop the view-stats box at the top ([f9eb311](https://github.com/fr4d96/KakiNotes/commit/f9eb311e301ba9e661d21fa94bde924afb55ab7e))
+* **stories:** drop the intro line from New story ([6446f5b](https://github.com/fr4d96/KakiNotes/commit/6446f5bd2d2510296829ca5560f45da36dcee169))
+* **ui:** line up edge-to-edge chip rows with the page margin ([fe99e62](https://github.com/fr4d96/KakiNotes/commit/fe99e624c9f29d671b02bf7d8937f275e26ee6eb))
+
 ## [4.18.4](https://github.com/fr4d96/KakiNotes/compare/v4.18.3...v4.18.4) (2026-12-14)
 
 
