@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.0](https://github.com/fr4d96/KakiNotes/compare/v4.19.0...v5.0.0) (2026-12-15)
+
+
+### Features
+
+* **stories:** choose the country per story and filter every tab by it ([b85d3aa](https://github.com/fr4d96/KakiNotes/commit/b85d3aa27e1caec12c500d198b132f314001c633))
+
 ## [4.19.0](https://github.com/fr4d96/KakiNotes/compare/v4.18.4...v4.19.0) (2026-12-15)
 
 
