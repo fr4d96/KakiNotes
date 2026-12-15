@@ -1888,7 +1888,7 @@ export function MyStoriesView({
                 <div
                   role="group"
                   aria-label={t("statusTabsLabel")}
-                  className="nf-scroll-x -mx-4 mt-5 flex snap-x gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+                  className="nf-scroll-x -mx-4 mt-5 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
                 >
                   {(
                     [
