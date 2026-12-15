@@ -1,5 +1,46 @@
 # Changelog
 
+## [4.19.0](https://github.com/fr4d96/KakiNotes/compare/v4.18.4...v4.19.0) (2026-12-15)
+
+
+### A tidier My Stories, a quicker way to start a story, and search that stays out of the way
+
+#### Starting a story
+
+- **New story opens a small pop-up** instead of a whole new page. Type a title and press **Start writing** to open the editor; close the pop-up and you're right where you were. It works from every New story button: the + in the tab bar, My Stories, the menu under your picture and the desktop menu.
+- The line "Give it a working title to start…" is gone, so the pop-up is just the title and the button.
+
+#### My Stories
+
+- **One list instead of folding sections.** The Drafts, Published and Not published headings are gone. Your stories show in one list, most recently updated first, and the chips at the top (All · Drafts · Published · …) filter it.
+- **Every status has its own colour,** so you can tell stories apart at a glance: amber for drafts (yours to finish), violet for in review, green for published, plum for private, red for not approved and grey for archived. The colours stay the same whatever accent colour you choose.
+- **The views box at the top is gone.** "Views across all your stories" no longer takes up space above your list. Pro accounts still see the views on each story.
+- **The status chips line up** with the search box and toolbar instead of starting at the very edge of the screen.
+
+#### Stories tab
+
+- **Search is a button now on phones.** Tap the magnifying glass beside Filters and the search box opens at the top of the screen, where the keyboard can't cover it. Results update as you type. While a search is on, the button shows your words, so you always know the list is filtered.
+- The Filters chips and the place tiles on Home also line up with the page edge now.
+
+#### Trips
+
+- The "Your trips" heading is gone; the tab is already called Trips.
+
+
+### Features
+
+* **my-stories:** one list filtered by the status chips ([aad74ed](https://github.com/fr4d96/KakiNotes/commit/aad74ed2c8aaf434da63f301e9d8d25f2df09468))
+* **stories:** open New story as a pop-up ([c5bb87e](https://github.com/fr4d96/KakiNotes/commit/c5bb87eb1b34e56739ccbd0e444d68f2aec38762))
+* **stories:** search in a pop-up on phones; drop "Your trips" heading ([33213d3](https://github.com/fr4d96/KakiNotes/commit/33213d35d0761a62316fda35c51ea5ea83147aac))
+* **ui:** give each story status its own badge colour ([fb192d1](https://github.com/fr4d96/KakiNotes/commit/fb192d1e90b041d57c4d6d63b60f584dcc25ae27))
+
+
+### Bug Fixes
+
+* **my-stories:** drop the view-stats box at the top ([f9eb311](https://github.com/fr4d96/KakiNotes/commit/f9eb311e301ba9e661d21fa94bde924afb55ab7e))
+* **stories:** drop the intro line from New story ([6446f5b](https://github.com/fr4d96/KakiNotes/commit/6446f5bd2d2510296829ca5560f45da36dcee169))
+* **ui:** line up edge-to-edge chip rows with the page margin ([fe99e62](https://github.com/fr4d96/KakiNotes/commit/fe99e624c9f29d671b02bf7d8937f275e26ee6eb))
+
 ## [4.18.4](https://github.com/fr4d96/KakiNotes/compare/v4.18.3...v4.18.4) (2026-12-14)
 
 
