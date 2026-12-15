@@ -263,6 +263,8 @@
     "filters": {
       "search": "搜索",
       "searchPlaceholder": "找一篇和你相似的故事",
+      "searchActive": "搜索：{query}",
+      "searchDone": "完成",
       "showFilters": "筛选",
       "apply": "应用筛选",
       "clear": "清除",

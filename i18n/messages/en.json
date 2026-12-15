@@ -263,6 +263,8 @@
     "filters": {
       "search": "Search",
       "searchPlaceholder": "Find a story like yours",
+      "searchActive": "Search: {query}",
+      "searchDone": "Done",
       "showFilters": "Filters",
       "apply": "Apply filters",
       "clear": "Clear",
