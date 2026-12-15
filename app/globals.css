@@ -92,6 +92,17 @@
   --secondary-foreground: var(--foreground);
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
+  /* Story status badges (My Stories, My Photos, editorial): semantic, not
+     brand, so they stay fixed whatever accent a user picks. Each text colour
+     clears 4.5:1 on its own tint over --surface. */
+  --status-draft: #8a4b00;
+  --status-draft-bg: rgba(217, 138, 0, 0.16);
+  --status-review: #5532b0;
+  --status-review-bg: rgba(123, 92, 224, 0.14);
+  --status-published: #1b6a36;
+  --status-published-bg: rgba(47, 154, 85, 0.15);
+  --status-private: #86305f;
+  --status-private-bg: rgba(184, 71, 138, 0.13);
   --brand: var(--accent);
   /* Chart ramp -- staff analytics only (/moderation, /readiness). One
      sequential teal ramp stepped per rendition so "more severe" always
@@ -178,6 +189,14 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-status-draft: var(--status-draft);
+  --color-status-draft-bg: var(--status-draft-bg);
+  --color-status-review: var(--status-review);
+  --color-status-review-bg: var(--status-review-bg);
+  --color-status-published: var(--status-published);
+  --color-status-published-bg: var(--status-published-bg);
+  --color-status-private: var(--status-private);
+  --color-status-private-bg: var(--status-private-bg);
   --color-brand: var(--brand);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -276,6 +295,14 @@
     --secondary-foreground: var(--foreground);
     --destructive: #ff7d6e;
     --destructive-foreground: #1c1a18;
+    --status-draft: #f4c66a;
+    --status-draft-bg: rgba(244, 198, 106, 0.16);
+    --status-review: #c8b8ff;
+    --status-review-bg: rgba(169, 144, 255, 0.18);
+    --status-published: #86dca0;
+    --status-published-bg: rgba(111, 208, 144, 0.16);
+    --status-private: #f2a8d4;
+    --status-private-bg: rgba(228, 140, 192, 0.16);
     --brand: var(--accent);
     --chart-1: #24685f;
     --chart-2: #2f9086;
@@ -345,6 +372,17 @@
   --secondary-foreground: var(--foreground);
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
+  /* Story status badges (My Stories, My Photos, editorial): semantic, not
+     brand, so they stay fixed whatever accent a user picks. Each text colour
+     clears 4.5:1 on its own tint over --surface. */
+  --status-draft: #8a4b00;
+  --status-draft-bg: rgba(217, 138, 0, 0.16);
+  --status-review: #5532b0;
+  --status-review-bg: rgba(123, 92, 224, 0.14);
+  --status-published: #1b6a36;
+  --status-published-bg: rgba(47, 154, 85, 0.15);
+  --status-private: #86305f;
+  --status-private-bg: rgba(184, 71, 138, 0.13);
   --brand: var(--accent);
   --chart-1: #63bcb2;
   --chart-2: #17968b;
@@ -424,6 +462,14 @@
   --secondary-foreground: var(--foreground);
   --destructive: #ff7d6e;
   --destructive-foreground: #1c1a18;
+  --status-draft: #f4c66a;
+  --status-draft-bg: rgba(244, 198, 106, 0.16);
+  --status-review: #c8b8ff;
+  --status-review-bg: rgba(169, 144, 255, 0.18);
+  --status-published: #86dca0;
+  --status-published-bg: rgba(111, 208, 144, 0.16);
+  --status-private: #f2a8d4;
+  --status-private-bg: rgba(228, 140, 192, 0.16);
   --brand: var(--accent);
   --chart-1: #24685f;
   --chart-2: #2f9086;

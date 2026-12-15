@@ -35,7 +35,6 @@ vi.mock("@/lib/plans/get-my-plan", () => ({
   })),
 }));
 vi.mock("@/lib/plans/stats", () => ({
-  getMyStoryViewTotal: vi.fn(async () => 7),
   getMyStoryStats: vi.fn(async () => new Map()),
 }));
 vi.mock("./my-stories-view", () => ({ MyStoriesView: () => null }));

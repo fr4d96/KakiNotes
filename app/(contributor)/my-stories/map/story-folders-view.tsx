@@ -344,13 +344,11 @@ export function StoryFoldersView({
         </div>
       ) : null}
 
-      <section className="mt-6" aria-labelledby="your-trips-heading">
-        <h2 id="your-trips-heading" className="text-xl font-bold">
-          {t("yourTrips")}
-        </h2>
-
+      {/* No visible heading (owner, 2026-12-15): the tab is already called
+          Trips. Screen readers still hear the section's name. */}
+      <section className="mt-4" aria-label={t("yourTrips")}>
         {trips.length > TRIP_SEARCH_THRESHOLD ? (
-          <label className="relative mt-3 block">
+          <label className="relative block">
             <span className="sr-only">{t("search.label")}</span>
             <StorySearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-foreground/50" />
             <input

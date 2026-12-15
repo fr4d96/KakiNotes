@@ -9,6 +9,11 @@ vi.mock("next/navigation", () => ({
 
 import { FilterBar, SEARCH_DEBOUNCE_MS } from "./filter-bar";
 
+/** The one `q` field: inline from md up, in the closed pop-up on a phone. */
+function searchBox() {
+  return screen.getByRole("searchbox", { hidden: true });
+}
+
 const regions = [{ id: "r1", name: "Hawke's Bay" }];
 const destinations = [{ id: "d1", name: "Hastings", regionId: "r1" }];
 const tags = [
@@ -58,7 +63,7 @@ describe("FilterBar", () => {
       />,
     );
 
-    expect(screen.getByLabelText(/search/i)).toBeInTheDocument();
+    expect(searchBox()).toBeInTheDocument();
     expect(screen.getByLabelText(/region/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/destination/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^tag$/i)).toBeInTheDocument();
@@ -141,9 +146,10 @@ describe("FilterBar", () => {
       renderBar();
       const trigger = screen.getByRole("button", { name: "Filters" });
       expect(trigger).toHaveAttribute("aria-expanded", "false");
-      expect(screen.getByRole("dialog", { hidden: true })).not.toHaveAttribute(
-        "open",
-      );
+      // Nothing is open yet: neither the filters sheet nor the search pop-up.
+      for (const dialog of document.querySelectorAll("dialog")) {
+        expect(dialog).not.toHaveAttribute("open");
+      }
 
       fireEvent.click(trigger);
 
@@ -167,7 +173,7 @@ describe("FilterBar", () => {
       const form = apply.closest("form");
       expect(form).toHaveAttribute("method", "get");
       expect(form).toHaveAttribute("action", "/stories");
-      expect(form).toContainElement(screen.getByLabelText(/search/i));
+      expect(form).toContainElement(searchBox());
       expect(form).toContainElement(screen.getByLabelText(/region/i));
       // One copy of each field, never a sheet AND an inline duplicate.
       expect(screen.getAllByLabelText(/region/i)).toHaveLength(1);
@@ -177,7 +183,7 @@ describe("FilterBar", () => {
     it("still submits the filters when the sheet has never been opened", () => {
       pretendPhone();
       renderBar();
-      const form = screen.getByLabelText(/search/i).closest("form")!;
+      const form = searchBox().closest("form")!;
       const data = new FormData(form);
       expect(data.get("q")).toBe("apples");
       expect(data.get("region")).toBe("r1");
@@ -189,6 +195,57 @@ describe("FilterBar", () => {
       const trigger = screen.getByRole("button", { name: "Filters" });
       fireEvent.click(trigger);
       fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      expect(trigger).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("puts the search box in a pop-up behind a search button, not on the page", () => {
+      pretendPhone();
+      renderBar();
+      const popup = document.querySelector('dialog[aria-label="Search"]')!;
+      // The only search box is the pop-up's, still in the same form.
+      expect(screen.getAllByRole("searchbox", { hidden: true })).toHaveLength(
+        1,
+      );
+      expect(popup).toContainElement(searchBox());
+      expect(popup).not.toHaveAttribute("open");
+      expect(searchBox().closest("form")).toHaveAttribute("action", "/stories");
+
+      const trigger = screen.getByRole("button", { name: "Search: apples" });
+      fireEvent.click(trigger);
+      expect(trigger).toHaveAttribute("aria-expanded", "true");
+      expect(searchBox()).toHaveFocus();
+
+      fireEvent.click(screen.getByRole("button", { name: "Done" }));
+      expect(trigger).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("shows the active search's words on the button, and an icon alone without one", () => {
+      pretendPhone();
+      const { unmount } = renderBar();
+      expect(
+        screen.getByRole("button", { name: "Search: apples" }),
+      ).toHaveTextContent("apples");
+      unmount();
+
+      render(
+        <FilterBar
+          regions={regions}
+          destinations={destinations}
+          tags={tags}
+          current={{}}
+        />,
+      );
+      expect(screen.getByRole("button", { name: "Search" })).toHaveTextContent(
+        "",
+      );
+    });
+
+    it("closes the pop-up when the search is submitted with Enter", () => {
+      pretendPhone();
+      renderBar();
+      const trigger = screen.getByRole("button", { name: "Search: apples" });
+      fireEvent.click(trigger);
+      fireEvent.submit(searchBox().closest("form")!);
       expect(trigger).toHaveAttribute("aria-expanded", "false");
     });
   });
@@ -212,7 +269,7 @@ describe("FilterBar", () => {
     it("searches after a short pause, from the first letter", () => {
       vi.useFakeTimers();
       renderBar();
-      fireEvent.change(screen.getByLabelText(/search/i), {
+      fireEvent.change(searchBox(), {
         target: { value: "k" },
       });
       expect(replace).not.toHaveBeenCalled();
@@ -223,7 +280,7 @@ describe("FilterBar", () => {
     it("waits for typing to pause instead of searching every letter", () => {
       vi.useFakeTimers();
       renderBar();
-      const box = screen.getByLabelText(/search/i);
+      const box = searchBox();
       for (const value of ["k", "ki", "kiw", "kiwi"]) {
         fireEvent.change(box, { target: { value } });
         act(() => vi.advanceTimersByTime(100));
@@ -238,7 +295,7 @@ describe("FilterBar", () => {
     it("keeps the other active filters", () => {
       vi.useFakeTimers();
       renderBar({ region: "r1", tag: "t2" });
-      fireEvent.change(screen.getByLabelText(/search/i), {
+      fireEvent.change(searchBox(), {
         target: { value: "farm" },
       });
       act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
@@ -252,7 +309,7 @@ describe("FilterBar", () => {
     it("clearing the box shows every story again", () => {
       vi.useFakeTimers();
       renderBar({ q: "farm" });
-      fireEvent.change(screen.getByLabelText(/search/i), {
+      fireEvent.change(searchBox(), {
         target: { value: "" },
       });
       act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));

@@ -51,40 +51,20 @@ export function StoryViews({ storyId }: { storyId: string }) {
 }
 
 /**
- * The strip under the page title: the story-limit counter (free, near the
- * limit), everyone's all-time total views, and a one-line note that
- * per-story stats are a Pro feature (free only).
+ * The story-limit counter under the page title: only for a free user near or
+ * at the limit, and nothing otherwise. View numbers are not shown here; Pro
+ * viewers see them on each story card (StoryViews).
  */
 export function MyStoriesPlanSummary({
   limitState,
-  viewTotal,
-  isPro,
 }: {
   limitState: StoryLimitState;
-  viewTotal: number | null;
-  isPro: boolean;
 }) {
-  const t = useTranslations("plans.stats");
-  const showLimit = limitState.kind === "near" || limitState.kind === "reached";
-  if (!showLimit && viewTotal === null) return null;
+  if (limitState.kind !== "near" && limitState.kind !== "reached") return null;
 
   return (
-    <section
-      aria-label={t("totalViews")}
-      className="mt-3 space-y-2 rounded-md border border-border-subtle px-4 py-3 text-sm"
-    >
-      {viewTotal !== null && (
-        <p>
-          <span className="text-muted-foreground">{t("totalViews")}: </span>
-          <span className="font-semibold tabular-nums">
-            {t("totalViewsValue", { count: viewTotal })}
-          </span>
-        </p>
-      )}
-      {viewTotal !== null && !isPro && (
-        <p className="text-xs text-muted-foreground">{t("proNote")}</p>
-      )}
-      {showLimit && <StoryLimitNotice state={limitState} />}
-    </section>
+    <div className="mt-3">
+      <StoryLimitNotice state={limitState} />
+    </div>
   );
 }

@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ToastProvider } from "@/components/ui/toast";
 import { PhotoLightboxProvider } from "@/components/ui/photo-lightbox";
 import { BottomTabBar } from "@/components/bottom-tab-bar";
+import { NewStoryPopup } from "@/app/(contributor)/stories/new/new-story-popup";
 import { SiteHeader } from "@/components/site-header";
 import { TouchActive } from "@/components/touch-active";
 import { AppSplash } from "@/components/app-splash";
@@ -187,6 +188,9 @@ export default async function RootLayout({
               the group's layout and app/loading.tsx stands in for it. It
               decides from the path where it shows (bottom-tab-bar.tsx). */}
           <BottomTabBar />
+          {/* "New story" opens this pop-up from any screen, so it lives
+              in the one layout every route shares (new-story-popup.tsx). */}
+          <NewStoryPopup />
         </NextIntlClientProvider>
       </body>
     </html>

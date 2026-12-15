@@ -57,7 +57,6 @@ import { isPrivateStory } from "@/lib/story/story-visibility";
 import { formatDate } from "@/lib/i18n/format";
 import { isLocale, type Locale } from "@/i18n/locales";
 import {
-  ChevronIcon,
   CloseIcon,
   EditorialPencilIcon,
   EyeIcon,
@@ -189,7 +188,10 @@ function formatUpdatedAt(value: string | null, locale: Locale): string | null {
 }
 
 /**
- * Which collapsible section a story belongs to on My Stories.
+ * Which status a story is filed under on My Stories: the status chips
+ * (All · Drafts · In review · Published · Private · Not published) filter
+ * the one list by it. (These were collapsible sections until 2026-12-15;
+ * the owner found the chips made them redundant.)
  *
  * Exhaustive over story_lifecycle_status' eight values, and deliberately
  * checked in this order:
@@ -238,10 +240,9 @@ export function storySection(story: MyStoryWithCover): StorySection {
 }
 
 /**
- * Section order is the contributor's own workflow, not the enum's: what you
+ * Chip order is the contributor's own workflow, not the enum's: what you
  * are still writing, then what someone else is holding, then what is live,
- * then what is over. Each carries a plain-language hint because "In review"
- * alone does not say who is waiting on whom.
+ * then what is over.
  */
 const SECTIONS: { key: StorySection }[] = [
   { key: "drafts" },
@@ -957,9 +958,7 @@ function buildFilterAxes(
 }
 
 /**
- * The square-cover grid, for one section's stories. Extracted from the page
- * body when My Stories gained collapsible status sections -- both views now
- * render once per section instead of once for the whole list.
+ * The square-cover grid of the stories on screen.
  */
 function StoryGrid({
   stories,
@@ -1056,16 +1055,12 @@ function StoryGrid({
 }
 
 /**
- * The ruled-row list, for one section's stories. Styled after the landing
+ * The ruled-row list of the stories on screen. Styled after the landing
  * page's former catalogue index: hairline-ruled
  * rows (.nf-entry), a mono tabular numeral, and a cover thumbnail beside the
  * title. Unlike that index, a row here can't be one big <Link> -- each story
  * carries its own Edit/Preview actions -- so the thumbnail and title are the
  * linked targets and the actions sit alongside.
- *
- * The numeral counts within the section, not across the page: sections
- * collapse independently, so a continuous run would renumber every row below
- * whenever one folded.
  */
 function StoryList({
   stories,
@@ -1211,8 +1206,6 @@ export function MyStoriesView({
   country = DEFAULT_COUNTRY_SLUG,
   hasStoriesElsewhere = false,
   limitState = { kind: "unlimited" },
-  viewTotal = null,
-  isPro = false,
   storyStats = {},
 }: {
   stories: MyStoryWithCover[];
@@ -1223,9 +1216,6 @@ export function MyStoriesView({
   hasStoriesElsewhere?: boolean;
   /** The free story limit as the viewer stands against it (messaging only). */
   limitState?: StoryLimitState;
-  /** All-time views across the viewer's stories; null when unreadable. */
-  viewTotal?: number | null;
-  isPro?: boolean;
   /** Per-story views by story id; Pro viewers only. */
   storyStats?: Record<string, StoryViewStats>;
 }) {
@@ -1325,12 +1315,13 @@ export function MyStoriesView({
     (axis) => activeFilters[axis.key] && activeFilters[axis.key] !== ALL,
   );
 
-  // Grouped from the FILTERED set, so a section's count always matches what
-  // its rows would show. Sections replaced the twelve-per-page pager that
-  // used to live here: paging across groups is incoherent (a section can be
-  // empty on page 2 and full on page 1), and collapsing a group you are not
-  // working on controls length better than paging ever did at this
-  // product's scale.
+  // Sorted once, after filtering. One list, in the chosen sort order; the
+  // status chips narrow it. The per-status buckets only feed the chips'
+  // counts and a chip's own list, so each count matches what it shows.
+  const sorted = useMemo(
+    () => sortMyStories(filtered, sort, locale),
+    [filtered, sort, locale],
+  );
   const grouped = useMemo(() => {
     const buckets: Record<StorySection, MyStoryWithCover[]> = {
       drafts: [],
@@ -1339,72 +1330,30 @@ export function MyStoriesView({
       private: [],
       closed: [],
     };
-    // Sorted once, after filtering and before bucketing: each bucket keeps
-    // that order, so every section (and the single-section view) is sorted
-    // before the PAGE_SIZE reveal slices it.
-    for (const story of sortMyStories(filtered, sort, locale)) {
-      buckets[storySection(story)].push(story);
-    }
+    for (const story of sorted) buckets[storySection(story)].push(story);
     return buckets;
-  }, [filtered, sort, locale]);
+  }, [sorted]);
 
-  // Tracks what is CLOSED rather than what is open, so a section added later
-  // is never accidentally hidden by a stale key.
-  //
-  // Drafts starts collapsed on purpose: it is the pile that grows without
-  // bound -- every abandoned start stays there forever -- so leaving it open
-  // pushes Published, the section a contributor actually wants to see, below
-  // the fold. The count in its header still says how many are inside, so
-  // nothing is hidden, only folded.
-  //
-  // Component state, like the filters above it, and deliberately not
-  // persisted: a reload returns to this same known layout instead of
-  // whatever someone left open three visits ago. (The grid/list toggle IS
-  // persisted; that is a preference, this is a starting position.)
-  const [closedSections, setClosedSections] = useState<
-    Partial<Record<StorySection, boolean>>
-  >({ drafts: true });
-  // The status chips narrow the list to one section (or "all" for grouped).
+  // The status chips narrow the list to one status, or "all".
   const [activeSection, setActiveSection] = useState<StorySection | "all">(
     "all",
   );
-  // How many rows of OPEN sections are on screen; grows by PAGE_SIZE.
+  // How many rows are on screen; grows by PAGE_SIZE.
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const nonEmptySections = SECTIONS.filter(
     ({ key }) => grouped[key].length > 0,
   );
-  // A chip whose section has since emptied (a delete, a filter) falls back to
+  // A chip whose status has since emptied (a delete, a filter) falls back to
   // "all" rather than showing an empty page.
   const selectedSection =
     activeSection !== "all" && grouped[activeSection].length > 0
       ? activeSection
       : "all";
 
-  const { shownBySection, hiddenCount } = useMemo(() => {
-    let budget = visibleCount;
-    let hidden = 0;
-    const shown = {} as Record<StorySection, MyStoryWithCover[]>;
-    for (const { key } of SECTIONS) {
-      const rows = grouped[key];
-      const open =
-        selectedSection === key ||
-        (selectedSection === "all" && !closedSections[key]);
-      if (selectedSection !== "all" && selectedSection !== key) {
-        shown[key] = [];
-      } else if (open) {
-        const take = Math.min(rows.length, budget);
-        budget -= take;
-        hidden += rows.length - take;
-        shown[key] = rows.slice(0, take);
-      } else {
-        // Folded away: rows stay in the DOM (a <details> keeps its content)
-        // but are capped, don't spend the budget, and their covers never
-        // mount while the box has no layout (LazyMount).
-        shown[key] = rows.slice(0, PAGE_SIZE);
-      }
-    }
-    return { shownBySection: shown, hiddenCount: hidden };
-  }, [grouped, visibleCount, selectedSection, closedSections]);
+  const listRows =
+    selectedSection === "all" ? sorted : grouped[selectedSection];
+  const shownRows = listRows.slice(0, visibleCount);
+  const hiddenCount = listRows.length - shownRows.length;
 
   const sentinelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -1432,10 +1381,6 @@ export function MyStoriesView({
   function selectSection(next: StorySection | "all") {
     setActiveSection(next);
     setVisibleCount(PAGE_SIZE);
-  }
-
-  function toggleSection(key: StorySection, open: boolean) {
-    setClosedSections((current) => ({ ...current, [key]: !open }));
   }
 
   // Any change to what is being filtered starts again from page 1 -- page 3
@@ -1541,11 +1486,7 @@ export function MyStoriesView({
             </Link>
           </div>
 
-          <MyStoriesPlanSummary
-            limitState={limitState}
-            viewTotal={viewTotal}
-            isPro={isPro}
-          />
+          <MyStoriesPlanSummary limitState={limitState} />
 
           {/* Toolbar: one row, never scrolls. Places and tools on the left, how
           the list is shown (filters, grid/list) on the right. */}
@@ -1897,7 +1838,7 @@ export function MyStoriesView({
                 <div
                   role="group"
                   aria-label={t("statusTabsLabel")}
-                  className="nf-scroll-x -mx-4 mt-5 flex snap-x gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+                  className="nf-scroll-x -mx-4 mt-5 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
                 >
                   {(
                     [
@@ -1986,80 +1927,17 @@ export function MyStoriesView({
                 <div
                   className={axes.length > 0 || isSearching ? "mt-4" : "mt-8"}
                 >
-                  {SECTIONS.map(({ key }) => {
-                    const label = t(`sections.${key}`);
-                    const hint = t(`sections.${key}Hint`);
-                    const rows = shownBySection[key];
-                    const total = grouped[key].length;
-                    // An empty section is not drawn at all. A contributor who has
-                    // never had anything rejected should not be told so.
-                    if (total === 0) return null;
-                    if (selectedSection !== "all" && selectedSection !== key)
-                      return null;
-                    const open =
-                      selectedSection !== "all" || !closedSections[key];
-                    return (
-                      <details
-                        key={key}
-                        open={open}
-                        onToggle={(event) =>
-                          toggleSection(key, event.currentTarget.open)
-                        }
-                        className="border-b border-border-subtle last:border-b-0"
-                        // <details> exposes role="group", whose accessible name
-                        // comes from aria-label -- NOT from <summary>, which is
-                        // the disclosure control and names itself. Without this
-                        // a screen reader announces four unnamed groups.
-                        aria-label={label}
-                      >
-                        {/* Native <details>/<summary>: the disclosure keyboard
-                        behaviour, the expanded/collapsed state and the
-                        screen-reader announcement all come free and correct,
-                        which a hand-rolled button + aria-expanded would have
-                        to reproduce (Engineering Rule 19). The default
-                        triangle is hidden two ways because one is not enough:
-                        `list-none` covers Firefox and Chrome, the
-                        ::-webkit-details-marker variant covers Safari. */}
-                        <summary className="flex cursor-pointer list-none items-center gap-3 py-3 outline-offset-4 sm:py-4 [&::-webkit-details-marker]:hidden">
-                          <ChevronIcon
-                            className={`h-4 w-4 shrink-0 text-foreground/40 transition-transform ${
-                              open ? "rotate-90" : ""
-                            }`}
-                          />
-                          {/* Plain sans, the app's own sub-heading step
-                          (text-lg font-semibold tracking-tight, as used
-                          throughout /moderation). This deliberately does NOT
-                          set Georgia: app/globals.css records that serif as
-                          belonging to the retired Field Journal palette, and
-                          .journiq-heading -- the "My Stories" title right
-                          above these -- is heavy sans. A serif here was the
-                          only serif on the page. */}
-                          <span className="text-lg font-semibold tracking-tight">
-                            {label}
-                          </span>
-                          <span className="font-mono text-xs text-foreground/45 tabular-nums">
-                            {total}
-                          </span>
-                          <span className="ml-auto hidden text-sm text-foreground/45 sm:block">
-                            {hint}
-                          </span>
-                        </summary>
-                        <div className="pb-6">
-                          {view === "grid" ? (
-                            <StoryGrid
-                              stories={rows}
-                              takedownByStory={takedownByStory}
-                            />
-                          ) : (
-                            <StoryList
-                              stories={rows}
-                              takedownByStory={takedownByStory}
-                            />
-                          )}
-                        </div>
-                      </details>
-                    );
-                  })}
+                  {view === "grid" ? (
+                    <StoryGrid
+                      stories={shownRows}
+                      takedownByStory={takedownByStory}
+                    />
+                  ) : (
+                    <StoryList
+                      stories={shownRows}
+                      takedownByStory={takedownByStory}
+                    />
+                  )}
                   {hiddenCount > 0 && (
                     <div
                       ref={sentinelRef}

@@ -1232,9 +1232,8 @@ describe("MyStoriesView", () => {
     );
   });
 
-  // Stories are grouped into collapsible sections by status. The pager that
-  // used to live here went with the change: paging across groups is
-  // incoherent, and collapsing a group is the better length control.
+  // One list in the chosen sort order; the status chips filter it. (These
+  // were collapsible status sections until 2026-12-15.)
   function sectioned() {
     return [
       makeStory({
@@ -1263,44 +1262,53 @@ describe("MyStoriesView", () => {
     ] as MyStoryWithCover[];
   }
 
-  function section(name: string) {
-    return screen.getByRole("group", { name: new RegExp(name) });
+  function statusChip(name: RegExp) {
+    return within(
+      screen.getByRole("group", { name: "Story status" }),
+    ).getByRole("button", { name });
   }
 
-  it("groups stories into Drafts, In review and Published, each with a count", async () => {
+  it("shows every story in one list, with no status sections", async () => {
     render(<MyStoriesView stories={sectioned()} />);
 
-    expect(within(section("Drafts")).getByText("A draft")).toBeInTheDocument();
+    for (const title of [
+      "A draft",
+      "Sent back",
+      "With a moderator",
+      "Live one",
+    ]) {
+      expect(screen.getByText(title)).toBeVisible();
+    }
     expect(
-      within(section("Drafts")).getByText("Sent back"),
-    ).toBeInTheDocument();
-    expect(
-      within(section("In review")).getByText("With a moderator"),
-    ).toBeInTheDocument();
-    // A first submission sitting with a moderator is not a dead end either:
-    // the reopen-for-editing icon button is offered right there in the
-    // section, same as it is for a published story's in-flight update.
+      screen.queryByRole("group", { name: /^(Drafts|In review|Published)$/ }),
+    ).not.toBeInTheDocument();
+    // A first submission sitting with a moderator is not a dead end: the
+    // reopen-for-editing item is offered right there.
     const menu = await openMenu(userEvent.setup(), "With a moderator");
     expect(
       within(menu).getByRole("menuitem", { name: "Edit anyway" }),
     ).toBeInTheDocument();
-    await userEvent.keyboard("{Escape}");
-    expect(
-      within(section("Published")).getByText("Live one"),
-    ).toBeInTheDocument();
-
-    // The count beside each label, so a collapsed section still says how much
-    // is inside it.
-    expect(within(section("Drafts")).getByText("2")).toBeInTheDocument();
-    expect(within(section("Published")).getByText("1")).toBeInTheDocument();
   });
 
-  it("gives a private story its own section, not the Not published one", () => {
+  it("counts each status on its chip and narrows the list to it", async () => {
+    const user = userEvent.setup();
+    render(<MyStoriesView stories={sectioned()} />);
+
+    expect(statusChip(/^All ?4$/)).toHaveAttribute("aria-pressed", "true");
+    await user.click(statusChip(/^Drafts ?2$/));
+    expect(screen.getByText("A draft")).toBeInTheDocument();
+    expect(screen.getByText("Sent back")).toBeInTheDocument();
+    expect(screen.queryByText("Live one")).not.toBeInTheDocument();
+
+    await user.click(statusChip(/^All ?4$/));
+    expect(screen.getByText("Live one")).toBeInTheDocument();
+  });
+
+  it("files a private story under Private, not Not published", () => {
     // A private story's lifecycle_status is neither published, nor a review
-    // state, nor draft/changes_requested, so before it was handled
-    // explicitly it fell through to `closed` and appeared under
-    // "Not published — archived or not approved". That reads as something
-    // having gone wrong, when it is exactly what the contributor asked for.
+    // state, nor draft/changes_requested; before it was handled explicitly
+    // it fell through to `closed`, which reads as something having gone
+    // wrong, when it is exactly what the contributor asked for.
     render(
       <MyStoriesView
         stories={
@@ -1317,64 +1325,26 @@ describe("MyStoriesView", () => {
       />,
     );
 
+    expect(statusChip(/^Private ?1$/)).toBeInTheDocument();
     expect(
-      within(section("Private")).getByText("Just for me"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("group", { name: /Not published/ }),
+      screen.queryByRole("button", { name: /^Not published/ }),
     ).not.toBeInTheDocument();
-  });
-
-  it("does not render a section with nothing in it", () => {
-    render(<MyStoriesView stories={sectioned()} />);
-    // Nothing here is rejected or archived, so the contributor is never told
-    // about a "Not published" group they have never had.
-    expect(
-      screen.queryByRole("group", { name: /Not published/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("lands with Drafts collapsed and everything else open", () => {
-    render(<MyStoriesView stories={sectioned()} />);
-
-    // Drafts is the pile that only ever grows, so it starts folded to keep
-    // Published above the fold. Folded, not hidden: the count is still there.
-    expect(section("Drafts")).not.toHaveAttribute("open");
-    expect(within(section("Drafts")).getByText("2")).toBeInTheDocument();
-
-    expect(section("In review")).toHaveAttribute("open");
-    expect(section("Published")).toHaveAttribute("open");
-  });
-
-  it("opens Drafts when you click it, without touching the other sections", async () => {
-    const user = userEvent.setup();
-    render(<MyStoriesView stories={sectioned()} />);
-
-    await user.click(within(section("Drafts")).getByText("Drafts"));
-
-    // <details> keeps its content in the DOM; what changes is the open state,
-    // which is what a screen reader announces and what hides the rows.
-    expect(section("Drafts")).toHaveAttribute("open");
-    expect(section("Published")).toHaveAttribute("open");
-    expect(screen.getByText("Live one")).toBeVisible();
-
-    // And closing it again leaves its neighbours alone.
-    await user.click(within(section("Drafts")).getByText("Drafts"));
-    expect(section("Drafts")).not.toHaveAttribute("open");
-    expect(section("Published")).toHaveAttribute("open");
   });
 
   it("keeps a published story with an update in review under Published", () => {
     // Engineering Rule 11: the live version stays live for the whole review,
-    // so the story belongs where readers can still find it. The in-flight
-    // edit shows as a chip on the row instead.
+    // so the story counts as Published. The in-flight edit shows as a chip
+    // on the row instead.
     render(
       <MyStoriesView
         stories={
           [
+            ...sectioned(),
             makeStory({
+              id: "00000000-0000-4000-8000-000000000006",
+              title: "Live with an update",
               lifecycle_status: "published",
-              published_revision_id: "44444444-4444-4444-8444-444444444444",
+              published_revision_id: "44444444-4444-4444-8444-444444444445",
               current_draft_revision_id: "55555555-5555-4555-8555-555555555555",
               draftRevisionStatus: "submitted",
             }),
@@ -1383,20 +1353,15 @@ describe("MyStoriesView", () => {
       />,
     );
 
-    expect(
-      within(section("Published")).getByText("Picking apples in Hawke's Bay"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("group", { name: /In review/ }),
-    ).not.toBeInTheDocument();
+    expect(statusChip(/^Published ?2$/)).toBeInTheDocument();
+    expect(statusChip(/^In review ?1$/)).toBeInTheDocument();
     expect(screen.getByText("Update in review")).toBeInTheDocument();
   });
 
-  it("numbers rows within a section rather than across the whole list", () => {
+  it("numbers rows once across the whole list", () => {
     render(<MyStoriesView stories={sectioned()} />);
-    // Drafts holds two rows and Published one, so a per-section ordinal means
-    // "01" appears in more than one place -- a continuous run would not.
-    expect(screen.getAllByText("01").length).toBeGreaterThan(1);
+    expect(screen.getAllByText("01")).toHaveLength(1);
+    expect(screen.getByText("04")).toBeInTheDocument();
   });
 
   // My Stories shows one country at a time (the one chosen in the top bar);
@@ -1594,7 +1559,6 @@ describe("MyStoriesView", () => {
       await user.click(
         within(tabs).getByRole("button", { name: /^Drafts ?3$/ }),
       );
-      // Drafts is folded in the grouped view; its chip opens it and shows all.
       expect(screen.getByText("Draft 3")).toBeVisible();
       expect(screen.queryByText("Story 1")).not.toBeInTheDocument();
 

@@ -263,6 +263,8 @@
     "filters": {
       "search": "Search",
       "searchPlaceholder": "Find a story like yours",
+      "searchActive": "Search: {query}",
+      "searchDone": "Done",
       "showFilters": "Filters",
       "apply": "Apply filters",
       "clear": "Clear",
@@ -963,15 +965,10 @@
     },
     "sections": {
       "drafts": "Drafts",
-      "draftsHint": "Yours to finish",
       "review": "In review",
-      "reviewHint": "Waiting on a moderator",
       "published": "Published",
-      "publishedHint": "Readers can see these",
       "private": "Private",
-      "privateHint": "Only you can see these",
-      "closed": "Not published",
-      "closedHint": "Archived or taken down"
+      "closed": "Not published"
     },
     "updateInReview": "Update in review",
     "updateInProgress": "Update in progress",
@@ -1450,7 +1447,6 @@
   "newStory": {
     "metaTitle": "New Story",
     "title": "Name your story",
-    "intro": "Give it a working title to start. You can change it any time while you write.",
     "titleLabel": "Title",
     "starting": "Starting…",
     "startWriting": "Start writing",
@@ -2001,9 +1997,6 @@
     "storyLimitReachedBody": "Pro accounts can add more. Pro isn't available to buy yet.",
     "imageCount": "{count, plural, one {# image} other {# images}}",
     "stats": {
-      "totalViews": "Views across all your stories",
-      "totalViewsValue": "{count, plural, one {# view} other {# views}}",
-      "proNote": "Views for each story are a Pro feature. Pro isn't available to buy yet.",
       "storyViews": "{total, plural, one {# view} other {# views}} · {recent} in the last {days} days",
       "sparklineLabel": "Views per day over the last {days} days: {total} in total"
     },
@@ -2012,7 +2005,7 @@
       "freeLabel": "Free",
       "proLabel": "Pro",
       "proUntil": "Pro until {date}",
-      "freeLimits": "The free plan includes up to {stories} stories, up to {images} images per story, and the total number of views across your stories.",
+      "freeLimits": "The free plan includes up to {stories} stories and up to {images} images per story.",
       "proIncludes": "Pro includes unlimited stories and images, and views for each story.",
       "staff": "Your staff role has no story or image limits.",
       "usage": "You have {owned} of {limit} stories.",

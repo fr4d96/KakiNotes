@@ -263,6 +263,8 @@
     "filters": {
       "search": "搜索",
       "searchPlaceholder": "找一篇和你相似的故事",
+      "searchActive": "搜索：{query}",
+      "searchDone": "完成",
       "showFilters": "筛选",
       "apply": "应用筛选",
       "clear": "清除",
@@ -963,15 +965,10 @@
     },
     "sections": {
       "drafts": "草稿",
-      "draftsHint": "等你继续写",
       "review": "审核中",
-      "reviewHint": "等待审核人处理",
       "published": "已发布",
-      "publishedHint": "读者可以看到",
       "private": "私密",
-      "privateHint": "只有你能看到",
-      "closed": "未发布",
-      "closedHint": "已归档或已撤下"
+      "closed": "未发布"
     },
     "updateInReview": "修改审核中",
     "updateInProgress": "修改进行中",
@@ -1450,7 +1447,6 @@
   "newStory": {
     "metaTitle": "新故事",
     "title": "给你的故事起个名字",
-    "intro": "先起一个暂定的标题。写作过程中随时可以修改。",
     "titleLabel": "标题",
     "starting": "正在创建…",
     "startWriting": "开始写作",
@@ -2001,9 +1997,6 @@
     "storyLimitReachedBody": "Pro 账户可以添加更多故事。Pro 暂时还不能购买。",
     "imageCount": "{count, plural, other {# 张图片}}",
     "stats": {
-      "totalViews": "所有故事的总浏览量",
-      "totalViewsValue": "{count, plural, other {# 次浏览}}",
-      "proNote": "每个故事的浏览量是 Pro 功能。Pro 暂时还不能购买。",
       "storyViews": "{total, plural, other {# 次浏览}} · 最近 {days} 天 {recent} 次",
       "sparklineLabel": "最近 {days} 天每天的浏览量，共 {total} 次"
     },
@@ -2012,7 +2005,7 @@
       "freeLabel": "免费版",
       "proLabel": "Pro",
       "proUntil": "Pro 有效期至 {date}",
-      "freeLimits": "免费版最多可有 {stories} 个故事，每个故事最多 {images} 张图片，并显示所有故事的总浏览量。",
+      "freeLimits": "免费版最多可有 {stories} 个故事，每个故事最多 {images} 张图片。",
       "proIncludes": "Pro 包含不限数量的故事和图片，以及每个故事的浏览量。",
       "staff": "你的工作人员角色没有故事或图片数量限制。",
       "usage": "你已有 {owned} / {limit} 个故事。",

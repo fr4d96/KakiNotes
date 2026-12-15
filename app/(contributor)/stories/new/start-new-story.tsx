@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState, type Ref } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { BackLink } from "@/components/back-link";
@@ -58,6 +58,45 @@ export function StartNewStory({
   limitState?: StoryLimitState;
 }) {
   const t = useTranslations("newStory");
+
+  return (
+    <div className="mx-auto max-w-md px-4 pt-4 pb-12 sm:px-6 sm:py-16">
+      <div className="flex items-center gap-3">
+        <BackLink />
+        <h1 className="text-2xl font-semibold tracking-tight max-md:sr-only sm:text-3xl">
+          {t("title")}
+        </h1>
+      </div>
+      <NewStoryForm
+        defaultCountrySlug={defaultCountrySlug}
+        limitState={limitState}
+        autoFocus
+        className="mt-6"
+      />
+    </div>
+  );
+}
+
+/**
+ * The title form itself: the story-limit notice, Title, Start writing and the
+ * PDF import link. Shared by the /stories/new page and the New story pop-up
+ * (new-story-popup.tsx), so both create a draft exactly the same way.
+ */
+export function NewStoryForm({
+  defaultCountrySlug,
+  limitState = { kind: "ok" },
+  autoFocus = false,
+  titleRef,
+  className = "",
+}: {
+  defaultCountrySlug?: string;
+  limitState?: StoryLimitState;
+  /** Page only: the pop-up focuses the box itself, inside the tap. */
+  autoFocus?: boolean;
+  titleRef?: Ref<HTMLInputElement>;
+  className?: string;
+}) {
+  const t = useTranslations("newStory");
   const tCommon = useTranslations("common");
   const tCountry = useTranslations("countryContent");
   // The example title names a place in the country this story will be
@@ -73,36 +112,27 @@ export function StartNewStory({
     initialState,
   );
   const [title, setTitle] = useState("");
+  // The page and the (closed) pop-up can both be on screen: unique ids.
+  const titleId = useId();
 
   const trimmedLength = title.trim().length;
   const limitReached = limitState.kind === "reached";
   const canSubmit = trimmedLength > 0 && !pending && !limitReached;
 
   return (
-    <div className="mx-auto max-w-md px-4 pt-4 pb-12 sm:px-6 sm:py-16">
-      <div className="flex items-center gap-3">
-        <BackLink />
-        <h1 className="text-2xl font-semibold tracking-tight max-md:sr-only sm:text-3xl">
-          {t("title")}
-        </h1>
-      </div>
-      <p className="mt-2 text-sm text-muted-foreground">{t("intro")}</p>
-
+    <div className={className}>
       {limitState.kind !== "ok" && limitState.kind !== "unlimited" && (
-        <div className="mt-4">
+        <div className="mb-5">
           <StoryLimitNotice state={limitState} />
         </div>
       )}
 
-      <form action={formAction} className="mt-8 space-y-5" noValidate>
+      <form action={formAction} className="space-y-5" noValidate>
         {defaultCountrySlug && (
           <input type="hidden" name="country" value={defaultCountrySlug} />
         )}
         <div>
-          <label
-            htmlFor="new-story-title"
-            className="block text-sm font-medium"
-          >
+          <label htmlFor={titleId} className="block text-sm font-medium">
             {t("titleLabel")}
             <span className="text-destructive">
               <span aria-hidden="true"> *</span>
@@ -110,11 +140,12 @@ export function StartNewStory({
             </span>
           </label>
           <input
-            id="new-story-title"
+            id={titleId}
             name="title"
             type="text"
             required
-            autoFocus={!limitReached}
+            ref={titleRef}
+            autoFocus={autoFocus && !limitReached}
             disabled={limitReached}
             maxLength={MAX_TITLE_LENGTH}
             value={title}

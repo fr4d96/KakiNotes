@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-current-user";
 import { createDraftSchema, countrySlugSchema } from "@/lib/validation/story";
@@ -8,6 +9,9 @@ import { firstIssueMessage } from "@/lib/validation/issue-messages";
 import { createSelfServiceDraftShell } from "@/lib/story/mutations";
 import { getErrorMessage } from "@/lib/errors";
 import { planErrorMessage } from "@/lib/plans/errors";
+import { getMyPlan } from "@/lib/plans/get-my-plan";
+import { storyLimitState, type StoryLimitState } from "@/lib/plans/limits";
+import { COUNTRY_COOKIE, newStoryCountry } from "@/lib/story/countries";
 
 export type NewStoryFormState = {
   error?: string;
@@ -43,7 +47,17 @@ export async function createDraftAction(
   // 2: never trust client-supplied data unchecked) -- an invalid value just
   // falls back to create_self_service_draft()'s own default rather than
   // failing the whole submission over a cosmetic default.
-  const countryParsed = countrySlugSchema.safeParse(formData.get("country"));
+  //
+  // Without that field (the New story pop-up, opened from a plain
+  // "/stories/new" link), the header's remembered country is used, exactly
+  // as the /stories/new page itself would have filled the field in.
+  const formCountry = formData.get("country");
+  const countryParsed = countrySlugSchema.safeParse(
+    newStoryCountry(
+      typeof formCountry === "string" ? formCountry : undefined,
+      (await cookies()).get(COUNTRY_COOKIE)?.value,
+    ),
+  );
 
   let result: { story_id: string; revision_id: string } | null;
   try {
@@ -78,4 +92,16 @@ export async function createDraftAction(
   }
 
   redirect(`/stories/${result.story_id}/edit`);
+}
+
+/**
+ * Where the caller stands against the free story limit, for the New story
+ * pop-up's messaging (the /stories/new page reads the same thing on the
+ * server). Messaging only: create_self_service_draft() refuses a 21st story
+ * (WHV20) whatever this says. A signed-out caller gets "ok"; the draft
+ * action itself refuses them.
+ */
+export async function newStoryLimitAction(): Promise<StoryLimitState> {
+  if (!(await getCurrentUser())) return { kind: "ok" };
+  return storyLimitState(await getMyPlan());
 }

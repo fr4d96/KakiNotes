@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -9,6 +10,7 @@ import { costBands } from "@/lib/validation/discovery";
 import { FilterIcon, StorySearchIcon } from "@/components/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { useIsPhone } from "@/components/ui/use-is-phone";
+import { POP_MOTION, useDialogMotion } from "@/components/ui/dialog-motion";
 
 // `name` is already localized by the page (lib/i18n/vocab.ts): these
 // lookup rows carry a slug, so the closed regions/destinations vocabulary
@@ -58,6 +60,15 @@ function formParams(form: HTMLFormElement): URLSearchParams {
  * results while the box keeps focus. The search icon becomes a spinner
  * while results load. It waits out IME composition, so Chinese input isn't
  * searched mid-word. Enter and Apply still submit the form as before.
+ *
+ * On phones (2026-12-15, owner: the search box took up too much of the
+ * screen) the box is not on the page: a round search button beside Filters
+ * opens it in a pop-up pinned to the top of the screen, where the keyboard
+ * can't cover it. The pop-up is a native <dialog> inside the same <form>,
+ * kept mounted while closed, so its input is still THE `q` field: live
+ * search, Enter and Apply all behave exactly as above. While a search is
+ * active the button shows its words, so it never hides that results are
+ * filtered. From md up the inline box is unchanged.
  */
 export function FilterBar({
   regions,
@@ -96,7 +107,23 @@ export function FilterBar({
   const t = useTranslations("stories.filters");
   const [selectedRegion, setSelectedRegion] = useState(current.region ?? "");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const isPhone = useIsPhone();
+  const searchDialogRef = useRef<HTMLDialogElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const { onCancel: onSearchCancel } = useDialogMotion(
+    searchDialogRef,
+    searchOpen,
+    () => POP_MOTION,
+    () => setSearchOpen(false),
+  );
+
+  function openSearch() {
+    // Open synchronously and focus inside the tap itself: iOS only raises
+    // the keyboard for a focus() made during a user gesture.
+    flushSync(() => setSearchOpen(true));
+    searchInputRef.current?.focus();
+  }
   const router = useRouter();
   const pathname = usePathname();
   const [searching, startSearch] = useTransition();
@@ -222,6 +249,43 @@ export function FilterBar({
     </div>
   );
 
+  const searchBox = (
+    <span className="relative block">
+      {searching ? (
+        <span
+          aria-hidden="true"
+          data-testid="search-spinner"
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-foreground/20 border-t-accent"
+        />
+      ) : (
+        <StorySearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/50" />
+      )}
+      <input
+        ref={searchInputRef}
+        type="search"
+        name="q"
+        enterKeyHint="search"
+        aria-label={isPhone ? t("search") : undefined}
+        defaultValue={current.q ?? ""}
+        placeholder={t("searchPlaceholder")}
+        // Live search; IME composition (e.g. Chinese) waits for the
+        // finished word, then the change after it searches.
+        onChange={(e) => {
+          if (!(e.nativeEvent as InputEvent).isComposing) searchSoon();
+        }}
+        onCompositionEnd={searchSoon}
+        aria-busy={searching || undefined}
+        className={
+          isPhone
+            ? "min-h-11 w-full rounded-full border border-border-subtle bg-surface py-2 pr-4 pl-9 text-base"
+            : "min-h-11 w-full rounded-md border border-border-subtle bg-surface py-2 pl-9 pr-3"
+        }
+      />
+    </span>
+  );
+
+  const activeQuery = current.q?.trim() ?? "";
+
   return (
     <form
       ref={formRef}
@@ -230,38 +294,22 @@ export function FilterBar({
       onSubmit={() => {
         window.clearTimeout(debounce.current);
         setFiltersOpen(false);
+        setSearchOpen(false);
       }}
-      className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm"
+      // A plain toolbar row on a phone (like My Stories); the bordered
+      // panel from md up, where it also holds the fields.
+      className="md:rounded-xl md:border md:border-border-subtle md:bg-surface md:p-4 md:shadow-sm"
     >
       {sort ? <input type="hidden" name="sort" value={sort} /> : null}
-      <label className="mb-4 flex flex-col gap-1 text-sm">
-        <span className="font-medium">{t("search")}</span>
-        <span className="relative">
-          {searching ? (
-            <span
-              aria-hidden="true"
-              data-testid="search-spinner"
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-foreground/20 border-t-accent"
-            />
-          ) : (
-            <StorySearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/50" />
-          )}
-          <input
-            type="search"
-            name="q"
-            defaultValue={current.q ?? ""}
-            placeholder={t("searchPlaceholder")}
-            // Live search; IME composition (e.g. Chinese) waits for the
-            // finished word, then the change after it searches.
-            onChange={(e) => {
-              if (!(e.nativeEvent as InputEvent).isComposing) searchSoon();
-            }}
-            onCompositionEnd={searchSoon}
-            aria-busy={searching || undefined}
-            className="min-h-11 w-full rounded-md border border-border-subtle bg-surface py-2 pl-9 pr-3"
-          />
-        </span>
-      </label>
+      {/* Desktop: the inline box. Hidden by CSS below md too, so a phone's
+          first paint (rendered as "not a phone" on the server) never shows
+          it; once hydrated, a phone has only the pop-up's copy. */}
+      {!isPhone && (
+        <label className="mb-4 hidden flex-col gap-1 text-sm md:flex">
+          <span className="font-medium">{t("search")}</span>
+          {searchBox}
+        </label>
+      )}
 
       {/*
         Explicit state, not a native <details> -- confirmed live (Playwright,
@@ -274,7 +322,31 @@ export function FilterBar({
 
       {/* One row: Filters (phone) or Apply / Clear (md up) on the left, the
           caller's `trailing` control on the right. */}
-      <div className="flex items-center gap-3 md:mt-4">
+      <div className="flex items-center gap-2 md:mt-4 md:gap-3">
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={searchOpen}
+          aria-label={
+            activeQuery
+              ? t("searchActive", { query: activeQuery })
+              : t("search")
+          }
+          title={t("search")}
+          onClick={openSearch}
+          className={`press inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border text-sm font-medium transition-colors active:bg-surface-muted md:hidden ${
+            activeQuery
+              ? "max-w-[10rem] border-foreground px-3.5"
+              : "border-border-subtle"
+          }`}
+        >
+          <StorySearchIcon className="h-4 w-4 shrink-0" />
+          {activeQuery ? (
+            <span aria-hidden="true" className="truncate">
+              {activeQuery}
+            </span>
+          ) : null}
+        </button>
         <button
           type="button"
           aria-haspopup="dialog"
@@ -330,6 +402,31 @@ export function FilterBar({
         >
           <div className="px-2 pt-1 pb-2">{fields}</div>
         </BottomSheet>
+      ) : null}
+
+      {isPhone ? (
+        <dialog
+          ref={searchDialogRef}
+          aria-label={t("search")}
+          onCancel={onSearchCancel}
+          onClick={(event) => {
+            // A tap on the dimmed backdrop (the dialog box itself, outside
+            // the panel) closes it.
+            if (event.target === event.currentTarget) setSearchOpen(false);
+          }}
+          className="m-0 mx-auto mt-[calc(env(safe-area-inset-top)+0.75rem)] w-[calc(100%-1.5rem)] max-w-none bg-transparent p-0 text-foreground backdrop:bg-black/45"
+        >
+          <div className="flex items-center gap-2 rounded-2xl border border-border-subtle bg-surface p-2.5 shadow-xl">
+            <div className="min-w-0 flex-1">{searchBox}</div>
+            <button
+              type="button"
+              onClick={() => setSearchOpen(false)}
+              className="press inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-bold text-accent"
+            >
+              {t("searchDone")}
+            </button>
+          </div>
+        </dialog>
       ) : null}
     </form>
   );

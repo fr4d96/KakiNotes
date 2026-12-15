@@ -56,7 +56,7 @@ export function FilterRow({
         className={
           wrap
             ? "flex flex-wrap gap-2"
-            : "nf-scroll-x -mx-4 flex snap-x gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+            : "nf-scroll-x -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
         }
       >
         {options.map((option) => {
