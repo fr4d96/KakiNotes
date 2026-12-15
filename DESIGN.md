@@ -266,8 +266,9 @@ staff-only data colour.
 
 **The One Blue Rule.** The accent marks actions, focus, active states and the headline's
 accent words, and nothing decorative. No second brand colour. Semantic status colours in the staff
-moderation tools and the two staff/editor data palettes above are the only exceptions, because they
-carry meaning rather than brand.
+moderation tools, the story status badges (`--status-*`: amber yours to finish, violet in review,
+green published, plum private; red and grey for not approved and archived) and the two staff/editor
+data palettes above are the only exceptions, because they carry meaning rather than brand.
 
 **The Warm Ground Rule.** Neither rendition ever uses stark white or pure black as a ground. Any new
 neutral is a member of the same warm family (hue around 70-85 in OKLCH, very low chroma); a cool

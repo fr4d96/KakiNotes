@@ -5,17 +5,23 @@ import { useTranslations } from "next-intl";
 // "Unpublished": it says who can see it, which is the only thing the
 // contributor actually chose.
 
+// One colour per status (2026-12-15, owner: My Stories is now one mixed
+// list, so a status has to read at a glance). Fixed semantic tokens in
+// app/globals.css, not the user's accent:
+//   amber  -- yours to finish (draft, sent back)
+//   violet -- someone else is holding it (in review, awaiting your approval)
+//   green  -- live
+//   plum   -- private: finished, kept to yourself, not a problem state
+//   red    -- not approved; grey -- archived (over)
 const STATUS_STYLES: Record<string, string> = {
-  draft: "bg-surface-muted text-foreground/65",
-  // Same quiet treatment as Draft rather than a warning colour -- keeping a
-  // story private is a normal, finished outcome, not a problem state.
-  private: "bg-surface-muted text-foreground/65",
-  awaiting_contributor_approval: "bg-accent/15 text-accent",
-  pending_review: "bg-tag-background text-tag-foreground",
-  changes_requested: "bg-accent/15 text-accent",
-  published: "bg-fern/15 text-fern",
+  draft: "bg-status-draft-bg text-status-draft",
+  changes_requested: "bg-status-draft-bg text-status-draft",
+  pending_review: "bg-status-review-bg text-status-review",
+  awaiting_contributor_approval: "bg-status-review-bg text-status-review",
+  published: "bg-status-published-bg text-status-published",
+  private: "bg-status-private-bg text-status-private",
   rejected: "bg-destructive/12 text-destructive",
-  archived: "bg-surface-muted text-foreground/45",
+  archived: "bg-surface-muted text-foreground/55",
 };
 
 export function StatusBadge({ status }: { status: string }) {
