@@ -1452,7 +1452,6 @@
   "newStory": {
     "metaTitle": "New Story",
     "title": "Name your story",
-    "intro": "Give it a working title to start. You can change it any time while you write.",
     "titleLabel": "Title",
     "starting": "Starting…",
     "startWriting": "Start writing",

@@ -67,12 +67,11 @@ export function StartNewStory({
           {t("title")}
         </h1>
       </div>
-      <p className="mt-2 text-sm text-muted-foreground">{t("intro")}</p>
       <NewStoryForm
         defaultCountrySlug={defaultCountrySlug}
         limitState={limitState}
         autoFocus
-        className="mt-8"
+        className="mt-6"
       />
     </div>
   );

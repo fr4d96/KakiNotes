@@ -149,13 +149,12 @@ function NewStoryPopupInner() {
             <CloseIcon className="h-5 w-5" />
           </button>
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">{t("intro")}</p>
         <NewStoryForm
           key={formKey}
           defaultCountrySlug={country}
           limitState={limitState}
           titleRef={titleRef}
-          className="mt-5"
+          className="mt-4"
         />
       </div>
     </dialog>

@@ -1452,7 +1452,6 @@
   "newStory": {
     "metaTitle": "新故事",
     "title": "给你的故事起个名字",
-    "intro": "先起一个暂定的标题。写作过程中随时可以修改。",
     "titleLabel": "标题",
     "starting": "正在创建…",
     "startWriting": "开始写作",
